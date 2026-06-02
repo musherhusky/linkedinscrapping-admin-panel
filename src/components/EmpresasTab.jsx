@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 
-const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[a-zA-Z0-9_%-]+\/?$/;
+const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[^\s/?#]+\/?$/;
 const PAGE_SIZE = 20;
 
 function normalizeUrl(url) {
