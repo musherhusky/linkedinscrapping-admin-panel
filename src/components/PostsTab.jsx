@@ -8,24 +8,42 @@ export default function PostsTab({ userId }) {
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
+  const [authors, setAuthors] = useState([]);
 
   // Filtros
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
+  const [selectedAuthors, setSelectedAuthors] = useState([]); // multi-select
 
   // Paginación
   const [page, setPage] = useState(0);
 
+  // Cargar autores únicos
+  useEffect(() => {
+    const loadAuthors = async () => {
+      const { data } = await supabase
+        .from('hallon_posts')
+        .select('author_name')
+        .eq('user_id', userId)
+        .not('author_name', 'is', null);
+      if (data) {
+        const unique = [...new Set(data.map((r) => r.author_name).filter(Boolean))].sort();
+        setAuthors(unique);
+      }
+    };
+    loadAuthors();
+  }, [userId]);
+
   // Resetear página al cambiar filtros
   useEffect(() => {
     setPage(0);
-  }, [statusFilter, dateFrom, dateTo]);
+  }, [statusFilter, dateFrom, dateTo, selectedAuthors]);
 
   useEffect(() => {
     loadPosts();
-  }, [userId, statusFilter, dateFrom, dateTo, page]);
+  }, [userId, statusFilter, dateFrom, dateTo, selectedAuthors, page]);
 
   const loadPosts = async () => {
     try {
@@ -47,10 +65,12 @@ export default function PostsTab({ userId }) {
         query = query.gte('fecha_post', dateFrom);
       }
       if (dateTo) {
-        // Incluir todo el día final sumando un día
         const end = new Date(dateTo);
         end.setDate(end.getDate() + 1);
         query = query.lt('fecha_post', end.toISOString().split('T')[0]);
+      }
+      if (selectedAuthors.length > 0) {
+        query = query.in('author_name', selectedAuthors);
       }
 
       const { data, error, count } = await query;
@@ -63,6 +83,12 @@ export default function PostsTab({ userId }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const toggleAuthor = (author) => {
+    setSelectedAuthors((prev) =>
+      prev.includes(author) ? prev.filter((a) => a !== author) : [...prev, author]
+    );
   };
 
   const formatDate = (dateString) => {
@@ -99,9 +125,10 @@ export default function PostsTab({ userId }) {
     setDateTo('');
     setStatusFilter('all');
     setSearchTerm('');
+    setSelectedAuthors([]);
   };
 
-  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || searchTerm;
+  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || searchTerm || selectedAuthors.length > 0;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   // Búsqueda local sobre la página actual
@@ -153,6 +180,51 @@ export default function PostsTab({ userId }) {
 
       <hr />
 
+      {/* Autor — multi-select */}
+      {authors.length > 0 && (
+        <>
+          <div className="space-y-1">
+            <div className="flex justify-between items-center mb-2">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+                👤 Autor
+              </p>
+              {selectedAuthors.length > 0 && (
+                <button
+                  onClick={() => setSelectedAuthors([])}
+                  className="text-xs text-blue-600 hover:underline"
+                >
+                  Quitar todos
+                </button>
+              )}
+            </div>
+            <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
+              {authors.map((author) => {
+                const active = selectedAuthors.includes(author);
+                return (
+                  <button
+                    key={author}
+                    onClick={() => toggleAuthor(author)}
+                    className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-2 ${
+                      active
+                        ? 'bg-blue-600 text-white'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 text-xs ${
+                      active ? 'bg-white border-white text-blue-600' : 'border-gray-400'
+                    }`}>
+                      {active && '✓'}
+                    </span>
+                    <span className="truncate">{author}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <hr />
+        </>
+      )}
+
       {/* Estado */}
       <div className="space-y-1">
         <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
@@ -184,7 +256,6 @@ export default function PostsTab({ userId }) {
     <div className="flex flex-col md:flex-row gap-4 md:gap-6">
       {/* ── Sidebar — desktop siempre visible, mobile colapsable ── */}
       <aside className="md:w-56 md:shrink-0">
-        {/* Mobile: toggle button */}
         <div className="md:hidden">
           <button
             onClick={() => setShowFilters(!showFilters)}
@@ -203,7 +274,6 @@ export default function PostsTab({ userId }) {
             </div>
           )}
         </div>
-        {/* Desktop: siempre visible */}
         <div className="hidden md:block bg-white rounded-lg shadow p-4 sticky top-4">
           {filterPanel}
         </div>
@@ -228,6 +298,26 @@ export default function PostsTab({ userId }) {
             🔄 Actualizar
           </button>
         </div>
+
+        {/* Autores seleccionados — chips */}
+        {selectedAuthors.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {selectedAuthors.map((a) => (
+              <span
+                key={a}
+                className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium"
+              >
+                👤 {a}
+                <button
+                  onClick={() => toggleAuthor(a)}
+                  className="hover:text-blue-600 font-bold leading-none"
+                >
+                  ×
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Buscador */}
         <input
@@ -263,6 +353,11 @@ export default function PostsTab({ userId }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       {getStatusBadge(post.status)}
+                      {post.author_name && (
+                        <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">
+                          👤 {post.author_name}
+                        </span>
+                      )}
                     </div>
 
                     <p className="font-medium text-gray-800 mb-1 line-clamp-2">
@@ -302,37 +397,15 @@ export default function PostsTab({ userId }) {
         {/* Paginación */}
         {!loading && totalPages > 1 && (
           <div className="flex justify-center items-center gap-2 pt-2 flex-wrap">
-            <button
-              onClick={() => setPage(0)}
-              disabled={page === 0}
-              className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
-            >
-              «
-            </button>
-            <button
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-              className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
-            >
-              ‹ Anterior
-            </button>
-            <span className="text-sm text-gray-600 px-2">
-              Página {page + 1} de {totalPages}
-            </span>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              disabled={page >= totalPages - 1}
-              className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
-            >
-              Siguiente ›
-            </button>
-            <button
-              onClick={() => setPage(totalPages - 1)}
-              disabled={page >= totalPages - 1}
-              className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
-            >
-              »
-            </button>
+            <button onClick={() => setPage(0)} disabled={page === 0}
+              className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">«</button>
+            <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
+              className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">‹ Anterior</button>
+            <span className="text-sm text-gray-600 px-2">Página {page + 1} de {totalPages}</span>
+            <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
+              className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">Siguiente ›</button>
+            <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1}
+              className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">»</button>
           </div>
         )}
 
