@@ -4,6 +4,7 @@ import EmpresasTab from './EmpresasTab';
 import ConfigTab from './ConfigTab';
 import StatsTab from './StatsTab';
 import LogsTab from './LogsTab';
+import PostsTab from './PostsTab';
 
 export default function Dashboard({ session }) {
   const [activeTab, setActiveTab] = useState('empresas');
@@ -14,6 +15,7 @@ export default function Dashboard({ session }) {
 
   const tabs = [
     { id: 'empresas', label: '🏢 Empresas', icon: '📌' },
+    { id: 'posts', label: '📝 Posts', icon: '📝' },
     { id: 'config', label: '⚙️ Configuración', icon: '⚙️' },
     { id: 'stats', label: '📊 Estadísticas', icon: '📈' },
     { id: 'logs', label: '📋 Logs', icon: '📝' },
@@ -59,6 +61,7 @@ export default function Dashboard({ session }) {
       {/* Content */}
       <main className="max-w-7xl mx-auto px-4 py-8">
         {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
+        {activeTab === 'posts' && <PostsTab userId={session.user.id} />}
         {activeTab === 'config' && <ConfigTab userId={session.user.id} />}
         {activeTab === 'stats' && <StatsTab userId={session.user.id} />}
         {activeTab === 'logs' && <LogsTab userId={session.user.id} />}
