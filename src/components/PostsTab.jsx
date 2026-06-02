@@ -10,17 +10,21 @@ export default function PostsTab({ userId }) {
   const [showFilters, setShowFilters] = useState(false);
   const [authors, setAuthors] = useState([]);
 
-  // Filtros
+  // ── Filtros APLICADOS (los que disparan la query) ──
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [selectedAuthors, setSelectedAuthors] = useState([]); // multi-select
+  const [selectedAuthors, setSelectedAuthors] = useState([]);
+
+  // ── Borradores (lo que el usuario está editando en el panel) ──
+  const [draftDateFrom, setDraftDateFrom] = useState('');
+  const [draftDateTo, setDraftDateTo] = useState('');
+  const [draftAuthors, setDraftAuthors] = useState([]);
 
   // Paginación
   const [page, setPage] = useState(0);
 
-  // Cargar autores únicos
   useEffect(() => {
     const loadAuthors = async () => {
       const { data } = await supabase
@@ -36,7 +40,6 @@ export default function PostsTab({ userId }) {
     loadAuthors();
   }, [userId]);
 
-  // Resetear página al cambiar filtros
   useEffect(() => {
     setPage(0);
   }, [statusFilter, dateFrom, dateTo, selectedAuthors]);
@@ -58,23 +61,15 @@ export default function PostsTab({ userId }) {
         .order('fecha_post', { ascending: false })
         .range(from, to);
 
-      if (statusFilter !== 'all') {
-        query = query.eq('status', statusFilter);
-      }
-      if (dateFrom) {
-        query = query.gte('fecha_post', dateFrom);
-      }
-      if (dateTo) {
-        const end = new Date(dateTo);
-        end.setDate(end.getDate() + 1);
-        query = query.lt('fecha_post', end.toISOString().split('T')[0]);
-      }
-      if (selectedAuthors.length > 0) {
-        query = query.in('author_name', selectedAuthors);
-      }
+      if (statusFilter !== 'all') query = query.eq('status', statusFilter);
+
+      // Rango de fechas: incluye el día completo en ambos extremos
+      if (dateFrom) query = query.gte('fecha_post', `${dateFrom}T00:00:00`);
+      if (dateTo)   query = query.lte('fecha_post', `${dateTo}T23:59:59`);
+
+      if (selectedAuthors.length > 0) query = query.in('author_name', selectedAuthors);
 
       const { data, error, count } = await query;
-
       if (error) throw error;
       setPosts(data || []);
       setTotalCount(count ?? 0);
@@ -85,29 +80,43 @@ export default function PostsTab({ userId }) {
     }
   };
 
-  const toggleAuthor = (author) => {
-    setSelectedAuthors((prev) =>
+  // Aplicar borradores → filtros reales y cerrar panel móvil
+  const applyFilters = () => {
+    setDateFrom(draftDateFrom);
+    setDateTo(draftDateTo);
+    setSelectedAuthors(draftAuthors);
+    setShowFilters(false);
+  };
+
+  // Saber si los borradores difieren de lo aplicado (para habilitar el botón)
+  const hasDraftChanges =
+    draftDateFrom !== dateFrom ||
+    draftDateTo !== dateTo ||
+    JSON.stringify([...draftAuthors].sort()) !== JSON.stringify([...selectedAuthors].sort());
+
+  const toggleDraftAuthor = (author) => {
+    setDraftAuthors((prev) =>
       prev.includes(author) ? prev.filter((a) => a !== author) : [...prev, author]
     );
+  };
+
+  const clearFilters = () => {
+    setDateFrom(''); setDateTo(''); setSelectedAuthors([]);
+    setDraftDateFrom(''); setDraftDateTo(''); setDraftAuthors([]);
+    setStatusFilter('all'); setSearchTerm('');
+    setShowFilters(false);
   };
 
   const formatDate = (dateString) => {
     if (!dateString) return '—';
     return new Date(dateString).toLocaleDateString('es-ES', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit',
     });
   };
 
   const getStatusBadge = (status) => {
-    const styles = {
-      sent: 'text-green-700 bg-green-50',
-      extracted: 'text-blue-700 bg-blue-50',
-      failed: 'text-red-700 bg-red-50',
-    };
+    const styles = { sent: 'text-green-700 bg-green-50', extracted: 'text-blue-700 bg-blue-50', failed: 'text-red-700 bg-red-50' };
     const labels = { sent: '✅ Enviado', extracted: '💾 Extraído', failed: '❌ Error' };
     return (
       <span className={`px-2 py-1 rounded text-xs font-semibold ${styles[status] || 'text-gray-700 bg-gray-100'}`}>
@@ -120,168 +129,164 @@ export default function PostsTab({ userId }) {
     { sent: 'border-green-500', extracted: 'border-blue-500', failed: 'border-red-500' }[status] || 'border-gray-300'
   );
 
-  const clearFilters = () => {
-    setDateFrom('');
-    setDateTo('');
-    setStatusFilter('all');
-    setSearchTerm('');
-    setSelectedAuthors([]);
-  };
-
   const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || searchTerm || selectedAuthors.length > 0;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
-  // Búsqueda local sobre la página actual
   const visiblePosts = searchTerm
     ? posts.filter((p) => {
         const term = searchTerm.toLowerCase();
-        return (
-          (p.titulo || '').toLowerCase().includes(term) ||
-          (p.url || '').toLowerCase().includes(term)
-        );
+        return (p.titulo || '').toLowerCase().includes(term) || (p.url || '').toLowerCase().includes(term);
       })
     : posts;
 
+  // ── Panel de filtros (reutilizado en sidebar y drawer) ──
   const filterPanel = (
-    <div className="space-y-5">
-      <div className="flex justify-between items-center">
-        <h3 className="font-semibold text-gray-800">Filtros</h3>
-        {hasActiveFilters && (
-          <button onClick={clearFilters} className="text-xs text-blue-600 hover:underline">
-            Limpiar
-          </button>
-        )}
-      </div>
-
-      {/* Fecha de publicación */}
-      <div className="space-y-2">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-          📅 Fecha publicación
-        </p>
-        <div>
-          <label className="text-xs text-gray-500 mb-1 block">Desde</label>
-          <input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
-          />
+    <div className="flex flex-col h-full">
+      <div className="flex-1 space-y-5 overflow-y-auto">
+        <div className="flex justify-between items-center">
+          <h3 className="font-semibold text-gray-800">Filtros</h3>
+          {hasActiveFilters && (
+            <button onClick={clearFilters} className="text-xs text-blue-600 hover:underline">
+              Limpiar todo
+            </button>
+          )}
         </div>
-        <div>
-          <label className="text-xs text-gray-500 mb-1 block">Hasta</label>
-          <input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-      </div>
 
-      <hr />
-
-      {/* Autor — multi-select */}
-      {authors.length > 0 && (
-        <>
-          <div className="space-y-1">
-            <div className="flex justify-between items-center mb-2">
-              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-                👤 Autor
-              </p>
-              {selectedAuthors.length > 0 && (
-                <button
-                  onClick={() => setSelectedAuthors([])}
-                  className="text-xs text-blue-600 hover:underline"
-                >
-                  Quitar todos
-                </button>
-              )}
-            </div>
-            <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
-              {authors.map((author) => {
-                const active = selectedAuthors.includes(author);
-                return (
-                  <button
-                    key={author}
-                    onClick={() => toggleAuthor(author)}
-                    className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-2 ${
-                      active
-                        ? 'bg-blue-600 text-white'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 text-xs ${
-                      active ? 'bg-white border-white text-blue-600' : 'border-gray-400'
-                    }`}>
-                      {active && '✓'}
-                    </span>
-                    <span className="truncate">{author}</span>
-                  </button>
-                );
-              })}
-            </div>
+        {/* Fecha de publicación — BORRADOR */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">📅 Fecha publicación</p>
+          <div>
+            <label className="text-xs text-gray-500 mb-1 block">Desde</label>
+            <input
+              type="date"
+              value={draftDateFrom}
+              max={draftDateTo || undefined}
+              onChange={(e) => setDraftDateFrom(e.target.value)}
+              className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+            />
           </div>
-          <hr />
-        </>
-      )}
+          <div>
+            <label className="text-xs text-gray-500 mb-1 block">Hasta</label>
+            <input
+              type="date"
+              value={draftDateTo}
+              min={draftDateFrom || undefined}
+              onChange={(e) => setDraftDateTo(e.target.value)}
+              className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+          {/* Mostrar rango aplicado actualmente */}
+          {(dateFrom || dateTo) && (
+            <p className="text-xs text-blue-600">
+              Aplicado: {dateFrom || '…'} → {dateTo || '…'}
+            </p>
+          )}
+        </div>
 
-      {/* Estado */}
-      <div className="space-y-1">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-          Estado
-        </p>
-        {[
-          { value: 'all', label: 'Todos' },
-          { value: 'sent', label: '✅ Enviados' },
-          { value: 'extracted', label: '💾 Extraídos' },
-          { value: 'failed', label: '❌ Errores' },
-        ].map((f) => (
-          <button
-            key={f.value}
-            onClick={() => { setStatusFilter(f.value); setShowFilters(false); }}
-            className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition ${
-              statusFilter === f.value
-                ? 'bg-blue-600 text-white'
-                : 'text-gray-700 hover:bg-gray-100'
-            }`}
-          >
-            {f.label}
-          </button>
-        ))}
+        <hr />
+
+        {/* Autor — BORRADOR multi-select */}
+        {authors.length > 0 && (
+          <>
+            <div className="space-y-1">
+              <div className="flex justify-between items-center mb-2">
+                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">👤 Autor</p>
+                {draftAuthors.length > 0 && (
+                  <button onClick={() => setDraftAuthors([])} className="text-xs text-blue-600 hover:underline">
+                    Quitar todos
+                  </button>
+                )}
+              </div>
+              <div className="space-y-1 max-h-48 overflow-y-auto pr-1">
+                {authors.map((author) => {
+                  const active = draftAuthors.includes(author);
+                  return (
+                    <button
+                      key={author}
+                      onClick={() => toggleDraftAuthor(author)}
+                      className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-2 ${
+                        active ? 'bg-blue-100 text-blue-800' : 'text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
+                      <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 text-xs ${
+                        active ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-400'
+                      }`}>
+                        {active && '✓'}
+                      </span>
+                      <span className="truncate">{author}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <hr />
+          </>
+        )}
+
+        {/* Estado — aplica inmediatamente */}
+        <div className="space-y-1">
+          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Estado</p>
+          {[
+            { value: 'all', label: 'Todos' },
+            { value: 'sent', label: '✅ Enviados' },
+            { value: 'extracted', label: '💾 Extraídos' },
+            { value: 'failed', label: '❌ Errores' },
+          ].map((f) => (
+            <button
+              key={f.value}
+              onClick={() => setStatusFilter(f.value)}
+              className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition ${
+                statusFilter === f.value ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Botón aplicar — solo para fecha y autor */}
+      <div className="pt-4 mt-4 border-t border-gray-200">
+        <button
+          onClick={applyFilters}
+          disabled={!hasDraftChanges}
+          className="w-full py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+        >
+          Aplicar filtros
+        </button>
       </div>
     </div>
   );
 
   return (
     <div className="flex flex-col md:flex-row gap-4 md:gap-6">
-      {/* ── Sidebar — desktop siempre visible, mobile colapsable ── */}
+      {/* ── Sidebar — desktop ── */}
       <aside className="md:w-56 md:shrink-0">
+        {/* Mobile: toggle button */}
         <div className="md:hidden">
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`w-full flex justify-between items-center px-4 py-2.5 rounded-lg border text-sm font-medium transition ${
-              hasActiveFilters
-                ? 'bg-blue-50 border-blue-300 text-blue-700'
-                : 'bg-white border-gray-300 text-gray-700'
+              hasActiveFilters ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 text-gray-700'
             }`}
           >
             <span>🔍 Filtros{hasActiveFilters ? ' (activos)' : ''}</span>
             <span>{showFilters ? '▲' : '▼'}</span>
           </button>
           {showFilters && (
-            <div className="bg-white rounded-lg shadow p-4 mt-2">
+            <div className="bg-white rounded-lg shadow p-4 mt-2" style={{ maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
               {filterPanel}
             </div>
           )}
         </div>
-        <div className="hidden md:block bg-white rounded-lg shadow p-4 sticky top-4">
+        {/* Desktop: sticky */}
+        <div className="hidden md:flex flex-col bg-white rounded-lg shadow p-4 sticky top-4" style={{ maxHeight: 'calc(100vh - 6rem)' }}>
           {filterPanel}
         </div>
       </aside>
 
       {/* ── Contenido principal ── */}
       <div className="flex-1 min-w-0 space-y-4">
-        {/* Header */}
         <div className="flex justify-between items-center">
           <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
             Posts
@@ -299,23 +304,21 @@ export default function PostsTab({ userId }) {
           </button>
         </div>
 
-        {/* Autores seleccionados — chips */}
-        {selectedAuthors.length > 0 && (
+        {/* Chips de filtros aplicados */}
+        {(selectedAuthors.length > 0 || dateFrom || dateTo) && (
           <div className="flex flex-wrap gap-2">
             {selectedAuthors.map((a) => (
-              <span
-                key={a}
-                className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium"
-              >
+              <span key={a} className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
                 👤 {a}
-                <button
-                  onClick={() => toggleAuthor(a)}
-                  className="hover:text-blue-600 font-bold leading-none"
-                >
-                  ×
-                </button>
+                <button onClick={() => { const next = selectedAuthors.filter(x => x !== a); setSelectedAuthors(next); setDraftAuthors(next); }} className="hover:text-blue-600 font-bold">×</button>
               </span>
             ))}
+            {(dateFrom || dateTo) && (
+              <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
+                📅 {dateFrom || '…'} → {dateTo || '…'}
+                <button onClick={() => { setDateFrom(''); setDateTo(''); setDraftDateFrom(''); setDraftDateTo(''); }} className="hover:text-blue-600 font-bold">×</button>
+              </span>
+            )}
           </div>
         )}
 
@@ -337,51 +340,34 @@ export default function PostsTab({ userId }) {
           <div className="bg-white p-8 rounded-lg shadow text-center">
             <p className="text-gray-500">No hay posts para mostrar</p>
             {hasActiveFilters && (
-              <button onClick={clearFilters} className="mt-3 text-sm text-blue-600 hover:underline">
-                Limpiar filtros
-              </button>
+              <button onClick={clearFilters} className="mt-3 text-sm text-blue-600 hover:underline">Limpiar filtros</button>
             )}
           </div>
         ) : (
           <div className="space-y-3">
             {visiblePosts.map((post) => (
-              <div
-                key={post.id}
-                className={`bg-white p-4 rounded-lg shadow border-l-4 ${getBorderColor(post.status)}`}
-              >
+              <div key={post.id} className={`bg-white p-4 rounded-lg shadow border-l-4 ${getBorderColor(post.status)}`}>
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       {getStatusBadge(post.status)}
                       {post.author_name && (
-                        <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">
-                          👤 {post.author_name}
-                        </span>
+                        <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">👤 {post.author_name}</span>
                       )}
                     </div>
-
-                    <p className="font-medium text-gray-800 mb-1 line-clamp-2">
-                      {post.titulo || '(sin título)'}
-                    </p>
-
+                    <p className="font-medium text-gray-800 mb-1 line-clamp-2">{post.titulo || '(sin título)'}</p>
                     {post.url && (
-                      <a
-                        href={post.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 text-sm truncate block mb-2"
-                      >
+                      <a href={post.url} target="_blank" rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-800 text-sm truncate block mb-2">
                         {post.url}
                       </a>
                     )}
-
                     <div className="flex gap-4 text-xs text-gray-500 flex-wrap">
                       {post.fecha_post && <span>Publicado: {formatDate(post.fecha_post)}</span>}
                       <span>Extraído: {formatDate(post.created_at)}</span>
                       {post.sent_to_hallon && <span>Enviado: {formatDate(post.sent_to_hallon)}</span>}
                     </div>
                   </div>
-
                   {post.hallon_id && (
                     <div className="text-right shrink-0">
                       <p className="text-xs text-gray-500">Hallon ID</p>
