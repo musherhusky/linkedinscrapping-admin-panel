@@ -93,17 +93,17 @@ export default function LogsTab({ userId }) {
         </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
         {[
-          { value: 'all', label: 'Todos', active: 'bg-blue-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
-          { value: 'sent', label: '✅ Enviados', active: 'bg-green-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
-          { value: 'extracted', label: '💾 Extraídos', active: 'bg-blue-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
-          { value: 'failed', label: '❌ Errores', active: 'bg-red-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
+          { value: 'all',       label: 'Todos',        active: 'bg-blue-600 text-white',  inactive: 'bg-white text-gray-700 border border-gray-300' },
+          { value: 'sent',      label: '✅ Enviados',   active: 'bg-green-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
+          { value: 'extracted', label: '💾 Extraídos',  active: 'bg-blue-600 text-white',  inactive: 'bg-white text-gray-700 border border-gray-300' },
+          { value: 'failed',    label: '❌ Errores',    active: 'bg-red-600 text-white',   inactive: 'bg-white text-gray-700 border border-gray-300' },
         ].map((f) => (
           <button
             key={f.value}
             onClick={() => setFilter(f.value)}
-            className={`px-3 py-1.5 sm:px-4 sm:py-2 text-sm rounded-lg transition ${filter === f.value ? f.active : f.inactive}`}
+            className={`px-3 py-2 text-sm rounded-lg transition text-center ${filter === f.value ? f.active : f.inactive}`}
           >
             {f.label}
           </button>
@@ -128,16 +128,10 @@ export default function LogsTab({ userId }) {
               }`}
             >
               <div className="flex justify-between items-start gap-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className="text-lg">
-                      {getStatusIcon(log.status)}
-                    </span>
-                    <span
-                      className={`px-2 py-1 rounded text-xs font-semibold ${getStatusColor(
-                        log.status
-                      )}`}
-                    >
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-2 flex-wrap">
+                    <span className="text-lg leading-none">{getStatusIcon(log.status)}</span>
+                    <span className={`px-2 py-1 rounded text-xs font-semibold ${getStatusColor(log.status)}`}>
                       {log.status.toUpperCase()}
                     </span>
                     {log.error_type && (
@@ -151,13 +145,13 @@ export default function LogsTab({ userId }) {
                     href={log.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-blue-600 hover:text-blue-800 text-sm truncate block mb-1"
+                    className="text-blue-600 hover:text-blue-800 text-sm block mb-1 line-clamp-2 break-all"
                   >
                     {log.titulo || log.url}
                   </a>
 
                   {log.error_message && (
-                    <p className="text-sm text-red-600 mt-2">
+                    <p className="text-sm text-red-600 mt-2 break-words">
                       Error: {log.error_message}
                     </p>
                   )}

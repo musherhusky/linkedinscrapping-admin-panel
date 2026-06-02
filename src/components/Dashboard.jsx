@@ -64,12 +64,12 @@ export default function Dashboard({ session }) {
             <span className="text-xs sm:text-sm text-gray-600 truncate hidden sm:block">
               {session.user.email}
             </span>
+            {/* En mobile el logout está en el drawer, aquí solo se muestra en desktop */}
             <button
               onClick={handleLogout}
-              className="px-3 py-1.5 sm:px-4 sm:py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition shrink-0"
+              className="hidden sm:block px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition shrink-0"
             >
-              <span className="hidden sm:inline">Cerrar sesión</span>
-              <span className="sm:hidden">Salir</span>
+              Cerrar sesión
             </button>
           </div>
         </div>
