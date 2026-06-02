@@ -1,11 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabaseClient';
 
 const PAGE_SIZE = 20;
 
 // ── FilterPanel ──────────────────────────────────────────────────────────────
-// El estado borrador (fechas y autores) vive AQUÍ para que los cambios
-// del usuario no re-rendericen PostsTab y el datepicker nativo no se cierre.
+// Las fechas usan refs (inputs no controlados) para que React no toque el DOM
+// mientras el picker nativo de iOS/Android está abierto.
 function FilterPanel({
   authors,
   appliedDateFrom,
@@ -17,24 +17,32 @@ function FilterPanel({
   onApply,
   onClear,
 }) {
-  const [draftDateFrom, setDraftDateFrom] = useState(appliedDateFrom);
-  const [draftDateTo, setDraftDateTo]     = useState(appliedDateTo);
-  const [draftAuthors, setDraftAuthors]   = useState(appliedAuthors);
+  const dateFromRef = useRef(null);
+  const dateToRef   = useRef(null);
+  const [draftAuthors, setDraftAuthors] = useState(appliedAuthors);
 
-  // Si desde fuera se limpian los filtros, sincronizar borradores
-  useEffect(() => { setDraftDateFrom(appliedDateFrom); }, [appliedDateFrom]);
-  useEffect(() => { setDraftDateTo(appliedDateTo); },     [appliedDateTo]);
-  useEffect(() => { setDraftAuthors(appliedAuthors); },   [appliedAuthors]);
+  // Cuando se limpian los filtros desde fuera, resetear inputs y autores
+  useEffect(() => {
+    if (dateFromRef.current) dateFromRef.current.value = appliedDateFrom;
+    if (dateToRef.current)   dateToRef.current.value   = appliedDateTo;
+    setDraftAuthors(appliedAuthors);
+  }, [appliedDateFrom, appliedDateTo, appliedAuthors]);
 
   const toggleAuthor = (author) =>
     setDraftAuthors((prev) =>
       prev.includes(author) ? prev.filter((a) => a !== author) : [...prev, author]
     );
 
-  const hasDraftChanges =
-    draftDateFrom !== appliedDateFrom ||
-    draftDateTo   !== appliedDateTo   ||
-    JSON.stringify([...draftAuthors].sort()) !== JSON.stringify([...appliedAuthors].sort());
+  const handleApply = () => {
+    onApply(
+      dateFromRef.current?.value || '',
+      dateToRef.current?.value   || '',
+      draftAuthors,
+    );
+  };
+
+  // El botón se habilita siempre (no podemos comparar sin estado reactivo en las fechas)
+  // El usuario decide cuándo aplicar.
 
   return (
     <>
@@ -49,26 +57,24 @@ function FilterPanel({
           )}
         </div>
 
-        {/* Fecha publicación */}
+        {/* Fecha publicación — inputs NO controlados */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">📅 Fecha publicación</p>
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Desde</label>
             <input
+              ref={dateFromRef}
               type="date"
-              value={draftDateFrom}
-              max={draftDateTo || undefined}
-              onChange={(e) => setDraftDateFrom(e.target.value)}
+              defaultValue={appliedDateFrom}
               className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
             />
           </div>
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Hasta</label>
             <input
+              ref={dateToRef}
               type="date"
-              value={draftDateTo}
-              min={draftDateFrom || undefined}
-              onChange={(e) => setDraftDateTo(e.target.value)}
+              defaultValue={appliedDateTo}
               className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -144,9 +150,8 @@ function FilterPanel({
       {/* Botón aplicar */}
       <div className="pt-4 mt-2 border-t border-gray-200 shrink-0">
         <button
-          onClick={() => onApply(draftDateFrom, draftDateTo, draftAuthors)}
-          disabled={!hasDraftChanges}
-          className="w-full py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
+          onClick={handleApply}
+          className="w-full py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition"
         >
           Aplicar filtros
         </button>
