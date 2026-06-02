@@ -341,15 +341,15 @@ export default function EmpresasTab({ userId }) {
         <>
           <div className="grid gap-3">
             {pagedCompanies.map((company) => (
-              <div key={company.id} className="bg-white p-4 rounded-lg shadow flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+              <div key={company.id} className="bg-white p-4 rounded-lg shadow overflow-hidden flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-gray-800">{company.name}</h3>
+                  <h3 className="font-semibold text-gray-800 truncate">{company.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{company.url}</p>
                   <p className="text-xs text-gray-400 mt-1">
                     {company.active ? '✅ Activa' : '⏸️ Inactiva'}
                   </p>
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
                   <button
                     onClick={() => handleToggleActive(company.id, company.active)}
                     className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${
