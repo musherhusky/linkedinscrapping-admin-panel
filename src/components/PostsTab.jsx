@@ -7,41 +7,24 @@ export default function PostsTab({ userId }) {
   const [posts, setPosts] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [companies, setCompanies] = useState([]);
 
   // Filtros
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
-  const [selectedCompany, setSelectedCompany] = useState('');
 
   // Paginación
   const [page, setPage] = useState(0);
 
-  useEffect(() => {
-    const loadCompanies = async () => {
-      const { data } = await supabase
-        .from('hallon_posts')
-        .select('company_name')
-        .eq('user_id', userId)
-        .not('company_name', 'is', null);
-      if (data) {
-        const unique = [...new Set(data.map((r) => r.company_name))].sort();
-        setCompanies(unique);
-      }
-    };
-    loadCompanies();
-  }, [userId]);
-
   // Resetear página al cambiar filtros
   useEffect(() => {
     setPage(0);
-  }, [statusFilter, dateFrom, dateTo, selectedCompany]);
+  }, [statusFilter, dateFrom, dateTo]);
 
   useEffect(() => {
     loadPosts();
-  }, [userId, statusFilter, dateFrom, dateTo, selectedCompany, page]);
+  }, [userId, statusFilter, dateFrom, dateTo, page]);
 
   const loadPosts = async () => {
     try {
@@ -49,27 +32,24 @@ export default function PostsTab({ userId }) {
       const from = page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      // Construir la query con .select() primero (requerido en Supabase JS v2)
       let query = supabase
         .from('hallon_posts')
         .select('*', { count: 'exact' })
         .eq('user_id', userId)
-        .order('created_at', { ascending: false })
+        .order('fecha_post', { ascending: false })
         .range(from, to);
 
       if (statusFilter !== 'all') {
         query = query.eq('status', statusFilter);
       }
-      if (selectedCompany) {
-        query = query.eq('company_name', selectedCompany);
-      }
       if (dateFrom) {
-        query = query.gte('posted_at', dateFrom);
+        query = query.gte('fecha_post', dateFrom);
       }
       if (dateTo) {
+        // Incluir todo el día final sumando un día
         const end = new Date(dateTo);
         end.setDate(end.getDate() + 1);
-        query = query.lt('posted_at', end.toISOString().split('T')[0]);
+        query = query.lt('fecha_post', end.toISOString().split('T')[0]);
       }
 
       const { data, error, count } = await query;
@@ -116,12 +96,11 @@ export default function PostsTab({ userId }) {
   const clearFilters = () => {
     setDateFrom('');
     setDateTo('');
-    setSelectedCompany('');
     setStatusFilter('all');
     setSearchTerm('');
   };
 
-  const hasActiveFilters = dateFrom || dateTo || selectedCompany || statusFilter !== 'all' || searchTerm;
+  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || searchTerm;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   // Búsqueda local sobre la página actual
@@ -130,8 +109,7 @@ export default function PostsTab({ userId }) {
         const term = searchTerm.toLowerCase();
         return (
           (p.titulo || '').toLowerCase().includes(term) ||
-          (p.url || '').toLowerCase().includes(term) ||
-          (p.company_name || '').toLowerCase().includes(term)
+          (p.url || '').toLowerCase().includes(term)
         );
       })
     : posts;
@@ -173,25 +151,6 @@ export default function PostsTab({ userId }) {
                 className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
               />
             </div>
-          </div>
-
-          <hr />
-
-          {/* Empresa */}
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              🏢 Empresa
-            </p>
-            <select
-              value={selectedCompany}
-              onChange={(e) => setSelectedCompany(e.target.value)}
-              className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="">Todas</option>
-              {companies.map((c) => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
           </div>
 
           <hr />
@@ -246,7 +205,7 @@ export default function PostsTab({ userId }) {
         {/* Buscador */}
         <input
           type="text"
-          placeholder="Buscar en esta página por título, URL o empresa..."
+          placeholder="Buscar por título o URL..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -277,11 +236,6 @@ export default function PostsTab({ userId }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       {getStatusBadge(post.status)}
-                      {post.company_name && (
-                        <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-700">
-                          🏢 {post.company_name}
-                        </span>
-                      )}
                     </div>
 
                     <p className="font-medium text-gray-800 mb-1 line-clamp-2">
@@ -300,7 +254,7 @@ export default function PostsTab({ userId }) {
                     )}
 
                     <div className="flex gap-4 text-xs text-gray-500 flex-wrap">
-                      {post.posted_at && <span>Publicado: {formatDate(post.posted_at)}</span>}
+                      {post.fecha_post && <span>Publicado: {formatDate(post.fecha_post)}</span>}
                       <span>Extraído: {formatDate(post.created_at)}</span>
                       {post.sent_to_hallon && <span>Enviado: {formatDate(post.sent_to_hallon)}</span>}
                     </div>
@@ -335,11 +289,9 @@ export default function PostsTab({ userId }) {
             >
               ‹ Anterior
             </button>
-
             <span className="text-sm text-gray-600 px-2">
               Página {page + 1} de {totalPages}
             </span>
-
             <button
               onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
               disabled={page >= totalPages - 1}
