@@ -6,6 +6,20 @@ import StatsTab from './StatsTab';
 import LogsTab from './LogsTab';
 import PostsTab from './PostsTab';
 
+function Logo({ className = '' }) {
+  return (
+    <span className={`inline-flex items-center gap-2 font-bold text-gray-900 ${className}`}>
+      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
+        <rect width="32" height="32" rx="8" fill="#2563EB"/>
+        <text x="5" y="23" fontFamily="Georgia, serif" fontSize="20" fontWeight="bold" fill="white">B</text>
+        <circle cx="24" cy="10" r="5" fill="#1D4ED8" stroke="white" strokeWidth="1.5"/>
+        <path d="M21 10 L27 10 M24 7 L24 13" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+      </svg>
+      BusinessClipping
+    </span>
+  );
+}
+
 export default function Dashboard({ session }) {
   const [activeTab, setActiveTab] = useState('posts');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -15,11 +29,11 @@ export default function Dashboard({ session }) {
   };
 
   const tabs = [
-    { id: 'posts', label: '📝 Posts' },
+    { id: 'posts',    label: '📝 Posts' },
     { id: 'empresas', label: '🏢 Empresas' },
-    { id: 'config', label: '⚙️ Configuración' },
-    { id: 'stats', label: '📊 Estadísticas' },
-    { id: 'logs', label: '📋 Logs' },
+    { id: 'config',   label: '⚙️ Configuración' },
+    { id: 'stats',    label: '📊 Estadísticas' },
+    { id: 'logs',     label: '📋 Logs' },
   ];
 
   const handleTabChange = (id) => {
@@ -28,8 +42,8 @@ export default function Dashboard({ session }) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
-      {/* Header */}
+    <div className="min-h-screen bg-gray-100 flex flex-col">
+      {/* ── Header ── */}
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
           <div className="flex items-center gap-3">
@@ -43,7 +57,7 @@ export default function Dashboard({ session }) {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
             </button>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-800">Hallon</h1>
+            <Logo className="text-lg sm:text-xl" />
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4 min-w-0">
@@ -61,7 +75,7 @@ export default function Dashboard({ session }) {
         </div>
       </header>
 
-      {/* Tabs — solo desktop */}
+      {/* ── Tabs — solo desktop ── */}
       <div className="hidden md:block bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex gap-6">
@@ -82,19 +96,13 @@ export default function Dashboard({ session }) {
         </div>
       </div>
 
-      {/* Drawer — solo mobile */}
+      {/* ── Drawer — solo mobile ── */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
-          {/* Overlay */}
-          <div
-            className="absolute inset-0 bg-black/40"
-            onClick={() => setDrawerOpen(false)}
-          />
-          {/* Panel */}
+          <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
           <nav className="absolute left-0 top-0 bottom-0 w-64 bg-white shadow-xl flex flex-col">
-            {/* Cabecera del drawer */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-              <span className="font-bold text-gray-800 text-lg">Hallon</span>
+              <Logo className="text-base" />
               <button
                 onClick={() => setDrawerOpen(false)}
                 className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition"
@@ -106,7 +114,6 @@ export default function Dashboard({ session }) {
               </button>
             </div>
 
-            {/* Items */}
             <div className="flex-1 py-3 px-3 space-y-1 overflow-y-auto">
               {tabs.map((tab) => (
                 <button
@@ -123,7 +130,6 @@ export default function Dashboard({ session }) {
               ))}
             </div>
 
-            {/* Footer con email y logout */}
             <div className="px-4 py-4 border-t border-gray-200 space-y-3">
               <p className="text-xs text-gray-500 truncate">{session.user.email}</p>
               <button
@@ -137,14 +143,22 @@ export default function Dashboard({ session }) {
         </div>
       )}
 
-      {/* Content */}
-      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-8 overflow-x-hidden">
-        {activeTab === 'posts' && <PostsTab userId={session.user.id} />}
+      {/* ── Content ── */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-8 overflow-x-hidden">
+        {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
         {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
-        {activeTab === 'config' && <ConfigTab userId={session.user.id} />}
-        {activeTab === 'stats' && <StatsTab userId={session.user.id} />}
-        {activeTab === 'logs' && <LogsTab userId={session.user.id} />}
+        {activeTab === 'config'   && <ConfigTab   userId={session.user.id} />}
+        {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
+        {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}
       </main>
+
+      {/* ── Footer ── */}
+      <footer className="bg-white border-t border-gray-200 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+          <Logo className="text-sm text-gray-600" />
+          <p className="text-xs text-gray-500">© 2026 BusinessClipping. All rights reserved.</p>
+        </div>
+      </footer>
     </div>
   );
 }
