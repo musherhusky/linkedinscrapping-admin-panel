@@ -84,56 +84,30 @@ export default function LogsTab({ userId }) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-gray-800">Logs</h2>
+        <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Logs</h2>
         <button
           onClick={loadLogs}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+          className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
         >
           🔄 Actualizar
         </button>
       </div>
 
-      <div className="flex gap-2">
-        <button
-          onClick={() => setFilter('all')}
-          className={`px-4 py-2 rounded-lg transition ${
-            filter === 'all'
-              ? 'bg-blue-600 text-white'
-              : 'bg-white text-gray-700 border border-gray-300'
-          }`}
-        >
-          Todos
-        </button>
-        <button
-          onClick={() => setFilter('sent')}
-          className={`px-4 py-2 rounded-lg transition ${
-            filter === 'sent'
-              ? 'bg-green-600 text-white'
-              : 'bg-white text-gray-700 border border-gray-300'
-          }`}
-        >
-          ✅ Enviados
-        </button>
-        <button
-          onClick={() => setFilter('extracted')}
-          className={`px-4 py-2 rounded-lg transition ${
-            filter === 'extracted'
-              ? 'bg-blue-600 text-white'
-              : 'bg-white text-gray-700 border border-gray-300'
-          }`}
-        >
-          💾 Extraídos
-        </button>
-        <button
-          onClick={() => setFilter('failed')}
-          className={`px-4 py-2 rounded-lg transition ${
-            filter === 'failed'
-              ? 'bg-red-600 text-white'
-              : 'bg-white text-gray-700 border border-gray-300'
-          }`}
-        >
-          ❌ Errores
-        </button>
+      <div className="flex flex-wrap gap-2">
+        {[
+          { value: 'all', label: 'Todos', active: 'bg-blue-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
+          { value: 'sent', label: '✅ Enviados', active: 'bg-green-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
+          { value: 'extracted', label: '💾 Extraídos', active: 'bg-blue-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
+          { value: 'failed', label: '❌ Errores', active: 'bg-red-600 text-white', inactive: 'bg-white text-gray-700 border border-gray-300' },
+        ].map((f) => (
+          <button
+            key={f.value}
+            onClick={() => setFilter(f.value)}
+            className={`px-3 py-1.5 sm:px-4 sm:py-2 text-sm rounded-lg transition ${filter === f.value ? f.active : f.inactive}`}
+          >
+            {f.label}
+          </button>
+        ))}
       </div>
 
       {logs.length === 0 ? (

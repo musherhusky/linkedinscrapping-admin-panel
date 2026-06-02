@@ -25,41 +25,46 @@ export default function Dashboard({ session }) {
     <div className="min-h-screen bg-gray-100">
       {/* Header */}
       <header className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold text-gray-800">Hallon</h1>
-          <div className="flex items-center gap-4">
-            <span className="text-sm text-gray-600">{session.user.email}</span>
+        <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
+          <h1 className="text-xl sm:text-2xl font-bold text-gray-800 shrink-0">Hallon</h1>
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+            <span className="text-xs sm:text-sm text-gray-600 truncate hidden xs:block sm:block">
+              {session.user.email}
+            </span>
             <button
               onClick={handleLogout}
-              className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition"
+              className="px-3 py-1.5 sm:px-4 sm:py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition shrink-0"
             >
-              Cerrar sesión
+              <span className="hidden sm:inline">Cerrar sesión</span>
+              <span className="sm:hidden">Salir</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Tabs */}
+      {/* Tabs — scrollable horizontally on mobile */}
       <div className="bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4 flex gap-8">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`py-4 px-2 font-medium border-b-2 transition ${
-                activeTab === tab.id
-                  ? 'border-blue-600 text-blue-600'
-                  : 'border-transparent text-gray-600 hover:text-gray-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="max-w-7xl mx-auto px-2 sm:px-4 overflow-x-auto">
+          <div className="flex gap-1 sm:gap-6 min-w-max sm:min-w-0">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`py-3 sm:py-4 px-3 sm:px-2 text-sm sm:text-base font-medium border-b-2 transition whitespace-nowrap ${
+                  activeTab === tab.id
+                    ? 'border-blue-600 text-blue-600'
+                    : 'border-transparent text-gray-600 hover:text-gray-900'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Content */}
-      <main className="max-w-7xl mx-auto px-4 py-8">
+      <main className="max-w-7xl mx-auto px-3 sm:px-4 py-4 sm:py-8">
         {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
         {activeTab === 'posts' && <PostsTab userId={session.user.id} />}
         {activeTab === 'config' && <ConfigTab userId={session.user.id} />}

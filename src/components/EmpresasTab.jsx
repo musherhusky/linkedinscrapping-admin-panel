@@ -211,12 +211,12 @@ export default function EmpresasTab({ userId }) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-gray-800">Empresas</h2>
+        <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Empresas</h2>
         <button
           onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+          className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
         >
-          {showForm ? 'Cancelar' : '+ Agregar Empresa'}
+          {showForm ? 'Cancelar' : '+ Agregar'}
         </button>
       </div>
 
@@ -341,7 +341,7 @@ export default function EmpresasTab({ userId }) {
         <>
           <div className="grid gap-3">
             {pagedCompanies.map((company) => (
-              <div key={company.id} className="bg-white p-4 rounded-lg shadow flex justify-between items-center">
+              <div key={company.id} className="bg-white p-4 rounded-lg shadow flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-gray-800">{company.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{company.url}</p>
@@ -352,7 +352,7 @@ export default function EmpresasTab({ userId }) {
                 <div className="flex gap-2 shrink-0">
                   <button
                     onClick={() => handleToggleActive(company.id, company.active)}
-                    className={`px-3 py-1 rounded text-sm transition ${
+                    className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${
                       company.active
                         ? 'bg-green-100 text-green-700 hover:bg-green-200'
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
@@ -362,7 +362,7 @@ export default function EmpresasTab({ userId }) {
                   </button>
                   <button
                     onClick={() => handleDeleteCompany(company.id)}
-                    className="px-3 py-1 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 transition"
+                    className="flex-1 sm:flex-none px-3 py-1.5 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 transition"
                   >
                     Eliminar
                   </button>

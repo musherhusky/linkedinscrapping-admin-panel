@@ -7,6 +7,7 @@ export default function PostsTab({ userId }) {
   const [posts, setPosts] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
 
   // Filtros
   const [statusFilter, setStatusFilter] = useState('all');
@@ -114,71 +115,97 @@ export default function PostsTab({ userId }) {
       })
     : posts;
 
+  const filterPanel = (
+    <div className="space-y-5">
+      <div className="flex justify-between items-center">
+        <h3 className="font-semibold text-gray-800">Filtros</h3>
+        {hasActiveFilters && (
+          <button onClick={clearFilters} className="text-xs text-blue-600 hover:underline">
+            Limpiar
+          </button>
+        )}
+      </div>
+
+      {/* Fecha de publicación */}
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+          📅 Fecha publicación
+        </p>
+        <div>
+          <label className="text-xs text-gray-500 mb-1 block">Desde</label>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+        <div>
+          <label className="text-xs text-gray-500 mb-1 block">Hasta</label>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+          />
+        </div>
+      </div>
+
+      <hr />
+
+      {/* Estado */}
+      <div className="space-y-1">
+        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+          Estado
+        </p>
+        {[
+          { value: 'all', label: 'Todos' },
+          { value: 'sent', label: '✅ Enviados' },
+          { value: 'extracted', label: '💾 Extraídos' },
+          { value: 'failed', label: '❌ Errores' },
+        ].map((f) => (
+          <button
+            key={f.value}
+            onClick={() => { setStatusFilter(f.value); setShowFilters(false); }}
+            className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition ${
+              statusFilter === f.value
+                ? 'bg-blue-600 text-white'
+                : 'text-gray-700 hover:bg-gray-100'
+            }`}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+
   return (
-    <div className="flex gap-6">
-      {/* ── Sidebar izquierdo ── */}
-      <aside className="w-56 shrink-0">
-        <div className="bg-white rounded-lg shadow p-4 space-y-5 sticky top-4">
-          <div className="flex justify-between items-center">
-            <h3 className="font-semibold text-gray-800">Filtros</h3>
-            {hasActiveFilters && (
-              <button onClick={clearFilters} className="text-xs text-blue-600 hover:underline">
-                Limpiar
-              </button>
-            )}
-          </div>
-
-          {/* Fecha de publicación */}
-          <div className="space-y-2">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
-              📅 Fecha publicación
-            </p>
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">Desde</label>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
-              />
+    <div className="flex flex-col md:flex-row gap-4 md:gap-6">
+      {/* ── Sidebar — desktop siempre visible, mobile colapsable ── */}
+      <aside className="md:w-56 md:shrink-0">
+        {/* Mobile: toggle button */}
+        <div className="md:hidden">
+          <button
+            onClick={() => setShowFilters(!showFilters)}
+            className={`w-full flex justify-between items-center px-4 py-2.5 rounded-lg border text-sm font-medium transition ${
+              hasActiveFilters
+                ? 'bg-blue-50 border-blue-300 text-blue-700'
+                : 'bg-white border-gray-300 text-gray-700'
+            }`}
+          >
+            <span>🔍 Filtros{hasActiveFilters ? ' (activos)' : ''}</span>
+            <span>{showFilters ? '▲' : '▼'}</span>
+          </button>
+          {showFilters && (
+            <div className="bg-white rounded-lg shadow p-4 mt-2">
+              {filterPanel}
             </div>
-            <div>
-              <label className="text-xs text-gray-500 mb-1 block">Hasta</label>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
-          <hr />
-
-          {/* Estado */}
-          <div className="space-y-1">
-            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
-              Estado
-            </p>
-            {[
-              { value: 'all', label: 'Todos' },
-              { value: 'sent', label: '✅ Enviados' },
-              { value: 'extracted', label: '💾 Extraídos' },
-              { value: 'failed', label: '❌ Errores' },
-            ].map((f) => (
-              <button
-                key={f.value}
-                onClick={() => setStatusFilter(f.value)}
-                className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition ${
-                  statusFilter === f.value
-                    ? 'bg-blue-600 text-white'
-                    : 'text-gray-700 hover:bg-gray-100'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          )}
+        </div>
+        {/* Desktop: siempre visible */}
+        <div className="hidden md:block bg-white rounded-lg shadow p-4 sticky top-4">
+          {filterPanel}
         </div>
       </aside>
 
@@ -186,17 +213,17 @@ export default function PostsTab({ userId }) {
       <div className="flex-1 min-w-0 space-y-4">
         {/* Header */}
         <div className="flex justify-between items-center">
-          <h2 className="text-2xl font-bold text-gray-800">
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
             Posts
             {!loading && (
-              <span className="ml-2 text-base font-normal text-gray-500">
+              <span className="ml-2 text-sm sm:text-base font-normal text-gray-500">
                 ({totalCount} total)
               </span>
             )}
           </h2>
           <button
             onClick={loadPosts}
-            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+            className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
           >
             🔄 Actualizar
           </button>
