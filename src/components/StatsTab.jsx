@@ -45,12 +45,10 @@ export default function StatsTab({ userId }) {
         .select('id')
         .eq('user_id', userId);
 
-      const successRate =
-        allPosts && allPosts.length > 0
-          ? Math.round(
-              ((sentToday?.length || 0) / (sentToday?.length || 0 + failedToday?.length || 0) * 100)
-            )
-          : 0;
+      const sentCount = sentToday?.length || 0;
+      const failedCount = failedToday?.length || 0;
+      const total = sentCount + failedCount;
+      const successRate = total > 0 ? Math.round((sentCount / total) * 100) : 0;
 
       setStats({
         sentToday: sentToday?.length || 0,
