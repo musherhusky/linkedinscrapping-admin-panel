@@ -3,25 +3,38 @@ import { supabase } from '../supabaseClient';
 
 const PAGE_SIZE = 20;
 
-// ── Componente de panel de filtros ──────────────────────────────────────────
-// Extraído como componente real para que React reconcilie correctamente los
-// inputs de fecha y no los desmonte en cada render del padre.
+// ── FilterPanel ──────────────────────────────────────────────────────────────
+// El estado borrador (fechas y autores) vive AQUÍ para que los cambios
+// del usuario no re-rendericen PostsTab y el datepicker nativo no se cierre.
 function FilterPanel({
   authors,
-  statusFilter, setStatusFilter,
-  draftDateFrom, setDraftDateFrom,
-  draftDateTo, setDraftDateTo,
-  draftAuthors, setDraftAuthors,
-  dateFrom, dateTo,
-  hasDraftChanges,
+  appliedDateFrom,
+  appliedDateTo,
+  appliedAuthors,
+  statusFilter,
+  setStatusFilter,
   hasActiveFilters,
-  onApply, onClear,
+  onApply,
+  onClear,
 }) {
-  const toggleDraftAuthor = (author) => {
+  const [draftDateFrom, setDraftDateFrom] = useState(appliedDateFrom);
+  const [draftDateTo, setDraftDateTo]     = useState(appliedDateTo);
+  const [draftAuthors, setDraftAuthors]   = useState(appliedAuthors);
+
+  // Si desde fuera se limpian los filtros, sincronizar borradores
+  useEffect(() => { setDraftDateFrom(appliedDateFrom); }, [appliedDateFrom]);
+  useEffect(() => { setDraftDateTo(appliedDateTo); },     [appliedDateTo]);
+  useEffect(() => { setDraftAuthors(appliedAuthors); },   [appliedAuthors]);
+
+  const toggleAuthor = (author) =>
     setDraftAuthors((prev) =>
       prev.includes(author) ? prev.filter((a) => a !== author) : [...prev, author]
     );
-  };
+
+  const hasDraftChanges =
+    draftDateFrom !== appliedDateFrom ||
+    draftDateTo   !== appliedDateTo   ||
+    JSON.stringify([...draftAuthors].sort()) !== JSON.stringify([...appliedAuthors].sort());
 
   return (
     <>
@@ -59,9 +72,9 @@ function FilterPanel({
               className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          {(dateFrom || dateTo) && (
+          {(appliedDateFrom || appliedDateTo) && (
             <p className="text-xs text-blue-600">
-              Aplicado: {dateFrom || '…'} → {dateTo || '…'}
+              Aplicado: {appliedDateFrom || '…'} → {appliedDateTo || '…'}
             </p>
           )}
         </div>
@@ -86,7 +99,7 @@ function FilterPanel({
                   return (
                     <button
                       key={author}
-                      onClick={() => toggleDraftAuthor(author)}
+                      onClick={() => toggleAuthor(author)}
                       className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition flex items-center gap-2 ${
                         active ? 'bg-blue-100 text-blue-800' : 'text-gray-700 hover:bg-gray-100'
                       }`}
@@ -110,10 +123,10 @@ function FilterPanel({
         <div className="space-y-1">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Estado</p>
           {[
-            { value: 'all', label: 'Todos' },
-            { value: 'sent', label: '✅ Enviados' },
+            { value: 'all',       label: 'Todos' },
+            { value: 'sent',      label: '✅ Enviados' },
             { value: 'extracted', label: '💾 Extraídos' },
-            { value: 'failed', label: '❌ Errores' },
+            { value: 'failed',    label: '❌ Errores' },
           ].map((f) => (
             <button
               key={f.value}
@@ -128,10 +141,10 @@ function FilterPanel({
         </div>
       </div>
 
-      {/* Botón aplicar — fijo en la parte inferior */}
+      {/* Botón aplicar */}
       <div className="pt-4 mt-2 border-t border-gray-200 shrink-0">
         <button
-          onClick={onApply}
+          onClick={() => onApply(draftDateFrom, draftDateTo, draftAuthors)}
           disabled={!hasDraftChanges}
           className="w-full py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
@@ -142,25 +155,20 @@ function FilterPanel({
   );
 }
 
-// ── Componente principal ─────────────────────────────────────────────────────
+// ── PostsTab ─────────────────────────────────────────────────────────────────
 export default function PostsTab({ userId }) {
-  const [posts, setPosts] = useState([]);
+  const [posts, setPosts]           = useState([]);
   const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading]       = useState(true);
   const [showFilters, setShowFilters] = useState(false);
-  const [authors, setAuthors] = useState([]);
+  const [authors, setAuthors]       = useState([]);
 
-  // Filtros APLICADOS
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
+  // Filtros aplicados (disparan la query)
+  const [statusFilter, setStatusFilter]     = useState('all');
+  const [searchTerm, setSearchTerm]         = useState('');
+  const [dateFrom, setDateFrom]             = useState('');
+  const [dateTo, setDateTo]                 = useState('');
   const [selectedAuthors, setSelectedAuthors] = useState([]);
-
-  // Borradores
-  const [draftDateFrom, setDraftDateFrom] = useState('');
-  const [draftDateTo, setDraftDateTo] = useState('');
-  const [draftAuthors, setDraftAuthors] = useState([]);
 
   const [page, setPage] = useState(0);
 
@@ -180,14 +188,13 @@ export default function PostsTab({ userId }) {
   }, [userId]);
 
   useEffect(() => { setPage(0); }, [statusFilter, dateFrom, dateTo, selectedAuthors]);
-
   useEffect(() => { loadPosts(); }, [userId, statusFilter, dateFrom, dateTo, selectedAuthors, page]);
 
   const loadPosts = async () => {
     try {
       setLoading(true);
       const from = page * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
+      const to   = from + PAGE_SIZE - 1;
 
       let query = supabase
         .from('hallon_posts')
@@ -196,10 +203,10 @@ export default function PostsTab({ userId }) {
         .order('fecha_post', { ascending: false })
         .range(from, to);
 
-      if (statusFilter !== 'all') query = query.eq('status', statusFilter);
-      if (dateFrom) query = query.gte('fecha_post', `${dateFrom}T00:00:00`);
-      if (dateTo)   query = query.lte('fecha_post', `${dateTo}T23:59:59`);
-      if (selectedAuthors.length > 0) query = query.in('author_name', selectedAuthors);
+      if (statusFilter !== 'all')        query = query.eq('status', statusFilter);
+      if (dateFrom)                       query = query.gte('fecha_post', `${dateFrom}T00:00:00`);
+      if (dateTo)                         query = query.lte('fecha_post', `${dateTo}T23:59:59`);
+      if (selectedAuthors.length > 0)     query = query.in('author_name', selectedAuthors);
 
       const { data, error, count } = await query;
       if (error) throw error;
@@ -212,21 +219,15 @@ export default function PostsTab({ userId }) {
     }
   };
 
-  const applyFilters = () => {
+  const handleApply = (draftDateFrom, draftDateTo, draftAuthors) => {
     setDateFrom(draftDateFrom);
     setDateTo(draftDateTo);
     setSelectedAuthors(draftAuthors);
     setShowFilters(false);
   };
 
-  const hasDraftChanges =
-    draftDateFrom !== dateFrom ||
-    draftDateTo !== dateTo ||
-    JSON.stringify([...draftAuthors].sort()) !== JSON.stringify([...selectedAuthors].sort());
-
   const clearFilters = () => {
     setDateFrom(''); setDateTo(''); setSelectedAuthors([]);
-    setDraftDateFrom(''); setDraftDateTo(''); setDraftAuthors([]);
     setStatusFilter('all'); setSearchTerm('');
     setShowFilters(false);
   };
@@ -264,14 +265,15 @@ export default function PostsTab({ userId }) {
     : posts;
 
   const filterPanelProps = {
-    authors, statusFilter, setStatusFilter,
-    draftDateFrom, setDraftDateFrom,
-    draftDateTo, setDraftDateTo,
-    draftAuthors, setDraftAuthors,
-    dateFrom, dateTo,
-    hasDraftChanges, hasActiveFilters,
-    onApply: applyFilters,
-    onClear: clearFilters,
+    authors,
+    appliedDateFrom: dateFrom,
+    appliedDateTo:   dateTo,
+    appliedAuthors:  selectedAuthors,
+    statusFilter,
+    setStatusFilter,
+    hasActiveFilters,
+    onApply:  handleApply,
+    onClear:  clearFilters,
   };
 
   return (
@@ -280,7 +282,7 @@ export default function PostsTab({ userId }) {
       {/* ── Sidebar ── */}
       <aside className="md:w-56 md:shrink-0">
 
-        {/* Mobile: panel colapsable */}
+        {/* Mobile */}
         <div className="md:hidden">
           <button
             onClick={() => setShowFilters(!showFilters)}
@@ -298,7 +300,7 @@ export default function PostsTab({ userId }) {
           )}
         </div>
 
-        {/* Desktop: sticky */}
+        {/* Desktop */}
         <div
           className="hidden md:flex flex-col bg-white rounded-lg shadow p-4 sticky top-4"
           style={{ maxHeight: 'calc(100vh - 6rem)' }}
@@ -329,13 +331,13 @@ export default function PostsTab({ userId }) {
             {selectedAuthors.map((a) => (
               <span key={a} className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
                 👤 {a}
-                <button onClick={() => { const next = selectedAuthors.filter(x => x !== a); setSelectedAuthors(next); setDraftAuthors(next); }} className="hover:text-blue-600 font-bold">×</button>
+                <button onClick={() => setSelectedAuthors(selectedAuthors.filter(x => x !== a))} className="hover:text-blue-600 font-bold">×</button>
               </span>
             ))}
             {(dateFrom || dateTo) && (
               <span className="inline-flex items-center gap-1 px-2 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-medium">
                 📅 {dateFrom || '…'} → {dateTo || '…'}
-                <button onClick={() => { setDateFrom(''); setDateTo(''); setDraftDateFrom(''); setDraftDateTo(''); }} className="hover:text-blue-600 font-bold">×</button>
+                <button onClick={() => { setDateFrom(''); setDateTo(''); }} className="hover:text-blue-600 font-bold">×</button>
               </span>
             )}
           </div>
