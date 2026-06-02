@@ -3,156 +3,40 @@ import { supabase } from '../supabaseClient';
 
 const PAGE_SIZE = 20;
 
-export default function PostsTab({ userId }) {
-  const [posts, setPosts] = useState([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [showFilters, setShowFilters] = useState(false);
-  const [authors, setAuthors] = useState([]);
-
-  // ── Filtros APLICADOS (los que disparan la query) ──
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [dateFrom, setDateFrom] = useState('');
-  const [dateTo, setDateTo] = useState('');
-  const [selectedAuthors, setSelectedAuthors] = useState([]);
-
-  // ── Borradores (lo que el usuario está editando en el panel) ──
-  const [draftDateFrom, setDraftDateFrom] = useState('');
-  const [draftDateTo, setDraftDateTo] = useState('');
-  const [draftAuthors, setDraftAuthors] = useState([]);
-
-  // Paginación
-  const [page, setPage] = useState(0);
-
-  useEffect(() => {
-    const loadAuthors = async () => {
-      const { data } = await supabase
-        .from('hallon_posts')
-        .select('author_name')
-        .eq('user_id', userId)
-        .not('author_name', 'is', null);
-      if (data) {
-        const unique = [...new Set(data.map((r) => r.author_name).filter(Boolean))].sort();
-        setAuthors(unique);
-      }
-    };
-    loadAuthors();
-  }, [userId]);
-
-  useEffect(() => {
-    setPage(0);
-  }, [statusFilter, dateFrom, dateTo, selectedAuthors]);
-
-  useEffect(() => {
-    loadPosts();
-  }, [userId, statusFilter, dateFrom, dateTo, selectedAuthors, page]);
-
-  const loadPosts = async () => {
-    try {
-      setLoading(true);
-      const from = page * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-
-      let query = supabase
-        .from('hallon_posts')
-        .select('*', { count: 'exact' })
-        .eq('user_id', userId)
-        .order('fecha_post', { ascending: false })
-        .range(from, to);
-
-      if (statusFilter !== 'all') query = query.eq('status', statusFilter);
-
-      // Rango de fechas: incluye el día completo en ambos extremos
-      if (dateFrom) query = query.gte('fecha_post', `${dateFrom}T00:00:00`);
-      if (dateTo)   query = query.lte('fecha_post', `${dateTo}T23:59:59`);
-
-      if (selectedAuthors.length > 0) query = query.in('author_name', selectedAuthors);
-
-      const { data, error, count } = await query;
-      if (error) throw error;
-      setPosts(data || []);
-      setTotalCount(count ?? 0);
-    } catch (err) {
-      console.error('Error cargando posts:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Aplicar borradores → filtros reales y cerrar panel móvil
-  const applyFilters = () => {
-    setDateFrom(draftDateFrom);
-    setDateTo(draftDateTo);
-    setSelectedAuthors(draftAuthors);
-    setShowFilters(false);
-  };
-
-  // Saber si los borradores difieren de lo aplicado (para habilitar el botón)
-  const hasDraftChanges =
-    draftDateFrom !== dateFrom ||
-    draftDateTo !== dateTo ||
-    JSON.stringify([...draftAuthors].sort()) !== JSON.stringify([...selectedAuthors].sort());
-
+// ── Componente de panel de filtros ──────────────────────────────────────────
+// Extraído como componente real para que React reconcilie correctamente los
+// inputs de fecha y no los desmonte en cada render del padre.
+function FilterPanel({
+  authors,
+  statusFilter, setStatusFilter,
+  draftDateFrom, setDraftDateFrom,
+  draftDateTo, setDraftDateTo,
+  draftAuthors, setDraftAuthors,
+  dateFrom, dateTo,
+  hasDraftChanges,
+  hasActiveFilters,
+  onApply, onClear,
+}) {
   const toggleDraftAuthor = (author) => {
     setDraftAuthors((prev) =>
       prev.includes(author) ? prev.filter((a) => a !== author) : [...prev, author]
     );
   };
 
-  const clearFilters = () => {
-    setDateFrom(''); setDateTo(''); setSelectedAuthors([]);
-    setDraftDateFrom(''); setDraftDateTo(''); setDraftAuthors([]);
-    setStatusFilter('all'); setSearchTerm('');
-    setShowFilters(false);
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return '—';
-    return new Date(dateString).toLocaleDateString('es-ES', {
-      year: 'numeric', month: 'short', day: 'numeric',
-      hour: '2-digit', minute: '2-digit',
-    });
-  };
-
-  const getStatusBadge = (status) => {
-    const styles = { sent: 'text-green-700 bg-green-50', extracted: 'text-blue-700 bg-blue-50', failed: 'text-red-700 bg-red-50' };
-    const labels = { sent: '✅ Enviado', extracted: '💾 Extraído', failed: '❌ Error' };
-    return (
-      <span className={`px-2 py-1 rounded text-xs font-semibold ${styles[status] || 'text-gray-700 bg-gray-100'}`}>
-        {labels[status] || status}
-      </span>
-    );
-  };
-
-  const getBorderColor = (status) => (
-    { sent: 'border-green-500', extracted: 'border-blue-500', failed: 'border-red-500' }[status] || 'border-gray-300'
-  );
-
-  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || searchTerm || selectedAuthors.length > 0;
-  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
-
-  const visiblePosts = searchTerm
-    ? posts.filter((p) => {
-        const term = searchTerm.toLowerCase();
-        return (p.titulo || '').toLowerCase().includes(term) || (p.url || '').toLowerCase().includes(term);
-      })
-    : posts;
-
-  // ── Panel de filtros (reutilizado en sidebar y drawer) ──
-  const filterPanel = (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 space-y-5 overflow-y-auto">
+  return (
+    <>
+      {/* Área scrollable */}
+      <div className="flex-1 overflow-y-auto space-y-5 min-h-0">
         <div className="flex justify-between items-center">
           <h3 className="font-semibold text-gray-800">Filtros</h3>
           {hasActiveFilters && (
-            <button onClick={clearFilters} className="text-xs text-blue-600 hover:underline">
+            <button onClick={onClear} className="text-xs text-blue-600 hover:underline">
               Limpiar todo
             </button>
           )}
         </div>
 
-        {/* Fecha de publicación — BORRADOR */}
+        {/* Fecha publicación */}
         <div className="space-y-2">
           <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">📅 Fecha publicación</p>
           <div>
@@ -175,7 +59,6 @@ export default function PostsTab({ userId }) {
               className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
             />
           </div>
-          {/* Mostrar rango aplicado actualmente */}
           {(dateFrom || dateTo) && (
             <p className="text-xs text-blue-600">
               Aplicado: {dateFrom || '…'} → {dateTo || '…'}
@@ -185,7 +68,7 @@ export default function PostsTab({ userId }) {
 
         <hr />
 
-        {/* Autor — BORRADOR multi-select */}
+        {/* Autor multi-select */}
         {authors.length > 0 && (
           <>
             <div className="space-y-1">
@@ -245,24 +128,159 @@ export default function PostsTab({ userId }) {
         </div>
       </div>
 
-      {/* Botón aplicar — solo para fecha y autor */}
-      <div className="pt-4 mt-4 border-t border-gray-200">
+      {/* Botón aplicar — fijo en la parte inferior */}
+      <div className="pt-4 mt-2 border-t border-gray-200 shrink-0">
         <button
-          onClick={applyFilters}
+          onClick={onApply}
           disabled={!hasDraftChanges}
           className="w-full py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition"
         >
           Aplicar filtros
         </button>
       </div>
-    </div>
+    </>
   );
+}
+
+// ── Componente principal ─────────────────────────────────────────────────────
+export default function PostsTab({ userId }) {
+  const [posts, setPosts] = useState([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [showFilters, setShowFilters] = useState(false);
+  const [authors, setAuthors] = useState([]);
+
+  // Filtros APLICADOS
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [selectedAuthors, setSelectedAuthors] = useState([]);
+
+  // Borradores
+  const [draftDateFrom, setDraftDateFrom] = useState('');
+  const [draftDateTo, setDraftDateTo] = useState('');
+  const [draftAuthors, setDraftAuthors] = useState([]);
+
+  const [page, setPage] = useState(0);
+
+  useEffect(() => {
+    const loadAuthors = async () => {
+      const { data } = await supabase
+        .from('hallon_posts')
+        .select('author_name')
+        .eq('user_id', userId)
+        .not('author_name', 'is', null);
+      if (data) {
+        const unique = [...new Set(data.map((r) => r.author_name).filter(Boolean))].sort();
+        setAuthors(unique);
+      }
+    };
+    loadAuthors();
+  }, [userId]);
+
+  useEffect(() => { setPage(0); }, [statusFilter, dateFrom, dateTo, selectedAuthors]);
+
+  useEffect(() => { loadPosts(); }, [userId, statusFilter, dateFrom, dateTo, selectedAuthors, page]);
+
+  const loadPosts = async () => {
+    try {
+      setLoading(true);
+      const from = page * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+
+      let query = supabase
+        .from('hallon_posts')
+        .select('*', { count: 'exact' })
+        .eq('user_id', userId)
+        .order('fecha_post', { ascending: false })
+        .range(from, to);
+
+      if (statusFilter !== 'all') query = query.eq('status', statusFilter);
+      if (dateFrom) query = query.gte('fecha_post', `${dateFrom}T00:00:00`);
+      if (dateTo)   query = query.lte('fecha_post', `${dateTo}T23:59:59`);
+      if (selectedAuthors.length > 0) query = query.in('author_name', selectedAuthors);
+
+      const { data, error, count } = await query;
+      if (error) throw error;
+      setPosts(data || []);
+      setTotalCount(count ?? 0);
+    } catch (err) {
+      console.error('Error cargando posts:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const applyFilters = () => {
+    setDateFrom(draftDateFrom);
+    setDateTo(draftDateTo);
+    setSelectedAuthors(draftAuthors);
+    setShowFilters(false);
+  };
+
+  const hasDraftChanges =
+    draftDateFrom !== dateFrom ||
+    draftDateTo !== dateTo ||
+    JSON.stringify([...draftAuthors].sort()) !== JSON.stringify([...selectedAuthors].sort());
+
+  const clearFilters = () => {
+    setDateFrom(''); setDateTo(''); setSelectedAuthors([]);
+    setDraftDateFrom(''); setDraftDateTo(''); setDraftAuthors([]);
+    setStatusFilter('all'); setSearchTerm('');
+    setShowFilters(false);
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return '—';
+    return new Date(dateString).toLocaleDateString('es-ES', {
+      year: 'numeric', month: 'short', day: 'numeric',
+      hour: '2-digit', minute: '2-digit',
+    });
+  };
+
+  const getStatusBadge = (status) => {
+    const styles = { sent: 'text-green-700 bg-green-50', extracted: 'text-blue-700 bg-blue-50', failed: 'text-red-700 bg-red-50' };
+    const labels = { sent: '✅ Enviado', extracted: '💾 Extraído', failed: '❌ Error' };
+    return (
+      <span className={`px-2 py-1 rounded text-xs font-semibold ${styles[status] || 'text-gray-700 bg-gray-100'}`}>
+        {labels[status] || status}
+      </span>
+    );
+  };
+
+  const getBorderColor = (status) => (
+    { sent: 'border-green-500', extracted: 'border-blue-500', failed: 'border-red-500' }[status] || 'border-gray-300'
+  );
+
+  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || searchTerm || selectedAuthors.length > 0;
+  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+
+  const visiblePosts = searchTerm
+    ? posts.filter((p) => {
+        const term = searchTerm.toLowerCase();
+        return (p.titulo || '').toLowerCase().includes(term) || (p.url || '').toLowerCase().includes(term);
+      })
+    : posts;
+
+  const filterPanelProps = {
+    authors, statusFilter, setStatusFilter,
+    draftDateFrom, setDraftDateFrom,
+    draftDateTo, setDraftDateTo,
+    draftAuthors, setDraftAuthors,
+    dateFrom, dateTo,
+    hasDraftChanges, hasActiveFilters,
+    onApply: applyFilters,
+    onClear: clearFilters,
+  };
 
   return (
     <div className="flex flex-col md:flex-row gap-4 md:gap-6">
-      {/* ── Sidebar — desktop ── */}
+
+      {/* ── Sidebar ── */}
       <aside className="md:w-56 md:shrink-0">
-        {/* Mobile: toggle button */}
+
+        {/* Mobile: panel colapsable */}
         <div className="md:hidden">
           <button
             onClick={() => setShowFilters(!showFilters)}
@@ -274,14 +292,18 @@ export default function PostsTab({ userId }) {
             <span>{showFilters ? '▲' : '▼'}</span>
           </button>
           {showFilters && (
-            <div className="bg-white rounded-lg shadow p-4 mt-2" style={{ maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
-              {filterPanel}
+            <div className="bg-white rounded-lg shadow p-4 mt-2 flex flex-col" style={{ maxHeight: '75vh' }}>
+              <FilterPanel {...filterPanelProps} />
             </div>
           )}
         </div>
+
         {/* Desktop: sticky */}
-        <div className="hidden md:flex flex-col bg-white rounded-lg shadow p-4 sticky top-4" style={{ maxHeight: 'calc(100vh - 6rem)' }}>
-          {filterPanel}
+        <div
+          className="hidden md:flex flex-col bg-white rounded-lg shadow p-4 sticky top-4"
+          style={{ maxHeight: 'calc(100vh - 6rem)' }}
+        >
+          <FilterPanel {...filterPanelProps} />
         </div>
       </aside>
 
@@ -296,15 +318,12 @@ export default function PostsTab({ userId }) {
               </span>
             )}
           </h2>
-          <button
-            onClick={loadPosts}
-            className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-          >
+          <button onClick={loadPosts} className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
             🔄 Actualizar
           </button>
         </div>
 
-        {/* Chips de filtros aplicados */}
+        {/* Chips filtros aplicados */}
         {(selectedAuthors.length > 0 || dateFrom || dateTo) && (
           <div className="flex flex-wrap gap-2">
             {selectedAuthors.map((a) => (
@@ -383,15 +402,11 @@ export default function PostsTab({ userId }) {
         {/* Paginación */}
         {!loading && totalPages > 1 && (
           <div className="flex justify-center items-center gap-2 pt-2 flex-wrap">
-            <button onClick={() => setPage(0)} disabled={page === 0}
-              className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">«</button>
-            <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0}
-              className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">‹ Anterior</button>
+            <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">«</button>
+            <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">‹ Anterior</button>
             <span className="text-sm text-gray-600 px-2">Página {page + 1} de {totalPages}</span>
-            <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1}
-              className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">Siguiente ›</button>
-            <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1}
-              className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">»</button>
+            <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">Siguiente ›</button>
+            <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">»</button>
           </div>
         )}
 
