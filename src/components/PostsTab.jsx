@@ -19,7 +19,6 @@ export default function PostsTab({ userId }) {
   // Paginación
   const [page, setPage] = useState(0);
 
-  // Cargar empresas disponibles para el selector
   useEffect(() => {
     const loadCompanies = async () => {
       const { data } = await supabase
@@ -35,32 +34,14 @@ export default function PostsTab({ userId }) {
     loadCompanies();
   }, [userId]);
 
-  // Resetear página al cambiar cualquier filtro
+  // Resetear página al cambiar filtros
   useEffect(() => {
     setPage(0);
-  }, [statusFilter, searchTerm, dateFrom, dateTo, selectedCompany]);
+  }, [statusFilter, dateFrom, dateTo, selectedCompany]);
 
   useEffect(() => {
     loadPosts();
   }, [userId, statusFilter, dateFrom, dateTo, selectedCompany, page]);
-
-  const buildQuery = (forCount = false) => {
-    let query = supabase
-      .from('hallon_posts')
-      .eq('user_id', userId);
-
-    if (statusFilter !== 'all') query = query.eq('status', statusFilter);
-    if (selectedCompany) query = query.eq('company_name', selectedCompany);
-    if (dateFrom) query = query.gte('posted_at', dateFrom);
-    if (dateTo) {
-      // Incluir todo el día final
-      const end = new Date(dateTo);
-      end.setDate(end.getDate() + 1);
-      query = query.lt('posted_at', end.toISOString().split('T')[0]);
-    }
-
-    return query;
-  };
 
   const loadPosts = async () => {
     try {
@@ -68,14 +49,34 @@ export default function PostsTab({ userId }) {
       const from = page * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      const { data, error, count } = await buildQuery()
+      // Construir la query con .select() primero (requerido en Supabase JS v2)
+      let query = supabase
+        .from('hallon_posts')
         .select('*', { count: 'exact' })
-        .order('posted_at', { ascending: false })
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
         .range(from, to);
+
+      if (statusFilter !== 'all') {
+        query = query.eq('status', statusFilter);
+      }
+      if (selectedCompany) {
+        query = query.eq('company_name', selectedCompany);
+      }
+      if (dateFrom) {
+        query = query.gte('posted_at', dateFrom);
+      }
+      if (dateTo) {
+        const end = new Date(dateTo);
+        end.setDate(end.getDate() + 1);
+        query = query.lt('posted_at', end.toISOString().split('T')[0]);
+      }
+
+      const { data, error, count } = await query;
 
       if (error) throw error;
       setPosts(data || []);
-      setTotalCount(count || 0);
+      setTotalCount(count ?? 0);
     } catch (err) {
       console.error('Error cargando posts:', err);
     } finally {
@@ -95,22 +96,22 @@ export default function PostsTab({ userId }) {
   };
 
   const getStatusBadge = (status) => {
-    const map = {
+    const styles = {
       sent: 'text-green-700 bg-green-50',
       extracted: 'text-blue-700 bg-blue-50',
       failed: 'text-red-700 bg-red-50',
     };
     const labels = { sent: '✅ Enviado', extracted: '💾 Extraído', failed: '❌ Error' };
     return (
-      <span className={`px-2 py-1 rounded text-xs font-semibold ${map[status] || 'text-gray-700 bg-gray-100'}`}>
+      <span className={`px-2 py-1 rounded text-xs font-semibold ${styles[status] || 'text-gray-700 bg-gray-100'}`}>
         {labels[status] || status}
       </span>
     );
   };
 
-  const getBorderColor = (status) => {
-    return { sent: 'border-green-500', extracted: 'border-blue-500', failed: 'border-red-500' }[status] || 'border-gray-300';
-  };
+  const getBorderColor = (status) => (
+    { sent: 'border-green-500', extracted: 'border-blue-500', failed: 'border-red-500' }[status] || 'border-gray-300'
+  );
 
   const clearFilters = () => {
     setDateFrom('');
@@ -123,7 +124,7 @@ export default function PostsTab({ userId }) {
   const hasActiveFilters = dateFrom || dateTo || selectedCompany || statusFilter !== 'all' || searchTerm;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
-  // Filtro de búsqueda en memoria (sólo sobre la página actual para no perder paginación server-side)
+  // Búsqueda local sobre la página actual
   const visiblePosts = searchTerm
     ? posts.filter((p) => {
         const term = searchTerm.toLowerCase();
@@ -138,15 +139,12 @@ export default function PostsTab({ userId }) {
   return (
     <div className="flex gap-6">
       {/* ── Sidebar izquierdo ── */}
-      <aside className="w-64 shrink-0 space-y-6">
-        <div className="bg-white rounded-lg shadow p-4 space-y-5">
+      <aside className="w-56 shrink-0">
+        <div className="bg-white rounded-lg shadow p-4 space-y-5 sticky top-4">
           <div className="flex justify-between items-center">
             <h3 className="font-semibold text-gray-800">Filtros</h3>
             {hasActiveFilters && (
-              <button
-                onClick={clearFilters}
-                className="text-xs text-blue-600 hover:underline"
-              >
+              <button onClick={clearFilters} className="text-xs text-blue-600 hover:underline">
                 Limpiar
               </button>
             )}
@@ -154,14 +152,16 @@ export default function PostsTab({ userId }) {
 
           {/* Fecha de publicación */}
           <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-700">📅 Fecha de publicación</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              📅 Fecha publicación
+            </p>
             <div>
               <label className="text-xs text-gray-500 mb-1 block">Desde</label>
               <input
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
               />
             </div>
             <div>
@@ -170,7 +170,7 @@ export default function PostsTab({ userId }) {
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+                className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
@@ -179,11 +179,13 @@ export default function PostsTab({ userId }) {
 
           {/* Empresa */}
           <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-700">🏢 Empresa</p>
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">
+              🏢 Empresa
+            </p>
             <select
               value={selectedCompany}
               onChange={(e) => setSelectedCompany(e.target.value)}
-              className="w-full px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+              className="w-full px-2 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
             >
               <option value="">Todas</option>
               {companies.map((c) => (
@@ -195,28 +197,28 @@ export default function PostsTab({ userId }) {
           <hr />
 
           {/* Estado */}
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-gray-700">Estado</p>
-            <div className="space-y-1">
-              {[
-                { value: 'all', label: 'Todos' },
-                { value: 'sent', label: '✅ Enviados' },
-                { value: 'extracted', label: '💾 Extraídos' },
-                { value: 'failed', label: '❌ Errores' },
-              ].map((f) => (
-                <button
-                  key={f.value}
-                  onClick={() => setStatusFilter(f.value)}
-                  className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition ${
-                    statusFilter === f.value
-                      ? 'bg-blue-600 text-white'
-                      : 'text-gray-700 hover:bg-gray-100'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+          <div className="space-y-1">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">
+              Estado
+            </p>
+            {[
+              { value: 'all', label: 'Todos' },
+              { value: 'sent', label: '✅ Enviados' },
+              { value: 'extracted', label: '💾 Extraídos' },
+              { value: 'failed', label: '❌ Errores' },
+            ].map((f) => (
+              <button
+                key={f.value}
+                onClick={() => setStatusFilter(f.value)}
+                className={`w-full text-left px-3 py-1.5 rounded-lg text-sm transition ${
+                  statusFilter === f.value
+                    ? 'bg-blue-600 text-white'
+                    : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
           </div>
         </div>
       </aside>
@@ -227,9 +229,11 @@ export default function PostsTab({ userId }) {
         <div className="flex justify-between items-center">
           <h2 className="text-2xl font-bold text-gray-800">
             Posts
-            <span className="ml-2 text-base font-normal text-gray-500">
-              ({totalCount} total)
-            </span>
+            {!loading && (
+              <span className="ml-2 text-base font-normal text-gray-500">
+                ({totalCount} total)
+              </span>
+            )}
           </h2>
           <button
             onClick={loadPosts}
@@ -242,7 +246,7 @@ export default function PostsTab({ userId }) {
         {/* Buscador */}
         <input
           type="text"
-          placeholder="Buscar por título, URL o empresa..."
+          placeholder="Buscar en esta página por título, URL o empresa..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
@@ -256,6 +260,11 @@ export default function PostsTab({ userId }) {
         ) : visiblePosts.length === 0 ? (
           <div className="bg-white p-8 rounded-lg shadow text-center">
             <p className="text-gray-500">No hay posts para mostrar</p>
+            {hasActiveFilters && (
+              <button onClick={clearFilters} className="mt-3 text-sm text-blue-600 hover:underline">
+                Limpiar filtros
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -310,8 +319,8 @@ export default function PostsTab({ userId }) {
         )}
 
         {/* Paginación */}
-        {totalPages > 1 && (
-          <div className="flex justify-center items-center gap-2 pt-2">
+        {!loading && totalPages > 1 && (
+          <div className="flex justify-center items-center gap-2 pt-2 flex-wrap">
             <button
               onClick={() => setPage(0)}
               disabled={page === 0}
@@ -348,7 +357,7 @@ export default function PostsTab({ userId }) {
           </div>
         )}
 
-        {!loading && (
+        {!loading && totalCount > 0 && (
           <div className="text-sm text-gray-500 text-center">
             Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} de {totalCount} posts
           </div>
