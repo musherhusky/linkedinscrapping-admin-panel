@@ -2,9 +2,9 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 
 const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[a-zA-Z0-9_%-]+\/?$/;
+const PAGE_SIZE = 20;
 
 function normalizeUrl(url) {
-  // Elimina trailing slash para comparar de forma consistente
   return url.trim().replace(/\/$/, '');
 }
 
@@ -12,21 +12,76 @@ function isValidLinkedinCompanyUrl(url) {
   return LINKEDIN_COMPANY_RE.test(url.trim());
 }
 
+function extractCompanySlug(url) {
+  const match = url.match(/linkedin\.com\/company\/([^/?#]+)/);
+  return match ? match[1].replace(/-/g, ' ') : url;
+}
+
+// Analiza el texto bulk y devuelve todas las categorías de URLs
+function analyzeBulkText(text, existingUrls) {
+  const existingSet = new Set(existingUrls);
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+
+  const invalid = [];
+  const validUrls = [];
+
+  for (const line of lines) {
+    if (isValidLinkedinCompanyUrl(line)) {
+      validUrls.push(line);
+    } else {
+      invalid.push(line);
+    }
+  }
+
+  const seenInInput = new Set();
+  const duplicatesInInput = [];
+  const uniqueFromInput = [];
+
+  for (const url of validUrls) {
+    const norm = normalizeUrl(url);
+    if (seenInInput.has(norm)) {
+      duplicatesInInput.push(url);
+    } else {
+      seenInInput.add(norm);
+      uniqueFromInput.push(url);
+    }
+  }
+
+  const alreadyInDb = [];
+  const toInsert = [];
+
+  for (const url of uniqueFromInput) {
+    if (existingSet.has(normalizeUrl(url))) {
+      alreadyInDb.push(url);
+    } else {
+      toInsert.push(url);
+    }
+  }
+
+  return { lines, invalid, duplicatesInInput, alreadyInDb, toInsert };
+}
+
 export default function EmpresasTab({ userId }) {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [formMode, setFormMode] = useState('single'); // 'single' | 'bulk'
+  const [formMode, setFormMode] = useState('single');
   const [newCompany, setNewCompany] = useState({ url: '', name: '' });
   const [bulkText, setBulkText] = useState('');
-  const [bulkResult, setBulkResult] = useState(null); // { inserted, skipped }
+  const [bulkResult, setBulkResult] = useState(null);
   const [bulkLoading, setBulkLoading] = useState(false);
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     loadCompanies();
   }, [userId]);
+
+  // Resetear página al buscar
+  useEffect(() => {
+    setPage(0);
+  }, [searchTerm]);
 
   const loadCompanies = async () => {
     try {
@@ -54,14 +109,11 @@ export default function EmpresasTab({ userId }) {
       setError('URL y nombre son requeridos');
       return;
     }
-
     if (!isValidLinkedinCompanyUrl(newCompany.url)) {
       setError('La URL debe ser una URL válida de empresa de LinkedIn (ej: https://www.linkedin.com/company/microsoft/)');
       return;
     }
-
-    const normalizedUrl = normalizeUrl(newCompany.url);
-    const alreadyExists = companies.some((c) => normalizeUrl(c.url) === normalizedUrl);
+    const alreadyExists = companies.some((c) => normalizeUrl(c.url) === normalizeUrl(newCompany.url));
     if (alreadyExists) {
       setError('Esta empresa ya está en tu lista');
       return;
@@ -87,52 +139,20 @@ export default function EmpresasTab({ userId }) {
     setBulkLoading(true);
 
     try {
-      // 1. Parsear líneas
-      const lines = bulkText
-        .split('\n')
-        .map((l) => l.trim())
-        .filter(Boolean);
+      const analysis = analyzeBulkText(bulkText, companies.map((c) => normalizeUrl(c.url)));
 
-      // 2. Filtrar URLs válidas de LinkedIn
-      const validUrls = lines.filter(isValidLinkedinCompanyUrl);
-      const invalidCount = lines.length - validUrls.length;
-
-      // 3. Deduplicar dentro del input (normalizado)
-      const seenInInput = new Set();
-      const uniqueFromInput = [];
-      for (const url of validUrls) {
-        const norm = normalizeUrl(url);
-        if (!seenInInput.has(norm)) {
-          seenInInput.add(norm);
-          uniqueFromInput.push(url);
-        }
-      }
-      const duplicatesInInput = validUrls.length - uniqueFromInput.length;
-
-      // 4. Filtrar las que ya existen en la BBDD
-      const existingNormalized = new Set(companies.map((c) => normalizeUrl(c.url)));
-      const toInsert = uniqueFromInput.filter((url) => !existingNormalized.has(normalizeUrl(url)));
-      const alreadyInDb = uniqueFromInput.length - toInsert.length;
-
-      // 5. Insertar en bloque
-      if (toInsert.length > 0) {
-        const rows = toInsert.map((url) => ({
+      if (analysis.toInsert.length > 0) {
+        const rows = analysis.toInsert.map((url) => ({
           user_id: userId,
           url,
-          name: extractCompanySlug(url), // nombre provisional desde la URL
+          name: extractCompanySlug(url),
           active: true,
         }));
-
         const { error } = await supabase.from('target_companies').insert(rows);
         if (error) throw error;
       }
 
-      setBulkResult({
-        inserted: toInsert.length,
-        invalidCount,
-        duplicatesInInput,
-        alreadyInDb,
-      });
+      setBulkResult(analysis);
       setBulkText('');
       loadCompanies();
     } catch (err) {
@@ -141,12 +161,6 @@ export default function EmpresasTab({ userId }) {
       setBulkLoading(false);
     }
   };
-
-  // Extrae el slug de la URL como nombre provisional
-  function extractCompanySlug(url) {
-    const match = url.match(/linkedin\.com\/company\/([^/?#]+)/);
-    return match ? match[1].replace(/-/g, ' ') : url;
-  }
 
   const handleDeleteCompany = async (id) => {
     if (!confirm('¿Eliminar esta empresa?')) return;
@@ -177,6 +191,14 @@ export default function EmpresasTab({ userId }) {
       c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.url.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const totalPages = Math.ceil(filteredCompanies.length / PAGE_SIZE);
+  const pagedCompanies = filteredCompanies.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  // Análisis en tiempo real del textarea
+  const bulkAnalysis = bulkText.trim()
+    ? analyzeBulkText(bulkText, companies.map((c) => normalizeUrl(c.url)))
+    : null;
 
   if (loading) {
     return (
@@ -229,9 +251,7 @@ export default function EmpresasTab({ userId }) {
           {formMode === 'single' ? (
             <form onSubmit={handleAddCompany} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Nombre de la empresa
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Nombre de la empresa</label>
                 <input
                   type="text"
                   value={newCompany.name}
@@ -242,9 +262,7 @@ export default function EmpresasTab({ userId }) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  URL de LinkedIn
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">URL de LinkedIn</label>
                 <input
                   type="url"
                   value={newCompany.url}
@@ -254,10 +272,7 @@ export default function EmpresasTab({ userId }) {
                   required
                 />
               </div>
-              <button
-                type="submit"
-                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition"
-              >
+              <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
                 Agregar Empresa
               </button>
             </form>
@@ -268,7 +283,7 @@ export default function EmpresasTab({ userId }) {
                   URLs de LinkedIn (una por línea)
                 </label>
                 <p className="text-xs text-gray-500 mb-2">
-                  Pega el listado de URLs. Las URLs inválidas o repetidas se descartarán automáticamente.
+                  Pega el listado de URLs. Las inválidas o repetidas se descartarán automáticamente.
                 </p>
                 <textarea
                   value={bulkText}
@@ -283,25 +298,13 @@ export default function EmpresasTab({ userId }) {
               </div>
 
               {/* Preview en tiempo real */}
-              {bulkText.trim() && (
-                <BulkPreview text={bulkText} existingUrls={companies.map((c) => normalizeUrl(c.url))} />
+              {bulkAnalysis && !bulkResult && (
+                <BulkPreview analysis={bulkAnalysis} />
               )}
 
-              {/* Resultado de la importación */}
+              {/* Resultado tras importar */}
               {bulkResult && (
-                <div className="bg-green-50 border border-green-200 rounded-lg p-4 space-y-1 text-sm">
-                  <p className="font-semibold text-green-800">Importación completada</p>
-                  <p className="text-green-700">✅ Insertadas: <strong>{bulkResult.inserted}</strong></p>
-                  {bulkResult.invalidCount > 0 && (
-                    <p className="text-orange-600">⚠️ URLs inválidas descartadas: <strong>{bulkResult.invalidCount}</strong></p>
-                  )}
-                  {bulkResult.duplicatesInInput > 0 && (
-                    <p className="text-orange-600">⚠️ Duplicadas en el listado: <strong>{bulkResult.duplicatesInInput}</strong></p>
-                  )}
-                  {bulkResult.alreadyInDb > 0 && (
-                    <p className="text-orange-600">⚠️ Ya existían en la BBDD: <strong>{bulkResult.alreadyInDb}</strong></p>
-                  )}
-                </div>
+                <BulkResultPanel result={bulkResult} />
               )}
 
               <button
@@ -316,99 +319,176 @@ export default function EmpresasTab({ userId }) {
         </div>
       )}
 
+      {/* Buscador */}
       {companies.length > 0 && (
-        <div className="mb-4">
-          <input
-            type="text"
-            placeholder="Buscar empresa..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+        <input
+          type="text"
+          placeholder="Buscar empresa..."
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+        />
       )}
 
+      {/* Lista paginada */}
       {filteredCompanies.length === 0 ? (
         <div className="bg-white p-8 rounded-lg shadow text-center">
           <p className="text-gray-500">
-            {companies.length === 0
-              ? 'No tienes empresas agregadas aún'
-              : 'No hay resultados para tu búsqueda'}
+            {companies.length === 0 ? 'No tienes empresas agregadas aún' : 'No hay resultados para tu búsqueda'}
           </p>
         </div>
       ) : (
-        <div className="grid gap-4">
-          {filteredCompanies.map((company) => (
-            <div
-              key={company.id}
-              className="bg-white p-4 rounded-lg shadow flex justify-between items-center"
-            >
-              <div className="flex-1 min-w-0">
-                <h3 className="font-semibold text-gray-800">{company.name}</h3>
-                <p className="text-sm text-gray-600 truncate">{company.url}</p>
-                <p className="text-xs text-gray-400 mt-1">
-                  {company.active ? '✅ Activa' : '⏸️ Inactiva'}
-                </p>
+        <>
+          <div className="grid gap-3">
+            {pagedCompanies.map((company) => (
+              <div key={company.id} className="bg-white p-4 rounded-lg shadow flex justify-between items-center">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-gray-800">{company.name}</h3>
+                  <p className="text-sm text-gray-500 truncate">{company.url}</p>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {company.active ? '✅ Activa' : '⏸️ Inactiva'}
+                  </p>
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <button
+                    onClick={() => handleToggleActive(company.id, company.active)}
+                    className={`px-3 py-1 rounded text-sm transition ${
+                      company.active
+                        ? 'bg-green-100 text-green-700 hover:bg-green-200'
+                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                    }`}
+                  >
+                    {company.active ? 'Activa' : 'Inactiva'}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteCompany(company.id)}
+                    className="px-3 py-1 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 transition"
+                  >
+                    Eliminar
+                  </button>
+                </div>
               </div>
-              <div className="flex gap-2 shrink-0">
-                <button
-                  onClick={() => handleToggleActive(company.id, company.active)}
-                  className={`px-3 py-1 rounded text-sm transition ${
-                    company.active
-                      ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  {company.active ? 'Activa' : 'Inactiva'}
-                </button>
-                <button
-                  onClick={() => handleDeleteCompany(company.id)}
-                  className="px-3 py-1 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 transition"
-                >
-                  Eliminar
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
 
-      <div className="text-sm text-gray-600">
-        Total: {companies.length} empresa(s)
+          {/* Paginación */}
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center gap-2 flex-wrap">
+              <button
+                onClick={() => setPage(0)}
+                disabled={page === 0}
+                className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
+              >«</button>
+              <button
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                disabled={page === 0}
+                className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
+              >‹ Anterior</button>
+              <span className="text-sm text-gray-600 px-2">
+                Página {page + 1} de {totalPages}
+              </span>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                disabled={page >= totalPages - 1}
+                className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
+              >Siguiente ›</button>
+              <button
+                onClick={() => setPage(totalPages - 1)}
+                disabled={page >= totalPages - 1}
+                className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
+              >»</button>
+            </div>
+          )}
+
+          <div className="text-sm text-gray-600 text-center">
+            Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filteredCompanies.length)} de {filteredCompanies.length} empresa(s)
+            {searchTerm && ` (filtrado de ${companies.length})`}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BulkPreview({ analysis }) {
+  const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
+  return (
+    <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
+      <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">
+        Vista previa
+      </div>
+      <div className="p-4 space-y-3">
+        <div className="flex gap-6 flex-wrap">
+          <span className="text-gray-600">📋 Detectadas: <strong>{lines.length}</strong></span>
+          <span className="text-green-700">✅ Se insertarán: <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-red-600">❌ Inválidas: <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-orange-600">⚠️ Duplicadas: <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-orange-600">🔁 Ya en BBDD: <strong>{alreadyInDb.length}</strong></span>}
+        </div>
+
+        {invalid.length > 0 && (
+          <UrlList title="❌ URLs inválidas" urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />
+        )}
+        {duplicatesInInput.length > 0 && (
+          <UrlList title="⚠️ Duplicadas en el listado" urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />
+        )}
+        {alreadyInDb.length > 0 && (
+          <UrlList title="🔁 Ya existen en la BBDD" urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />
+        )}
       </div>
     </div>
   );
 }
 
-// Componente de preview en tiempo real mientras se escribe
-function BulkPreview({ text, existingUrls }) {
-  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
-  const validUrls = lines.filter(isValidLinkedinCompanyUrl);
-  const invalidCount = lines.length - validUrls.length;
+function BulkResultPanel({ result }) {
+  const { toInsert, invalid, duplicatesInInput, alreadyInDb } = result;
+  return (
+    <div className="border border-green-200 rounded-lg overflow-hidden text-sm">
+      <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">
+        Importación completada
+      </div>
+      <div className="p-4 space-y-3">
+        <div className="flex gap-6 flex-wrap">
+          <span className="text-green-700">✅ Insertadas: <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-red-600">❌ Inválidas: <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-orange-600">⚠️ Duplicadas: <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-orange-600">🔁 Ya en BBDD: <strong>{alreadyInDb.length}</strong></span>}
+        </div>
 
-  const seenInInput = new Set();
-  const uniqueFromInput = [];
-  for (const url of validUrls) {
-    const norm = normalizeUrl(url);
-    if (!seenInInput.has(norm)) {
-      seenInInput.add(norm);
-      uniqueFromInput.push(url);
-    }
-  }
-  const duplicatesInInput = validUrls.length - uniqueFromInput.length;
+        {invalid.length > 0 && (
+          <UrlList title="❌ URLs inválidas descartadas" urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />
+        )}
+        {duplicatesInInput.length > 0 && (
+          <UrlList title="⚠️ Duplicadas en el listado (descartadas)" urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />
+        )}
+        {alreadyInDb.length > 0 && (
+          <UrlList title="🔁 Ya existían en la BBDD (descartadas)" urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />
+        )}
+      </div>
+    </div>
+  );
+}
 
-  const existingSet = new Set(existingUrls);
-  const toInsert = uniqueFromInput.filter((url) => !existingSet.has(normalizeUrl(url)));
-  const alreadyInDb = uniqueFromInput.length - toInsert.length;
+function UrlList({ title, urls, colorClass }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? urls : urls.slice(0, 3);
 
   return (
-    <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 text-sm space-y-1">
-      <p className="font-medium text-gray-700">Vista previa</p>
-      <p className="text-gray-600">📋 Líneas detectadas: <strong>{lines.length}</strong></p>
-      <p className="text-green-700">✅ Se insertarán: <strong>{toInsert.length}</strong></p>
-      {invalidCount > 0 && <p className="text-orange-600">⚠️ URLs inválidas: <strong>{invalidCount}</strong></p>}
-      {duplicatesInInput > 0 && <p className="text-orange-600">⚠️ Duplicadas en el listado: <strong>{duplicatesInInput}</strong></p>}
-      {alreadyInDb > 0 && <p className="text-orange-600">⚠️ Ya en la BBDD: <strong>{alreadyInDb}</strong></p>}
+    <div className={`border rounded-lg p-3 ${colorClass}`}>
+      <p className="font-medium mb-2">{title}</p>
+      <ul className="space-y-1">
+        {visible.map((url, i) => (
+          <li key={i} className="font-mono text-xs break-all">{url}</li>
+        ))}
+      </ul>
+      {urls.length > 3 && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="mt-2 text-xs underline opacity-70 hover:opacity-100"
+        >
+          {expanded ? 'Ver menos' : `Ver ${urls.length - 3} más...`}
+        </button>
+      )}
     </div>
   );
 }
