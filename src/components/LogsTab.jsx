@@ -16,7 +16,7 @@ export default function LogsTab({ userId }) {
     try {
       setLoading(true);
       let query = supabase
-        .from('hallon_log')
+        .from('activity_log')
         .select('*')
         .eq('user_id', userId)
         .order('attempted_at', { ascending: false })
@@ -161,11 +161,11 @@ export default function LogsTab({ userId }) {
                   </p>
                 </div>
 
-                {log.hallon_id && (
+                {log.external_id && (
                   <div className="text-right">
-                    <p className="text-xs text-gray-600">Hallon ID</p>
+                    <p className="text-xs text-gray-600">External ID</p>
                     <p className="text-sm font-mono font-semibold text-gray-800">
-                      {log.hallon_id}
+                      {log.external_id}
                     </p>
                   </div>
                 )}

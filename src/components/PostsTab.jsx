@@ -180,7 +180,7 @@ export default function PostsTab({ userId }) {
   useEffect(() => {
     const loadAuthors = async () => {
       const { data } = await supabase
-        .from('hallon_posts')
+        .from('posts')
         .select('author_name')
         .eq('user_id', userId)
         .not('author_name', 'is', null);
@@ -202,7 +202,7 @@ export default function PostsTab({ userId }) {
       const to   = from + PAGE_SIZE - 1;
 
       let query = supabase
-        .from('hallon_posts')
+        .from('posts')
         .select('*', { count: 'exact' })
         .eq('user_id', userId)
         .order('fecha_post', { ascending: false })
@@ -377,8 +377,15 @@ export default function PostsTab({ userId }) {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       {getStatusBadge(post.status)}
+                      <span className={`px-2 py-1 rounded text-xs font-medium ${
+                        post.source_type === 'person'
+                          ? 'bg-purple-50 text-purple-700'
+                          : 'bg-blue-50 text-blue-700'
+                      }`}>
+                        {post.source_type === 'person' ? '👤 Persona' : '🏢 Empresa'}
+                      </span>
                       {post.author_name && (
-                        <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">👤 {post.author_name}</span>
+                        <span className="px-2 py-1 rounded text-xs bg-gray-100 text-gray-600">✍️ {post.author_name}</span>
                       )}
                     </div>
                     <p className="font-medium text-gray-800 mb-1 line-clamp-2">{post.titulo || '(sin título)'}</p>
@@ -391,13 +398,13 @@ export default function PostsTab({ userId }) {
                     <div className="flex gap-4 text-xs text-gray-500 flex-wrap">
                       {post.fecha_post && <span>Publicado: {formatDate(post.fecha_post)}</span>}
                       <span>Extraído: {formatDate(post.created_at)}</span>
-                      {post.sent_to_hallon && <span>Enviado: {formatDate(post.sent_to_hallon)}</span>}
+                      {post.sent_to_published_at && <span>Enviado: {formatDate(post.sent_to_published_at)}</span>}
                     </div>
                   </div>
-                  {post.hallon_id && (
+                  {post.external_id && (
                     <div className="text-right shrink-0">
-                      <p className="text-xs text-gray-500">Hallon ID</p>
-                      <p className="text-sm font-mono font-semibold text-gray-800">{post.hallon_id}</p>
+                      <p className="text-xs text-gray-500">External ID</p>
+                      <p className="text-sm font-mono font-semibold text-gray-800">{post.external_id}</p>
                     </div>
                   )}
                 </div>

@@ -18,22 +18,22 @@ export default function StatsTab({ userId }) {
       today.setHours(0, 0, 0, 0);
 
       const { data: sentToday } = await supabase
-        .from('hallon_posts')
+        .from('posts')
         .select('id')
         .eq('user_id', userId)
         .eq('status', 'sent')
-        .gte('sent_to_hallon', today.toISOString());
+        .gte('sent_to_published_at', today.toISOString());
 
       // Posts extraídos (no enviados)
       const { data: extracted } = await supabase
-        .from('hallon_posts')
+        .from('posts')
         .select('id')
         .eq('user_id', userId)
         .eq('status', 'extracted');
 
       // Errores hoy
       const { data: failedToday } = await supabase
-        .from('hallon_log')
+        .from('activity_log')
         .select('id')
         .eq('user_id', userId)
         .eq('status', 'failed')
@@ -41,7 +41,7 @@ export default function StatsTab({ userId }) {
 
       // Total posts
       const { data: allPosts } = await supabase
-        .from('hallon_posts')
+        .from('posts')
         .select('id')
         .eq('user_id', userId);
 

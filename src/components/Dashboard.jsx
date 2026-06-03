@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabaseClient';
 import EmpresasTab from './EmpresasTab';
+import PersonasTab from './PersonasTab';
 import ConfigTab from './ConfigTab';
 import StatsTab from './StatsTab';
 import LogsTab from './LogsTab';
@@ -20,20 +21,89 @@ function Logo({ className = '' }) {
   );
 }
 
+// ── Menú desplegable de usuario/configuración ────────────────────────────────
+function UserMenu({ email, activeTab, onNavigate, onLogout }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  // Cerrar al hacer click fuera
+  useEffect(() => {
+    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const isConfigActive = activeTab === 'config' || activeTab === 'logs';
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen(!open)}
+        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition border ${
+          isConfigActive
+            ? 'bg-blue-50 border-blue-300 text-blue-700'
+            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+        }`}
+      >
+        <span className="hidden sm:block truncate max-w-[140px]">{email}</span>
+        <svg className="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-40">
+          {/* Email — solo mobile */}
+          <div className="sm:hidden px-4 py-2 border-b border-gray-100">
+            <p className="text-xs text-gray-500 truncate">{email}</p>
+          </div>
+
+          <p className="px-4 pt-2 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Configuración</p>
+
+          <button
+            onClick={() => { onNavigate('config'); setOpen(false); }}
+            className={`w-full text-left px-4 py-2 text-sm transition flex items-center gap-2 ${
+              activeTab === 'config' ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            ⚙️ Configuración
+          </button>
+
+          <button
+            onClick={() => { onNavigate('logs'); setOpen(false); }}
+            className={`w-full text-left px-4 py-2 text-sm transition flex items-center gap-2 ${
+              activeTab === 'logs' ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'
+            }`}
+          >
+            📋 Logs
+          </button>
+
+          <div className="border-t border-gray-100 mt-1 pt-1">
+            <button
+              onClick={onLogout}
+              className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition flex items-center gap-2"
+            >
+              🚪 Cerrar sesión
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Dashboard principal ──────────────────────────────────────────────────────
 export default function Dashboard({ session }) {
   const [activeTab, setActiveTab] = useState('posts');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
-  };
+  const handleLogout = async () => await supabase.auth.signOut();
 
-  const tabs = [
+  const mainTabs = [
     { id: 'posts',    label: '📝 Posts' },
     { id: 'empresas', label: '🏢 Empresas' },
-    { id: 'config',   label: '⚙️ Configuración' },
+    { id: 'personas', label: '👤 Personas' },
     { id: 'stats',    label: '📊 Estadísticas' },
-    { id: 'logs',     label: '📋 Logs' },
   ];
 
   const handleTabChange = (id) => {
@@ -43,6 +113,7 @@ export default function Dashboard({ session }) {
 
   return (
     <div className="min-h-screen bg-gray-100 flex flex-col">
+
       {/* ── Header ── */}
       <header className="bg-white shadow">
         <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
@@ -60,26 +131,20 @@ export default function Dashboard({ session }) {
             <Logo className="text-lg sm:text-xl" />
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-            <span className="text-xs sm:text-sm text-gray-600 truncate hidden sm:block">
-              {session.user.email}
-            </span>
-            {/* En mobile el logout está en el drawer, aquí solo se muestra en desktop */}
-            <button
-              onClick={handleLogout}
-              className="hidden sm:block px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition shrink-0"
-            >
-              Cerrar sesión
-            </button>
-          </div>
+          <UserMenu
+            email={session.user.email}
+            activeTab={activeTab}
+            onNavigate={setActiveTab}
+            onLogout={handleLogout}
+          />
         </div>
       </header>
 
-      {/* ── Tabs — solo desktop ── */}
+      {/* ── Tabs principales — solo desktop ── */}
       <div className="hidden md:block bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4">
           <div className="flex gap-6">
-            {tabs.map((tab) => (
+            {mainTabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
@@ -103,11 +168,8 @@ export default function Dashboard({ session }) {
           <nav className="absolute left-0 top-0 bottom-0 w-64 bg-white shadow-xl flex flex-col">
             <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
               <Logo className="text-base" />
-              <button
-                onClick={() => setDrawerOpen(false)}
-                className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition"
-                aria-label="Cerrar menú"
-              >
+              <button onClick={() => setDrawerOpen(false)}
+                className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition" aria-label="Cerrar menú">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                 </svg>
@@ -115,27 +177,37 @@ export default function Dashboard({ session }) {
             </div>
 
             <div className="flex-1 py-3 px-3 space-y-1 overflow-y-auto">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => handleTabChange(tab.id)}
+              {/* Tabs principales */}
+              {mainTabs.map((tab) => (
+                <button key={tab.id} onClick={() => handleTabChange(tab.id)}
                   className={`w-full text-left px-4 py-3 rounded-lg font-medium transition text-sm ${
-                    activeTab === tab.id
-                      ? 'bg-blue-600 text-white'
-                      : 'text-gray-700 hover:bg-gray-100'
-                  }`}
-                >
+                    activeTab === tab.id ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
+                  }`}>
                   {tab.label}
                 </button>
               ))}
+
+              {/* Separador + sección configuración */}
+              <div className="pt-2 mt-2 border-t border-gray-200">
+                <p className="px-4 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Configuración</p>
+                {[
+                  { id: 'config', label: '⚙️ Configuración' },
+                  { id: 'logs',   label: '📋 Logs' },
+                ].map((tab) => (
+                  <button key={tab.id} onClick={() => handleTabChange(tab.id)}
+                    className={`w-full text-left px-4 py-3 rounded-lg font-medium transition text-sm ${
+                      activeTab === tab.id ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
+                    }`}>
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="px-4 py-4 border-t border-gray-200 space-y-3">
               <p className="text-xs text-gray-500 truncate">{session.user.email}</p>
-              <button
-                onClick={handleLogout}
-                className="w-full px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition"
-              >
+              <button onClick={handleLogout}
+                className="w-full px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition">
                 Cerrar sesión
               </button>
             </div>
@@ -147,6 +219,7 @@ export default function Dashboard({ session }) {
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-8 overflow-x-hidden">
         {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
         {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
+        {activeTab === 'personas' && <PersonasTab userId={session.user.id} />}
         {activeTab === 'config'   && <ConfigTab   userId={session.user.id} />}
         {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
         {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}

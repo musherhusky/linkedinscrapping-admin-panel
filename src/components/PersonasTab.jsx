@@ -1,0 +1,347 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '../supabaseClient';
+
+const LINKEDIN_PERSON_RE = /^https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+\/?$/;
+const PAGE_SIZE = 20;
+
+function normalizeUrl(url) {
+  return url.trim().replace(/\/$/, '');
+}
+
+function isValidLinkedinPersonUrl(url) {
+  return LINKEDIN_PERSON_RE.test(url.trim());
+}
+
+function extractPersonSlug(url) {
+  const match = url.match(/linkedin\.com\/in\/([^/?#]+)/);
+  return match ? match[1].replace(/-/g, ' ') : url;
+}
+
+function analyzeBulkText(text, existingUrls) {
+  const existingSet = new Set(existingUrls);
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean);
+  const invalid = [];
+  const validUrls = [];
+
+  for (const line of lines) {
+    if (isValidLinkedinPersonUrl(line)) validUrls.push(line);
+    else invalid.push(line);
+  }
+
+  const seenInInput = new Set();
+  const duplicatesInInput = [];
+  const uniqueFromInput = [];
+
+  for (const url of validUrls) {
+    const norm = normalizeUrl(url);
+    if (seenInInput.has(norm)) duplicatesInInput.push(url);
+    else { seenInInput.add(norm); uniqueFromInput.push(url); }
+  }
+
+  const alreadyInDb = [];
+  const toInsert = [];
+  for (const url of uniqueFromInput) {
+    if (existingSet.has(normalizeUrl(url))) alreadyInDb.push(url);
+    else toInsert.push(url);
+  }
+
+  return { lines, invalid, duplicatesInInput, alreadyInDb, toInsert };
+}
+
+export default function PersonasTab({ userId }) {
+  const [people, setPeople]       = useState([]);
+  const [loading, setLoading]     = useState(true);
+  const [showForm, setShowForm]   = useState(false);
+  const [formMode, setFormMode]   = useState('single');
+  const [newPerson, setNewPerson] = useState({ url: '', name: '' });
+  const [bulkText, setBulkText]   = useState('');
+  const [bulkResult, setBulkResult] = useState(null);
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [error, setError]         = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage]           = useState(0);
+
+  useEffect(() => { loadPeople(); }, [userId]);
+  useEffect(() => { setPage(0); }, [searchTerm]);
+
+  const loadPeople = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('target_people')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      setPeople(data || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddPerson = async (e) => {
+    e.preventDefault();
+    setError('');
+    if (!newPerson.url || !newPerson.name) { setError('URL y nombre son requeridos'); return; }
+    if (!isValidLinkedinPersonUrl(newPerson.url)) {
+      setError('La URL debe ser un perfil válido de LinkedIn (ej: https://www.linkedin.com/in/nombre/)');
+      return;
+    }
+    if (people.some((p) => normalizeUrl(p.url) === normalizeUrl(newPerson.url))) {
+      setError('Esta persona ya está en tu lista');
+      return;
+    }
+    try {
+      const { error } = await supabase
+        .from('target_people')
+        .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true });
+      if (error) throw error;
+      setNewPerson({ url: '', name: '' });
+      setShowForm(false);
+      loadPeople();
+    } catch (err) { setError(err.message); }
+  };
+
+  const handleBulkImport = async () => {
+    setError(''); setBulkResult(null); setBulkLoading(true);
+    try {
+      const analysis = analyzeBulkText(bulkText, people.map((p) => normalizeUrl(p.url)));
+      if (analysis.toInsert.length > 0) {
+        const rows = analysis.toInsert.map((url) => ({
+          user_id: userId, url, name: extractPersonSlug(url), active: true,
+        }));
+        const { error } = await supabase.from('target_people').insert(rows);
+        if (error) throw error;
+      }
+      setBulkResult(analysis);
+      setBulkText('');
+      loadPeople();
+    } catch (err) { setError(err.message); }
+    finally { setBulkLoading(false); }
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm('¿Eliminar esta persona?')) return;
+    try {
+      const { error } = await supabase.from('target_people').delete().eq('id', id);
+      if (error) throw error;
+      loadPeople();
+    } catch (err) { setError(err.message); }
+  };
+
+  const handleToggleActive = async (id, current) => {
+    try {
+      const { error } = await supabase.from('target_people').update({ active: !current }).eq('id', id);
+      if (error) throw error;
+      loadPeople();
+    } catch (err) { setError(err.message); }
+  };
+
+  const filtered = people.filter((p) =>
+    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.url.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  const paged = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const bulkAnalysis = bulkText.trim()
+    ? analyzeBulkText(bulkText, people.map((p) => normalizeUrl(p.url)))
+    : null;
+
+  if (loading) return (
+    <div className="text-center py-8">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold text-gray-800">Personas</h2>
+        <button
+          onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
+          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+        >
+          {showForm ? 'Cancelar' : '+ Agregar Persona'}
+        </button>
+      </div>
+
+      {error && (
+        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>
+      )}
+
+      {showForm && (
+        <div className="bg-white p-6 rounded-lg shadow space-y-4">
+          <div className="flex gap-2 border-b pb-4">
+            <button onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'single' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+              Una persona
+            </button>
+            <button onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'bulk' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+              Importar en bloque
+            </button>
+          </div>
+
+          {formMode === 'single' ? (
+            <form onSubmit={handleAddPerson} className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Nombre</label>
+                <input type="text" value={newPerson.name}
+                  onChange={(e) => setNewPerson({ ...newPerson, name: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  placeholder="Ej: John Doe" required />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">URL de LinkedIn</label>
+                <input type="url" value={newPerson.url}
+                  onChange={(e) => setNewPerson({ ...newPerson, url: e.target.value })}
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  placeholder="https://www.linkedin.com/in/johndoe/" required />
+              </div>
+              <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+                Agregar Persona
+              </button>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">URLs de LinkedIn (una por línea)</label>
+                <p className="text-xs text-gray-500 mb-2">Las inválidas o repetidas se descartarán automáticamente.</p>
+                <textarea value={bulkText}
+                  onChange={(e) => { setBulkText(e.target.value); setBulkResult(null); }}
+                  rows={10}
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+                  placeholder={`https://www.linkedin.com/in/johndoe/\nhttps://www.linkedin.com/in/janedoe/`} />
+                <p className="text-xs text-gray-400 mt-1">
+                  Formato válido: <code>https://www.linkedin.com/in/nombre/</code>
+                </p>
+              </div>
+
+              {bulkAnalysis && !bulkResult && <BulkPreview analysis={bulkAnalysis} />}
+              {bulkResult && <BulkResultPanel result={bulkResult} />}
+
+              <button onClick={handleBulkImport} disabled={bulkLoading || !bulkText.trim()}
+                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition font-medium">
+                {bulkLoading ? 'Importando...' : '📥 Importar URLs'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {people.length > 0 && (
+        <input type="text" placeholder="Buscar persona..."
+          value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" />
+      )}
+
+      {filtered.length === 0 ? (
+        <div className="bg-white p-8 rounded-lg shadow text-center">
+          <p className="text-gray-500">
+            {people.length === 0 ? 'No tienes personas agregadas aún' : 'No hay resultados para tu búsqueda'}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-3">
+            {paged.map((person) => (
+              <div key={person.id} className="bg-white p-4 rounded-lg shadow flex justify-between items-center">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-gray-800">{person.name}</h3>
+                  <p className="text-sm text-gray-500 truncate">{person.url}</p>
+                  <p className="text-xs text-gray-400 mt-1">{person.active ? '✅ Activa' : '⏸️ Inactiva'}</p>
+                </div>
+                <div className="flex gap-2 shrink-0">
+                  <button onClick={() => handleToggleActive(person.id, person.active)}
+                    className={`px-3 py-1 rounded text-sm transition ${person.active ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
+                    {person.active ? 'Activa' : 'Inactiva'}
+                  </button>
+                  <button onClick={() => handleDelete(person.id)}
+                    className="px-3 py-1 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 transition">
+                    Eliminar
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center gap-2 flex-wrap">
+              <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">«</button>
+              <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">‹ Anterior</button>
+              <span className="text-sm text-gray-600 px-2">Página {page + 1} de {totalPages}</span>
+              <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">Siguiente ›</button>
+              <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">»</button>
+            </div>
+          )}
+
+          <div className="text-sm text-gray-600 text-center">
+            Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filtered.length)} de {filtered.length} persona(s)
+            {searchTerm && ` (filtrado de ${people.length})`}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BulkPreview({ analysis }) {
+  const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
+  return (
+    <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
+      <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">Vista previa</div>
+      <div className="p-4 space-y-3">
+        <div className="flex gap-6 flex-wrap">
+          <span className="text-gray-600">📋 Detectadas: <strong>{lines.length}</strong></span>
+          <span className="text-green-700">✅ Se insertarán: <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-red-600">❌ Inválidas: <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-orange-600">⚠️ Duplicadas: <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-orange-600">🔁 Ya en BBDD: <strong>{alreadyInDb.length}</strong></span>}
+        </div>
+        {invalid.length > 0 && <UrlList title="❌ URLs inválidas" urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
+        {duplicatesInInput.length > 0 && <UrlList title="⚠️ Duplicadas en el listado" urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {alreadyInDb.length > 0 && <UrlList title="🔁 Ya existen en la BBDD" urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+      </div>
+    </div>
+  );
+}
+
+function BulkResultPanel({ result }) {
+  const { toInsert, invalid, duplicatesInInput, alreadyInDb } = result;
+  return (
+    <div className="border border-green-200 rounded-lg overflow-hidden text-sm">
+      <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">Importación completada</div>
+      <div className="p-4 space-y-3">
+        <div className="flex gap-6 flex-wrap">
+          <span className="text-green-700">✅ Insertadas: <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-red-600">❌ Inválidas: <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-orange-600">⚠️ Duplicadas: <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-orange-600">🔁 Ya en BBDD: <strong>{alreadyInDb.length}</strong></span>}
+        </div>
+        {invalid.length > 0 && <UrlList title="❌ URLs inválidas descartadas" urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
+        {duplicatesInInput.length > 0 && <UrlList title="⚠️ Duplicadas (descartadas)" urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {alreadyInDb.length > 0 && <UrlList title="🔁 Ya existían en la BBDD (descartadas)" urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+      </div>
+    </div>
+  );
+}
+
+function UrlList({ title, urls, colorClass }) {
+  const [expanded, setExpanded] = useState(false);
+  const visible = expanded ? urls : urls.slice(0, 3);
+  return (
+    <div className={`border rounded-lg p-3 ${colorClass}`}>
+      <p className="font-medium mb-2">{title}</p>
+      <ul className="space-y-1">
+        {visible.map((url, i) => <li key={i} className="font-mono text-xs break-all">{url}</li>)}
+      </ul>
+      {urls.length > 3 && (
+        <button onClick={() => setExpanded(!expanded)} className="mt-2 text-xs underline opacity-70 hover:opacity-100">
+          {expanded ? 'Ver menos' : `Ver ${urls.length - 3} más...`}
+        </button>
+      )}
+    </div>
+  );
+}
