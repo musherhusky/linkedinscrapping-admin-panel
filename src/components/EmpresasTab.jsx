@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { btn, input, Icon, Spinner, Pagination, EmptyState } from './ui.js';
 import { supabase } from '../supabaseClient';
 
 const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[^\s/?#]+\/?$/;
@@ -202,8 +203,11 @@ export default function EmpresasTab({ userId }) {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16">
-        <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-600 border-t-transparent mx-auto"></div>
+      <div className="flex items-center justify-center py-16"><Spinner /></div>
+  );
+}
+// REMOVE_SPINNER
+        <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-200 border-t-blue-600"></div>
       </div>
     );
   }
@@ -214,14 +218,14 @@ export default function EmpresasTab({ userId }) {
         <h2 className="text-lg font-semibold text-gray-900">Empresas</h2>
         <button
           onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
-          className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+          className={btn.primary}
         >
           {showForm ? 'Cancelar' : '+ Agregar'}
         </button>
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+        <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">
           {error}
         </div>
       )}
@@ -256,7 +260,7 @@ export default function EmpresasTab({ userId }) {
                   type="text"
                   value={newCompany.name}
                   onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={input}
                   placeholder="Ej: Microsoft"
                   required
                 />
@@ -267,12 +271,12 @@ export default function EmpresasTab({ userId }) {
                   type="url"
                   value={newCompany.url}
                   onChange={(e) => setNewCompany({ ...newCompany, url: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={input}
                   placeholder="https://www.linkedin.com/company/microsoft/"
                   required
                 />
               </div>
-              <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+              <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
                 Agregar Empresa
               </button>
             </form>
@@ -289,7 +293,7 @@ export default function EmpresasTab({ userId }) {
                   value={bulkText}
                   onChange={(e) => { setBulkText(e.target.value); setBulkResult(null); }}
                   rows={10}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+                  className={`${input} font-mono`}
                   placeholder={`https://www.linkedin.com/company/microsoft/\nhttps://www.linkedin.com/company/google/\nhttps://www.linkedin.com/company/apple/`}
                 />
                 <p className="text-xs text-gray-400 mt-1">
@@ -310,7 +314,7 @@ export default function EmpresasTab({ userId }) {
               <button
                 onClick={handleBulkImport}
                 disabled={bulkLoading || !bulkText.trim()}
-                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition font-medium"
+                className={`${btn.primary} w-full justify-center py-2`}
               >
                 {bulkLoading ? 'Importando...' : '📥 Importar URLs'}
               </button>
@@ -326,7 +330,7 @@ export default function EmpresasTab({ userId }) {
           placeholder="Buscar empresa..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className={input}
         />
       )}
 
@@ -362,7 +366,7 @@ export default function EmpresasTab({ userId }) {
                   </button>
                   <button
                     onClick={() => handleDeleteCompany(company.id)}
-                    className="flex-1 sm:flex-none px-3 py-1.5 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 transition"
+                    className={btn.danger}
                   >
                     Eliminar
                   </button>
@@ -413,7 +417,7 @@ export default function EmpresasTab({ userId }) {
 function BulkPreview({ analysis }) {
   const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
   return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden text-sm">
+    <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
       <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">
         Vista previa
       </div>
@@ -443,7 +447,7 @@ function BulkPreview({ analysis }) {
 function BulkResultPanel({ result }) {
   const { toInsert, invalid, duplicatesInInput, alreadyInDb } = result;
   return (
-    <div className="border border-green-200 rounded-xl overflow-hidden text-sm">
+    <div className="border border-green-200 rounded-lg overflow-hidden text-sm">
       <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">
         Importación completada
       </div>

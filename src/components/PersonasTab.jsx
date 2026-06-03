@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { btn, input, Icon, Spinner, Pagination, EmptyState } from './ui.js';
 import { supabase } from '../supabaseClient';
 
 const LINKEDIN_PERSON_RE = /^https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+\/?$/;
@@ -150,8 +151,11 @@ export default function PersonasTab({ userId }) {
     : null;
 
   if (loading) return (
-    <div className="flex items-center justify-center py-16">
-      <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-600 border-t-transparent mx-auto"></div>
+    <div className="flex items-center justify-center py-16"><Spinner /></div>
+  );
+}
+// REMOVE_SPINNER
+      <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-200 border-t-blue-600"></div>
     </div>
   );
 
@@ -168,7 +172,7 @@ export default function PersonasTab({ userId }) {
       </div>
 
       {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">{error}</div>
+        <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">{error}</div>
       )}
 
       {showForm && (
@@ -190,17 +194,17 @@ export default function PersonasTab({ userId }) {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Nombre</label>
                 <input type="text" value={newPerson.name}
                   onChange={(e) => setNewPerson({ ...newPerson, name: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={input}
                   placeholder="Ej: John Doe" required />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">URL de LinkedIn</label>
                 <input type="url" value={newPerson.url}
                   onChange={(e) => setNewPerson({ ...newPerson, url: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className={input}
                   placeholder="https://www.linkedin.com/in/johndoe/" required />
               </div>
-              <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition">
+              <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
                 Agregar Persona
               </button>
             </form>
@@ -212,7 +216,7 @@ export default function PersonasTab({ userId }) {
                 <textarea value={bulkText}
                   onChange={(e) => { setBulkText(e.target.value); setBulkResult(null); }}
                   rows={10}
-                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+                  className={`${input} font-mono`}
                   placeholder={`https://www.linkedin.com/in/johndoe/\nhttps://www.linkedin.com/in/janedoe/`} />
                 <p className="text-xs text-gray-400 mt-1">
                   Formato válido: <code>https://www.linkedin.com/in/nombre/</code>
@@ -223,7 +227,7 @@ export default function PersonasTab({ userId }) {
               {bulkResult && <BulkResultPanel result={bulkResult} />}
 
               <button onClick={handleBulkImport} disabled={bulkLoading || !bulkText.trim()}
-                className="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition font-medium">
+                className={`${btn.primary} w-full justify-center py-2`}>
                 {bulkLoading ? 'Importando...' : '📥 Importar URLs'}
               </button>
             </div>
@@ -234,7 +238,7 @@ export default function PersonasTab({ userId }) {
       {people.length > 0 && (
         <input type="text" placeholder="Buscar persona..."
           value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" />
+          className={input} />
       )}
 
       {filtered.length === 0 ? (
@@ -290,7 +294,7 @@ export default function PersonasTab({ userId }) {
 function BulkPreview({ analysis }) {
   const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
   return (
-    <div className="border border-gray-200 rounded-xl overflow-hidden text-sm">
+    <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
       <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">Vista previa</div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">
@@ -311,7 +315,7 @@ function BulkPreview({ analysis }) {
 function BulkResultPanel({ result }) {
   const { toInsert, invalid, duplicatesInInput, alreadyInDb } = result;
   return (
-    <div className="border border-green-200 rounded-xl overflow-hidden text-sm">
+    <div className="border border-green-200 rounded-lg overflow-hidden text-sm">
       <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">Importación completada</div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">

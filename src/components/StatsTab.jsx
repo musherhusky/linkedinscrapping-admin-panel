@@ -1,16 +1,21 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
+import { Spinner } from './ui.js';
 
-function StatCard({ label, value, icon, borderColor }) {
+function StatCard({ label, value, accent }) {
   return (
-    <div className={`bg-white rounded-xl border border-gray-200 border-l-4 ${borderColor} p-5`}>
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wide">{label}</p>
-          <p className="text-3xl font-semibold text-gray-900 mt-1">{value}</p>
-        </div>
-        <span className="text-3xl opacity-80">{icon}</span>
-      </div>
+    <div className={`bg-white rounded-lg border border-gray-200 border-l-4 ${accent} p-4`}>
+      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">{label}</p>
+      <p className="text-2xl font-semibold text-gray-900">{value}</p>
+    </div>
+  );
+}
+
+function SummaryRow({ label, value, valueClass = 'text-gray-900' }) {
+  return (
+    <div className="flex justify-between items-center py-2.5">
+      <span className="text-sm text-gray-600">{label}</span>
+      <span className={`text-sm font-medium ${valueClass}`}>{value}</span>
     </div>
   );
 }
@@ -21,8 +26,8 @@ export default function StatsTab({ userId }) {
 
   useEffect(() => {
     loadStats();
-    const interval = setInterval(loadStats, 30000);
-    return () => clearInterval(interval);
+    const t = setInterval(loadStats, 30000);
+    return () => clearInterval(t);
   }, [userId]);
 
   const loadStats = async () => {
@@ -31,65 +36,50 @@ export default function StatsTab({ userId }) {
       today.setHours(0, 0, 0, 0);
 
       const [sentToday, extracted, failedToday, allPosts] = await Promise.all([
-        supabase.from('posts').select('id').eq('user_id', userId).eq('status', 'sent').gte('sent_to_published_at', today.toISOString()),
-        supabase.from('posts').select('id').eq('user_id', userId).eq('status', 'extracted'),
-        supabase.from('activity_log').select('id').eq('user_id', userId).eq('status', 'failed').gte('attempted_at', today.toISOString()),
-        supabase.from('posts').select('id').eq('user_id', userId),
+        supabase.from('posts').select('id', { count: 'exact' }).eq('user_id', userId).eq('status', 'sent').gte('sent_to_published_at', today.toISOString()),
+        supabase.from('posts').select('id', { count: 'exact' }).eq('user_id', userId).eq('status', 'extracted'),
+        supabase.from('activity_log').select('id', { count: 'exact' }).eq('user_id', userId).eq('status', 'failed').gte('attempted_at', today.toISOString()),
+        supabase.from('posts').select('id', { count: 'exact' }).eq('user_id', userId),
       ]);
 
-      const sentCount   = sentToday.data?.length || 0;
-      const failedCount = failedToday.data?.length || 0;
-      const total       = sentCount + failedCount;
-
+      const s = sentToday.count || 0;
+      const f = failedToday.count || 0;
       setStats({
-        sentToday:   sentCount,
-        extracted:   extracted.data?.length || 0,
-        failedToday: failedCount,
-        totalPosts:  allPosts.data?.length || 0,
-        successRate: total > 0 ? Math.round((sentCount / total) * 100) : 0,
+        sentToday:   s,
+        extracted:   extracted.count || 0,
+        failedToday: f,
+        totalPosts:  allPosts.count || 0,
+        successRate: (s + f) > 0 ? Math.round((s / (s + f)) * 100) : 0,
       });
     } catch (err) {
-      console.error('Error cargando stats:', err);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  if (loading) return (
-    <div className="flex items-center justify-center py-16">
-      <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-600 border-t-transparent" />
-    </div>
-  );
-
+  if (loading) return <div className="flex items-center justify-center py-16"><Spinner /></div>;
   if (!stats) return null;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Enviados hoy"         value={stats.sentToday}   icon="✅" borderColor="border-l-green-500" />
-        <StatCard label="Extraídos sin enviar"  value={stats.extracted}   icon="📥" borderColor="border-l-blue-500" />
-        <StatCard label="Errores hoy"           value={stats.failedToday} icon="❌" borderColor="border-l-red-500" />
-        <StatCard label="Total en base de datos" value={stats.totalPosts}  icon="📊" borderColor="border-l-purple-500" />
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <StatCard label="Enviados hoy"         value={stats.sentToday}   accent="border-l-green-500" />
+        <StatCard label="Extraídos sin enviar"  value={stats.extracted}   accent="border-l-gray-400" />
+        <StatCard label="Errores hoy"           value={stats.failedToday} accent="border-l-red-400" />
+        <StatCard label="Total en BD"           value={stats.totalPosts}  accent="border-l-blue-500" />
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 p-5">
-        <h3 className="text-sm font-semibold text-gray-900 mb-4">Resumen del día</h3>
+      <div className="bg-white rounded-lg border border-gray-200 px-4">
+        <h3 className="text-xs font-medium text-gray-500 uppercase tracking-wider pt-4 pb-2">Resumen del día</h3>
         <div className="divide-y divide-gray-100">
-          {[
-            { label: 'Posts enviados',  value: stats.sentToday,   color: 'text-green-600' },
-            { label: 'Errores',         value: stats.failedToday, color: 'text-red-500' },
-            { label: 'Tasa de éxito',   value: `${stats.successRate}%`, color: 'text-blue-600' },
-            { label: 'Total en BD',     value: stats.totalPosts,  color: 'text-gray-900' },
-          ].map(({ label, value, color }) => (
-            <div key={label} className="flex justify-between items-center py-3">
-              <span className="text-sm text-gray-600">{label}</span>
-              <span className={`text-sm font-semibold ${color}`}>{value}</span>
-            </div>
-          ))}
+          <SummaryRow label="Posts enviados"  value={stats.sentToday}      valueClass="text-green-600" />
+          <SummaryRow label="Errores"         value={stats.failedToday}    valueClass="text-red-500" />
+          <SummaryRow label="Tasa de éxito"   value={`${stats.successRate}%`} valueClass="text-blue-600" />
+          <SummaryRow label="Total en BD"     value={stats.totalPosts} />
         </div>
+        <p className="text-xs text-gray-400 py-3">Se actualiza cada 30 segundos</p>
       </div>
-
-      <p className="text-xs text-gray-400 text-center">Se actualiza cada 30 segundos</p>
     </div>
   );
 }
