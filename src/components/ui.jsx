@@ -1,6 +1,18 @@
 // ── Shared design tokens ─────────────────────────────────────────────────────
 // Notion/Linear light style system
 
+export function PageHeader({ title, meta, actions }) {
+  return (
+    <div className="flex items-start justify-between gap-4 mb-6">
+      <div className="min-w-0">
+        <h1 className="text-lg font-semibold text-gray-900 leading-tight">{title}</h1>
+        {meta && <p className="text-sm text-gray-500 mt-0.5">{meta}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
+    </div>
+  );
+}
+
 export const btn = {
   primary:   'inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
   secondary: 'inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',

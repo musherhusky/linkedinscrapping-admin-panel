@@ -172,13 +172,8 @@ export default function Dashboard({ session }) {
           <span className="ml-auto text-sm font-medium text-gray-700">{activeLabel}</span>
         </header>
 
-        {/* Page header — desktop */}
-        <div className="hidden md:block px-8 pt-8 pb-0">
-          <h1 className="text-xl font-semibold text-gray-900">{activeLabel}</h1>
-        </div>
-
         {/* Content */}
-        <main className="flex-1 px-4 md:px-8 py-6">
+        <main className="flex-1 px-4 md:px-8 py-6 md:pt-8">
           {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
           {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
           {activeTab === 'personas' && <PersonasTab userId={session.user.id} />}

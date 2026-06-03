@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { btn, STATUS, Icon, Spinner, Pagination, EmptyState } from './ui.jsx';
+import { btn, STATUS, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 
 const PAGE_SIZE = 25;
 
@@ -52,7 +52,17 @@ export default function LogsTab({ userId }) {
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
+      <PageHeader
+        title="Logs"
+        meta={!loading ? `${total} registro${total !== 1 ? 's' : ''}` : null}
+        actions={
+          <button onClick={loadLogs} className={btn.secondary}>
+            <Icon.Refresh />
+            Actualizar
+          </button>
+        }
+      />
+      {/* Filtros */}
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
           {FILTERS.map(f => (
@@ -64,13 +74,8 @@ export default function LogsTab({ userId }) {
             </button>
           ))}
         </div>
-        <button onClick={loadLogs} className={`${btn.secondary} ml-auto`}>
-          <Icon.Refresh />
-          Actualizar
-        </button>
       </div>
 
-      {!loading && <p className="text-xs text-gray-400">{total} registro(s)</p>}
 
       {/* Lista */}
       {loading ? (

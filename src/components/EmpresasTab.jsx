@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { btn, input, Icon, Spinner, Pagination, EmptyState } from './ui.jsx';
+import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 
 const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[^\s/?#]+\/?$/;
@@ -209,14 +209,15 @@ export default function EmpresasTab({ userId }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
-        <button
-          onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
-          className={btn.primary}
-        >
-          {showForm ? 'Cancelar' : '+ Agregar'}
-        </button>
-      </div>
+      <PageHeader
+        title="Empresas"
+        meta={`${companies.length} empresa${companies.length !== 1 ? 's' : ''} · ${companies.filter(c => c.active).length} activa${companies.filter(c => c.active).length !== 1 ? 's' : ''}`}
+        actions={
+          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }} className={btn.primary}>
+            {showForm ? 'Cancelar' : '+ Agregar'}
+          </button>
+        }
+      />
 
       {error && (
         <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">

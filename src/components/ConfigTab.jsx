@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { btn, input, Spinner } from './ui.jsx';
+import { btn, input, Spinner, PageHeader } from './ui.jsx';
 
 function Toggle({ checked, onChange }) {
   return (
@@ -63,6 +63,14 @@ export default function ConfigTab({ userId }) {
 
   return (
     <div className="max-w-lg space-y-4">
+      <PageHeader
+        title="Configuración"
+        actions={
+          <button onClick={handleSave} disabled={saving} className={btn.primary}>
+            {saving ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        }
+      />
       {error   && <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">{error}</div>}
       {success && <div className="px-3 py-2.5 rounded-md bg-green-50 border border-green-200 text-green-700 text-sm">{success}</div>}
 
@@ -111,9 +119,6 @@ export default function ConfigTab({ userId }) {
         </div>
       </div>
 
-      <button onClick={handleSave} disabled={saving} className={`${btn.primary} w-full justify-center py-2`}>
-        {saving ? 'Guardando…' : 'Guardar cambios'}
-      </button>
     </div>
   );
 }

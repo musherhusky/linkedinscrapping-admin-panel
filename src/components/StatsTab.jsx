@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { Spinner } from './ui.jsx';
+import { Spinner, PageHeader } from './ui.jsx';
 
 function StatCard({ label, value, accent }) {
   return (
@@ -61,8 +61,14 @@ export default function StatsTab({ userId }) {
   if (loading) return <div className="flex items-center justify-center py-16"><Spinner /></div>;
   if (!stats) return null;
 
+  const lastUpdate = new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
   return (
     <div className="space-y-5">
+      <PageHeader
+        title="Estadísticas"
+        meta={`Actualizado a las ${lastUpdate}`}
+      />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label="Enviados hoy"         value={stats.sentToday}   accent="border-l-green-500" />
         <StatCard label="Extraídos sin enviar"  value={stats.extracted}   accent="border-l-gray-400" />

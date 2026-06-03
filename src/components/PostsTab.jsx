@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { supabase } from '../supabaseClient';
-import { btn, input, STATUS, Icon, Spinner, StatusBadge, Pagination, EmptyState } from './ui.jsx';
+import { btn, input, STATUS, Icon, Spinner, StatusBadge, Pagination, EmptyState, PageHeader } from './ui.jsx';
 
 const PAGE_SIZE = 20;
 
@@ -260,6 +260,17 @@ export default function PostsTab({ userId }) {
       {/* Contenido */}
       <div className="flex-1 min-w-0 space-y-3">
 
+        <PageHeader
+          title="Posts"
+          meta={!loading ? `${totalCount} posts${hasActiveFilters ? ' · filtros activos' : ''}` : null}
+          actions={
+            <button onClick={loadPosts} className={btn.secondary}>
+              <Icon.Refresh />
+              <span className="hidden sm:inline">Actualizar</span>
+            </button>
+          }
+        />
+
         {/* Toolbar */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
@@ -270,10 +281,6 @@ export default function PostsTab({ userId }) {
               onChange={e => setSearchTerm(e.target.value)}
               className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
           </div>
-          <button onClick={loadPosts} className={btn.secondary}>
-            <Icon.Refresh />
-            <span className="hidden sm:inline">Actualizar</span>
-          </button>
         </div>
 
         {/* Chips filtros activos */}
@@ -298,10 +305,6 @@ export default function PostsTab({ userId }) {
           </div>
         )}
 
-        {/* Contador */}
-        {!loading && (
-          <p className="text-xs text-gray-400">{totalCount} posts</p>
-        )}
 
         {/* Lista */}
         {loading ? (

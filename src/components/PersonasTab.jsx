@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { btn, input, Icon, Spinner, Pagination, EmptyState } from './ui.jsx';
+import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 
 const LINKEDIN_PERSON_RE = /^https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+\/?$/;
@@ -156,14 +156,15 @@ export default function PersonasTab({ userId }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-end">
-        <button
-          onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
-          className={btn.primary}
-        >
-          {showForm ? 'Cancelar' : '+ Agregar Persona'}
-        </button>
-      </div>
+      <PageHeader
+        title="Personas"
+        meta={`${people.length} persona${people.length !== 1 ? 's' : ''} · ${people.filter(p => p.active).length} activa${people.filter(p => p.active).length !== 1 ? 's' : ''}`}
+        actions={
+          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }} className={btn.primary}>
+            {showForm ? 'Cancelar' : '+ Agregar Persona'}
+          </button>
+        }
+      />
 
       {error && (
         <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">{error}</div>
