@@ -156,8 +156,7 @@ export default function PersonasTab({ userId }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-gray-900">Personas</h2>
+      <div className="flex justify-end">
         <button
           onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
           className={btn.primary}

@@ -209,8 +209,7 @@ export default function EmpresasTab({ userId }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold text-gray-900">Empresas</h2>
+      <div className="flex justify-end">
         <button
           onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
           className={btn.primary}
