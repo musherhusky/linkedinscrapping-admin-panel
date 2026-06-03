@@ -84,7 +84,7 @@ export default function LogsTab({ userId }) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Logs</h2>
+        <h2 className="text-lg font-semibold text-gray-900">Logs</h2>
         <button
           onClick={loadLogs}
           className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
@@ -111,7 +111,7 @@ export default function LogsTab({ userId }) {
       </div>
 
       {logs.length === 0 ? (
-        <div className="bg-white p-8 rounded-lg shadow text-center">
+        <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
           <p className="text-gray-500">No hay logs para mostrar</p>
         </div>
       ) : (
@@ -119,7 +119,7 @@ export default function LogsTab({ userId }) {
           {logs.map((log) => (
             <div
               key={log.id}
-              className={`bg-white p-4 rounded-lg shadow border-l-4 ${
+              className={`bg-white p-4 rounded-xl border-l-4 ${
                 log.status === 'sent'
                   ? 'border-green-500'
                   : log.status === 'extracted'

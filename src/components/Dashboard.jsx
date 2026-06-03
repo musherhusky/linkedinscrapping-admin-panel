@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState } from 'react';
 import { supabase } from '../supabaseClient';
 import EmpresasTab from './EmpresasTab';
 import PersonasTab from './PersonasTab';
@@ -7,104 +7,120 @@ import StatsTab from './StatsTab';
 import LogsTab from './LogsTab';
 import PostsTab from './PostsTab';
 
-function Logo({ className = '' }) {
+function Logo() {
   return (
-    <span className={`inline-flex items-center gap-2 font-bold text-gray-900 ${className}`}>
+    <div className="flex items-center gap-2.5">
       <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
         <rect width="32" height="32" rx="8" fill="#2563EB"/>
         <text x="5" y="23" fontFamily="Georgia, serif" fontSize="20" fontWeight="bold" fill="white">B</text>
         <circle cx="24" cy="10" r="5" fill="#1D4ED8" stroke="white" strokeWidth="1.5"/>
         <path d="M21 10 L27 10 M24 7 L24 13" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
       </svg>
-      BusinessClipping
-    </span>
-  );
-}
-
-// ── Menú desplegable de usuario/configuración ────────────────────────────────
-function UserMenu({ email, activeTab, onNavigate, onLogout }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  // Cerrar al hacer click fuera
-  useEffect(() => {
-    const handler = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const isConfigActive = activeTab === 'config' || activeTab === 'logs';
-
-  return (
-    <div ref={ref} className="relative">
-      <button
-        onClick={() => setOpen(!open)}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm transition border ${
-          isConfigActive
-            ? 'bg-blue-50 border-blue-300 text-blue-700'
-            : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
-        }`}
-      >
-        <span className="hidden sm:block truncate max-w-[140px]">{email}</span>
-        <svg className="w-4 h-4 shrink-0 text-gray-500" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-        </svg>
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-full mt-2 w-52 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-40">
-          {/* Email — solo mobile */}
-          <div className="sm:hidden px-4 py-2 border-b border-gray-100">
-            <p className="text-xs text-gray-500 truncate">{email}</p>
-          </div>
-
-          <p className="px-4 pt-2 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Configuración</p>
-
-          <button
-            onClick={() => { onNavigate('config'); setOpen(false); }}
-            className={`w-full text-left px-4 py-2 text-sm transition flex items-center gap-2 ${
-              activeTab === 'config' ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            ⚙️ Configuración
-          </button>
-
-          <button
-            onClick={() => { onNavigate('logs'); setOpen(false); }}
-            className={`w-full text-left px-4 py-2 text-sm transition flex items-center gap-2 ${
-              activeTab === 'logs' ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'
-            }`}
-          >
-            📋 Logs
-          </button>
-
-          <div className="border-t border-gray-100 mt-1 pt-1">
-            <button
-              onClick={onLogout}
-              className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 transition flex items-center gap-2"
-            >
-              🚪 Cerrar sesión
-            </button>
-          </div>
-        </div>
-      )}
+      <span className="font-semibold text-gray-900 text-sm tracking-tight">BusinessClipping</span>
     </div>
   );
 }
 
-// ── Dashboard principal ──────────────────────────────────────────────────────
+const mainTabs = [
+  { id: 'posts',    label: 'Posts',         icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/><path strokeLinecap="round" strokeLinejoin="round" d="M17 20v-8H7v8M7 4v4h8"/>
+    </svg>
+  )},
+  { id: 'empresas', label: 'Empresas',       icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1M9 21v-4a2 2 0 012-2h2a2 2 0 012 2v4"/>
+    </svg>
+  )},
+  { id: 'personas', label: 'Personas',       icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5.916-3.51M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a4 4 0 015.916-3.51M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+  )},
+  { id: 'stats',    label: 'Estadísticas',   icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+    </svg>
+  )},
+];
+
+const systemTabs = [
+  { id: 'config', label: 'Configuración', icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+  )},
+  { id: 'logs',   label: 'Logs',          icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+    </svg>
+  )},
+];
+
+function NavItem({ tab, active, onClick }) {
+  return (
+    <button
+      onClick={() => onClick(tab.id)}
+      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
+        active
+          ? 'bg-blue-50 text-blue-700 font-medium'
+          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+      }`}
+    >
+      <span className={active ? 'text-blue-600' : 'text-gray-400'}>{tab.icon}</span>
+      {tab.label}
+    </button>
+  );
+}
+
+function Sidebar({ activeTab, onTabChange, email, onLogout }) {
+  return (
+    <aside className="w-56 shrink-0 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
+      {/* Logo */}
+      <div className="px-4 py-5 border-b border-gray-100">
+        <Logo />
+      </div>
+
+      {/* Nav principal */}
+      <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
+        {mainTabs.map((tab) => (
+          <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} onClick={onTabChange} />
+        ))}
+
+        <div className="pt-4 mt-2 border-t border-gray-100">
+          <p className="px-3 mb-1.5 text-xs font-medium text-gray-400 uppercase tracking-wider">Sistema</p>
+          {systemTabs.map((tab) => (
+            <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} onClick={onTabChange} />
+          ))}
+        </div>
+      </nav>
+
+      {/* Usuario */}
+      <div className="px-3 py-4 border-t border-gray-100">
+        <div className="px-3 py-2 mb-1">
+          <p className="text-xs text-gray-500 truncate">{email}</p>
+        </div>
+        <button
+          onClick={onLogout}
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+          </svg>
+          Cerrar sesión
+        </button>
+      </div>
+    </aside>
+  );
+}
+
 export default function Dashboard({ session }) {
   const [activeTab, setActiveTab] = useState('posts');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const handleLogout = async () => await supabase.auth.signOut();
-
-  const mainTabs = [
-    { id: 'posts',    label: '📝 Posts' },
-    { id: 'empresas', label: '🏢 Empresas' },
-    { id: 'personas', label: '👤 Personas' },
-    { id: 'stats',    label: '📊 Estadísticas' },
-  ];
+  const allTabs = [...mainTabs, ...systemTabs];
+  const activeLabel = allTabs.find(t => t.id === activeTab)?.label || '';
 
   const handleTabChange = (id) => {
     setActiveTab(id);
@@ -112,126 +128,70 @@ export default function Dashboard({ session }) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 flex flex-col">
+    <div className="flex min-h-screen bg-gray-50">
 
-      {/* ── Header ── */}
-      <header className="bg-white shadow">
-        <div className="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center gap-3">
-          <div className="flex items-center gap-3">
-            {/* Hamburger — solo mobile */}
-            <button
-              onClick={() => setDrawerOpen(true)}
-              className="md:hidden p-1.5 rounded-lg text-gray-600 hover:bg-gray-100 transition"
-              aria-label="Abrir menú"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-              </svg>
-            </button>
-            <Logo className="text-lg sm:text-xl" />
-          </div>
-
-          <UserMenu
-            email={session.user.email}
-            activeTab={activeTab}
-            onNavigate={setActiveTab}
-            onLogout={handleLogout}
-          />
-        </div>
-      </header>
-
-      {/* ── Tabs principales — solo desktop ── */}
-      <div className="hidden md:block bg-white border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex gap-6">
-            {mainTabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`py-4 px-2 text-base font-medium border-b-2 transition whitespace-nowrap ${
-                  activeTab === tab.id
-                    ? 'border-blue-600 text-blue-600'
-                    : 'border-transparent text-gray-600 hover:text-gray-900'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      {/* Sidebar — desktop */}
+      <div className="hidden md:flex">
+        <Sidebar
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          email={session.user.email}
+          onLogout={handleLogout}
+        />
       </div>
 
-      {/* ── Drawer — solo mobile ── */}
+      {/* Drawer — mobile */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setDrawerOpen(false)} />
-          <nav className="absolute left-0 top-0 bottom-0 w-64 bg-white shadow-xl flex flex-col">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
-              <Logo className="text-base" />
-              <button onClick={() => setDrawerOpen(false)}
-                className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition" aria-label="Cerrar menú">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <div className="flex-1 py-3 px-3 space-y-1 overflow-y-auto">
-              {/* Tabs principales */}
-              {mainTabs.map((tab) => (
-                <button key={tab.id} onClick={() => handleTabChange(tab.id)}
-                  className={`w-full text-left px-4 py-3 rounded-lg font-medium transition text-sm ${
-                    activeTab === tab.id ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
-                  }`}>
-                  {tab.label}
-                </button>
-              ))}
-
-              {/* Separador + sección configuración */}
-              <div className="pt-2 mt-2 border-t border-gray-200">
-                <p className="px-4 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">Configuración</p>
-                {[
-                  { id: 'config', label: '⚙️ Configuración' },
-                  { id: 'logs',   label: '📋 Logs' },
-                ].map((tab) => (
-                  <button key={tab.id} onClick={() => handleTabChange(tab.id)}
-                    className={`w-full text-left px-4 py-3 rounded-lg font-medium transition text-sm ${
-                      activeTab === tab.id ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-100'
-                    }`}>
-                    {tab.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="px-4 py-4 border-t border-gray-200 space-y-3">
-              <p className="text-xs text-gray-500 truncate">{session.user.email}</p>
-              <button onClick={handleLogout}
-                className="w-full px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition">
-                Cerrar sesión
-              </button>
-            </div>
-          </nav>
+          <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
+          <div className="absolute left-0 top-0 bottom-0 w-56 bg-white shadow-xl">
+            <Sidebar
+              activeTab={activeTab}
+              onTabChange={handleTabChange}
+              email={session.user.email}
+              onLogout={handleLogout}
+            />
+          </div>
         </div>
       )}
 
-      {/* ── Content ── */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-8 overflow-x-hidden">
-        {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
-        {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
-        {activeTab === 'personas' && <PersonasTab userId={session.user.id} />}
-        {activeTab === 'config'   && <ConfigTab   userId={session.user.id} />}
-        {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
-        {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}
-      </main>
+      {/* Contenido */}
+      <div className="flex-1 flex flex-col min-w-0">
 
-      {/* ── Footer ── */}
-      <footer className="bg-white border-t border-gray-200 mt-auto">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-col sm:flex-row justify-between items-center gap-2">
-          <Logo className="text-sm text-gray-600" />
-          <p className="text-xs text-gray-500">© 2026 BusinessClipping. All rights reserved.</p>
+        {/* Top bar — mobile */}
+        <header className="md:hidden sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+          <Logo />
+          <span className="ml-auto text-sm font-medium text-gray-700">{activeLabel}</span>
+        </header>
+
+        {/* Page header — desktop */}
+        <div className="hidden md:block px-8 pt-8 pb-0">
+          <h1 className="text-xl font-semibold text-gray-900">{activeLabel}</h1>
         </div>
-      </footer>
+
+        {/* Content */}
+        <main className="flex-1 px-4 md:px-8 py-6">
+          {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
+          {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
+          {activeTab === 'personas' && <PersonasTab userId={session.user.id} />}
+          {activeTab === 'config'   && <ConfigTab   userId={session.user.id} />}
+          {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
+          {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}
+        </main>
+
+        {/* Footer */}
+        <footer className="px-8 py-4 border-t border-gray-100">
+          <p className="text-xs text-gray-400">© 2026 BusinessClipping. All rights reserved.</p>
+        </footer>
+      </div>
     </div>
   );
 }

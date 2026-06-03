@@ -78,7 +78,7 @@ export default function ConfigTab({ userId }) {
 
   return (
     <div className="w-full max-w-2xl space-y-6">
-      <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Configuración</h2>
+      <h2 className="text-lg font-semibold text-gray-900">Configuración</h2>
 
       {error && (
         <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
@@ -92,7 +92,7 @@ export default function ConfigTab({ userId }) {
         </div>
       )}
 
-      <div className="bg-white p-6 rounded-lg shadow space-y-6">
+      <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-6">
         {/* Enviar a Hallon */}
         <div>
           <label className="flex items-center gap-3 cursor-pointer">

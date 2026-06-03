@@ -211,7 +211,7 @@ export default function EmpresasTab({ userId }) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Empresas</h2>
+        <h2 className="text-lg font-semibold text-gray-900">Empresas</h2>
         <button
           onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
           className="px-3 py-1.5 sm:px-4 sm:py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
@@ -227,7 +227,7 @@ export default function EmpresasTab({ userId }) {
       )}
 
       {showForm && (
-        <div className="bg-white p-6 rounded-lg shadow space-y-4">
+        <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
           {/* Selector de modo */}
           <div className="flex gap-2 border-b pb-4">
             <button
@@ -332,7 +332,7 @@ export default function EmpresasTab({ userId }) {
 
       {/* Lista paginada */}
       {filteredCompanies.length === 0 ? (
-        <div className="bg-white p-8 rounded-lg shadow text-center">
+        <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
           <p className="text-gray-500">
             {companies.length === 0 ? 'No tienes empresas agregadas aún' : 'No hay resultados para tu búsqueda'}
           </p>
@@ -341,7 +341,7 @@ export default function EmpresasTab({ userId }) {
         <>
           <div className="grid gap-3">
             {pagedCompanies.map((company) => (
-              <div key={company.id} className="bg-white p-4 rounded-lg shadow overflow-hidden flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+              <div key={company.id} className="bg-white p-4 rounded-xl border border-gray-200 overflow-hidden flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-gray-800 truncate">{company.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{company.url}</p>

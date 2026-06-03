@@ -158,7 +158,7 @@ export default function PersonasTab({ userId }) {
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold text-gray-800">Personas</h2>
+        <h2 className="text-lg font-semibold text-gray-900">Personas</h2>
         <button
           onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
           className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
@@ -172,7 +172,7 @@ export default function PersonasTab({ userId }) {
       )}
 
       {showForm && (
-        <div className="bg-white p-6 rounded-lg shadow space-y-4">
+        <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
           <div className="flex gap-2 border-b pb-4">
             <button onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'single' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
@@ -238,7 +238,7 @@ export default function PersonasTab({ userId }) {
       )}
 
       {filtered.length === 0 ? (
-        <div className="bg-white p-8 rounded-lg shadow text-center">
+        <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
           <p className="text-gray-500">
             {people.length === 0 ? 'No tienes personas agregadas aún' : 'No hay resultados para tu búsqueda'}
           </p>
@@ -247,7 +247,7 @@ export default function PersonasTab({ userId }) {
         <>
           <div className="grid gap-3">
             {paged.map((person) => (
-              <div key={person.id} className="bg-white p-4 rounded-lg shadow flex justify-between items-center">
+              <div key={person.id} className="bg-white p-4 rounded-xl border border-gray-200 flex justify-between items-center">
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-gray-800">{person.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{person.url}</p>

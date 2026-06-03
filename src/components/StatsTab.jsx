@@ -75,7 +75,7 @@ export default function StatsTab({ userId }) {
   if (!stats) return null;
 
   const StatCard = ({ label, value, icon, color }) => (
-    <div className={`bg-white p-4 sm:p-6 rounded-lg shadow border-l-4 ${color}`}>
+    <div className={`bg-white p-4 sm:p-6 rounded-xl border-l-4 ${color}`}>
       <div className="flex items-center justify-between">
         <div>
           <p className="text-gray-600 text-xs sm:text-sm">{label}</p>
@@ -88,7 +88,7 @@ export default function StatsTab({ userId }) {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Estadísticas</h2>
+      <h2 className="text-lg font-semibold text-gray-900">Estadísticas</h2>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
@@ -117,7 +117,7 @@ export default function StatsTab({ userId }) {
         />
       </div>
 
-      <div className="bg-white p-6 rounded-lg shadow">
+      <div className="bg-white p-6 rounded-xl border border-gray-200">
         <h3 className="text-lg font-semibold text-gray-800 mb-4">
           📈 Resumen del día
         </h3>

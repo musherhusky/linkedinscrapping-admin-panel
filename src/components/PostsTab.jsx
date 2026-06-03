@@ -317,7 +317,7 @@ export default function PostsTab({ userId }) {
       {/* ── Contenido principal ── */}
       <div className="flex-1 min-w-0 space-y-4">
         <div className="flex justify-between items-center">
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-800">
+          <h2 className="text-lg font-semibold text-gray-900">
             Posts
             {!loading && (
               <span className="ml-2 text-sm sm:text-base font-normal text-gray-500">
@@ -363,7 +363,7 @@ export default function PostsTab({ userId }) {
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
           </div>
         ) : visiblePosts.length === 0 ? (
-          <div className="bg-white p-8 rounded-lg shadow text-center">
+          <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
             <p className="text-gray-500">No hay posts para mostrar</p>
             {hasActiveFilters && (
               <button onClick={clearFilters} className="mt-3 text-sm text-blue-600 hover:underline">Limpiar filtros</button>
@@ -372,7 +372,7 @@ export default function PostsTab({ userId }) {
         ) : (
           <div className="space-y-3">
             {visiblePosts.map((post) => (
-              <div key={post.id} className={`bg-white p-4 rounded-lg shadow border-l-4 ${getBorderColor(post.status)}`}>
+              <div key={post.id} className={`bg-white p-4 rounded-xl border-l-4 ${getBorderColor(post.status)}`}>
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
