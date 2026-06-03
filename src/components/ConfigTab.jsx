@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { btn, input, Spinner } from './ui.js';
+import { btn, input, Spinner } from './ui.jsx';
 
 function Toggle({ checked, onChange }) {
   return (

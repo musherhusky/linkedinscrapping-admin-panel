@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { btn, STATUS, Icon, Spinner, Pagination, EmptyState } from './ui.js';
+import { btn, STATUS, Icon, Spinner, Pagination, EmptyState } from './ui.jsx';
 
 const PAGE_SIZE = 25;
 

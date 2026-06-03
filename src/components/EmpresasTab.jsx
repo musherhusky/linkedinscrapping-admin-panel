@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { btn, input, Icon, Spinner, Pagination, EmptyState } from './ui.js';
+import { btn, input, Icon, Spinner, Pagination, EmptyState } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 
 const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[^\s/?#]+\/?$/;
@@ -204,11 +204,6 @@ export default function EmpresasTab({ userId }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16"><Spinner /></div>
-  );
-}
-// REMOVE_SPINNER
-        <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-200 border-t-blue-600"></div>
-      </div>
     );
   }
 

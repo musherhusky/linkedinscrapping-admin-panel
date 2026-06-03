@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { btn, input, Icon, Spinner, Pagination, EmptyState } from './ui.js';
+import { btn, input, Icon, Spinner, Pagination, EmptyState } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 
 const LINKEDIN_PERSON_RE = /^https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+\/?$/;
@@ -153,11 +153,6 @@ export default function PersonasTab({ userId }) {
   if (loading) return (
     <div className="flex items-center justify-center py-16"><Spinner /></div>
   );
-}
-// REMOVE_SPINNER
-      <div className="animate-spin rounded-full h-5 w-5 border-2 border-gray-200 border-t-blue-600"></div>
-    </div>
-  );
 
   return (
     <div className="space-y-6">
@@ -165,7 +160,7 @@ export default function PersonasTab({ userId }) {
         <h2 className="text-lg font-semibold text-gray-900">Personas</h2>
         <button
           onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
+          className={btn.primary}
         >
           {showForm ? 'Cancelar' : '+ Agregar Persona'}
         </button>

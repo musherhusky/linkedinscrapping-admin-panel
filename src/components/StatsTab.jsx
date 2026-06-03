@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { Spinner } from './ui.js';
+import { Spinner } from './ui.jsx';
 
 function StatCard({ label, value, accent }) {
   return (
