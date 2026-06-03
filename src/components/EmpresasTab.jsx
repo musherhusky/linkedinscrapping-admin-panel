@@ -202,8 +202,8 @@ export default function EmpresasTab({ userId }) {
 
   if (loading) {
     return (
-      <div className="text-center py-8">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+      <div className="flex items-center justify-center py-16">
+        <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-600 border-t-transparent mx-auto"></div>
       </div>
     );
   }
@@ -229,11 +229,11 @@ export default function EmpresasTab({ userId }) {
       {showForm && (
         <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
           {/* Selector de modo */}
-          <div className="flex gap-2 border-b pb-4">
+          <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border-b-0 pb-0 mb-4">
             <button
               onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                formMode === 'single' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                formMode === 'single' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
               Una empresa
@@ -241,7 +241,7 @@ export default function EmpresasTab({ userId }) {
             <button
               onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                formMode === 'bulk' ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                formMode === 'bulk' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
               Importar en bloque
@@ -256,7 +256,7 @@ export default function EmpresasTab({ userId }) {
                   type="text"
                   value={newCompany.name}
                   onChange={(e) => setNewCompany({ ...newCompany, name: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="Ej: Microsoft"
                   required
                 />
@@ -267,7 +267,7 @@ export default function EmpresasTab({ userId }) {
                   type="url"
                   value={newCompany.url}
                   onChange={(e) => setNewCompany({ ...newCompany, url: e.target.value })}
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   placeholder="https://www.linkedin.com/company/microsoft/"
                   required
                 />
@@ -326,7 +326,7 @@ export default function EmpresasTab({ userId }) {
           placeholder="Buscar empresa..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
         />
       )}
 
@@ -346,7 +346,7 @@ export default function EmpresasTab({ userId }) {
                   <h3 className="font-semibold text-gray-800 truncate">{company.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{company.url}</p>
                   <p className="text-xs text-gray-400 mt-1">
-                    {company.active ? '✅ Activa' : '⏸️ Inactiva'}
+                    {company.active ? '● Activa' : '○ Inactiva'}
                   </p>
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
@@ -377,12 +377,12 @@ export default function EmpresasTab({ userId }) {
               <button
                 onClick={() => setPage(0)}
                 disabled={page === 0}
-                className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
+                className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
               >«</button>
               <button
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 disabled={page === 0}
-                className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
+                className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
               >‹ Anterior</button>
               <span className="text-sm text-gray-600 px-2">
                 Página {page + 1} de {totalPages}
@@ -390,17 +390,17 @@ export default function EmpresasTab({ userId }) {
               <button
                 onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
                 disabled={page >= totalPages - 1}
-                className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
+                className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
               >Siguiente ›</button>
               <button
                 onClick={() => setPage(totalPages - 1)}
                 disabled={page >= totalPages - 1}
-                className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50"
+                className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
               >»</button>
             </div>
           )}
 
-          <div className="text-sm text-gray-600 text-center">
+          <div className="text-xs text-gray-400 text-center">
             Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filteredCompanies.length)} de {filteredCompanies.length} empresa(s)
             {searchTerm && ` (filtrado de ${companies.length})`}
           </div>
@@ -413,7 +413,7 @@ export default function EmpresasTab({ userId }) {
 function BulkPreview({ analysis }) {
   const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
+    <div className="border border-gray-200 rounded-xl overflow-hidden text-sm">
       <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">
         Vista previa
       </div>
@@ -443,7 +443,7 @@ function BulkPreview({ analysis }) {
 function BulkResultPanel({ result }) {
   const { toInsert, invalid, duplicatesInInput, alreadyInDb } = result;
   return (
-    <div className="border border-green-200 rounded-lg overflow-hidden text-sm">
+    <div className="border border-green-200 rounded-xl overflow-hidden text-sm">
       <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">
         Importación completada
       </div>
@@ -474,7 +474,7 @@ function UrlList({ title, urls, colorClass }) {
   const visible = expanded ? urls : urls.slice(0, 3);
 
   return (
-    <div className={`border rounded-lg p-3 ${colorClass}`}>
+    <div className={`border rounded-xl p-3 ${colorClass}`}>
       <p className="font-medium mb-2">{title}</p>
       <ul className="space-y-1">
         {visible.map((url, i) => (

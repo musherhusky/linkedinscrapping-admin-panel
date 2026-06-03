@@ -49,7 +49,7 @@ function FilterPanel({
       {/* Área scrollable */}
       <div className="flex-1 overflow-y-auto space-y-5 min-h-0">
         <div className="flex justify-between items-center">
-          <h3 className="font-semibold text-gray-800">Filtros</h3>
+          <h3 className="text-sm font-semibold text-gray-900">Filtros</h3>
           {hasActiveFilters && (
             <button onClick={onClear} className="text-xs text-blue-600 hover:underline">
               Limpiar todo
@@ -59,7 +59,7 @@ function FilterPanel({
 
         {/* Fecha publicación — inputs NO controlados */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">📅 Fecha publicación</p>
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">📅 Fecha publicación</p>
           <div>
             <label className="text-xs text-gray-500 mb-1 block">Desde</label>
             <input
@@ -92,7 +92,7 @@ function FilterPanel({
           <>
             <div className="space-y-1">
               <div className="flex justify-between items-center mb-2">
-                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">👤 Autor</p>
+                <p className="text-xs font-medium text-gray-400 uppercase tracking-wider">👤 Autor</p>
                 {draftAuthors.length > 0 && (
                   <button onClick={() => setDraftAuthors([])} className="text-xs text-blue-600 hover:underline">
                     Quitar todos
@@ -127,7 +127,7 @@ function FilterPanel({
 
         {/* Estado — aplica inmediatamente */}
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Estado</p>
+          <p className="text-xs font-medium text-gray-400 uppercase tracking-wider mb-2">Estado</p>
           {[
             { value: 'all',       label: 'Todos' },
             { value: 'sent',      label: '✅ Enviados' },
@@ -151,7 +151,7 @@ function FilterPanel({
       <div className="pt-4 mt-2 border-t border-gray-200 shrink-0">
         <button
           onClick={handleApply}
-          className="w-full py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition"
+          className="w-full py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700 transition-colors"
         >
           Aplicar filtros
         </button>
@@ -292,7 +292,7 @@ export default function PostsTab({ userId }) {
           <button
             onClick={() => setShowFilters(!showFilters)}
             className={`w-full flex justify-between items-center px-4 py-2.5 rounded-lg border text-sm font-medium transition ${
-              hasActiveFilters ? 'bg-blue-50 border-blue-300 text-blue-700' : 'bg-white border-gray-300 text-gray-700'
+              hasActiveFilters ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white border-gray-300 text-gray-700'
             }`}
           >
             <span>🔍 Filtros{hasActiveFilters ? ' (activos)' : ''}</span>
@@ -359,8 +359,8 @@ export default function PostsTab({ userId }) {
 
         {/* Lista */}
         {loading ? (
-          <div className="text-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+          <div className="flex items-center justify-center py-16">
+            <div className="animate-spin rounded-full h-6 w-6 border-2 border-blue-600 border-t-transparent mx-auto"></div>
           </div>
         ) : visiblePosts.length === 0 ? (
           <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
@@ -404,7 +404,7 @@ export default function PostsTab({ userId }) {
                   {post.external_id && (
                     <div className="text-right shrink-0">
                       <p className="text-xs text-gray-500">External ID</p>
-                      <p className="text-sm font-mono font-semibold text-gray-800">{post.external_id}</p>
+                      <p className="text-sm font-mono text-sm font-semibold text-gray-900">{post.external_id}</p>
                     </div>
                   )}
                 </div>
@@ -416,16 +416,16 @@ export default function PostsTab({ userId }) {
         {/* Paginación */}
         {!loading && totalPages > 1 && (
           <div className="flex justify-center items-center gap-2 pt-2 flex-wrap">
-            <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">«</button>
-            <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">‹ Anterior</button>
+            <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">«</button>
+            <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">‹ Anterior</button>
             <span className="text-sm text-gray-600 px-2">Página {page + 1} de {totalPages}</span>
-            <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">Siguiente ›</button>
-            <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1 rounded border border-gray-300 text-sm disabled:opacity-40 hover:bg-gray-50">»</button>
+            <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">Siguiente ›</button>
+            <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">»</button>
           </div>
         )}
 
         {!loading && totalCount > 0 && (
-          <div className="text-sm text-gray-500 text-center">
+          <div className="text-xs text-gray-400 text-center">
             Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} de {totalCount} posts
           </div>
         )}
