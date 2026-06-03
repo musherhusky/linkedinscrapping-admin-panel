@@ -29,8 +29,16 @@ export default function Login({ onSwitchToSignup }) {
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center p-4">
       <div className="bg-white rounded-lg shadow-xl p-8 w-full max-w-md">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">Hallon</h1>
-        <p className="text-gray-600 mb-8">Gestiona tus posts de LinkedIn</p>
+        <div className="flex items-center gap-3 mb-2">
+          <svg width="36" height="36" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="32" height="32" rx="8" fill="#2563EB"/>
+            <text x="5" y="23" fontFamily="Georgia, serif" fontSize="20" fontWeight="bold" fill="white">B</text>
+            <circle cx="24" cy="10" r="5" fill="#1D4ED8" stroke="white" strokeWidth="1.5"/>
+            <path d="M21 10 L27 10 M24 7 L24 13" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
+          </svg>
+          <h1 className="text-3xl font-bold text-gray-800">BusinessClipping</h1>
+        </div>
+        <p className="text-gray-600 mb-8">Monitoriza y extrae posts de empresas en LinkedIn</p>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
