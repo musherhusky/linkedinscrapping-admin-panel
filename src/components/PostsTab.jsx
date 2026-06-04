@@ -5,9 +5,13 @@ import { btn, input, STATUS, Icon, Spinner, StatusBadge, Pagination, EmptyState,
 const PAGE_SIZE = 20;
 
 // ── FilterPanel ───────────────────────────────────────────────────────────────
-function FilterPanel({ authors, appliedDateFrom, appliedDateTo, appliedAuthors,
-  statusFilter, setStatusFilter, hasActiveFilters, onApply, onClear }) {
-
+function FilterPanel({
+  authors,
+  appliedDateFrom, appliedDateTo, appliedAuthors,
+  statusFilter, setStatusFilter,
+  repostFilter, setRepostFilter,
+  hasActiveFilters, onApply, onClear,
+}) {
   const dateFromRef = useRef(null);
   const dateToRef   = useRef(null);
   const [draftAuthors, setDraftAuthors] = useState(appliedAuthors);
@@ -31,9 +35,7 @@ function FilterPanel({ authors, appliedDateFrom, appliedDateTo, appliedAuthors,
         <div className="flex justify-between items-center">
           <span className="text-sm font-medium text-gray-900">Filtros</span>
           {hasActiveFilters && (
-            <button onClick={onClear} className="text-xs text-gray-500 hover:text-gray-700">
-              Limpiar
-            </button>
+            <button onClick={onClear} className="text-xs text-gray-500 hover:text-gray-700">Limpiar</button>
           )}
         </div>
 
@@ -42,17 +44,36 @@ function FilterPanel({ authors, appliedDateFrom, appliedDateTo, appliedAuthors,
           <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha publicación</p>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">Desde</label>
-            <input ref={dateFromRef} type="date" defaultValue={appliedDateFrom}
-              className={input} />
+            <input ref={dateFromRef} type="date" defaultValue={appliedDateFrom} className={input} />
           </div>
           <div>
             <label className="text-xs text-gray-400 mb-1 block">Hasta</label>
-            <input ref={dateToRef} type="date" defaultValue={appliedDateTo}
-              className={input} />
+            <input ref={dateToRef} type="date" defaultValue={appliedDateTo} className={input} />
           </div>
           {(appliedDateFrom || appliedDateTo) && (
             <p className="text-xs text-blue-600">{appliedDateFrom || '…'} → {appliedDateTo || '…'}</p>
           )}
+        </div>
+
+        <div className="border-t border-gray-100" />
+
+        {/* Tipo — aplica inmediatamente */}
+        <div>
+          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Tipo</p>
+          <div className="space-y-0.5">
+            {[
+              { value: 'all',      label: 'Todos' },
+              { value: 'original', label: 'Solo propios' },
+              { value: 'repost',   label: 'Solo reposts' },
+            ].map(f => (
+              <button key={f.value} onClick={() => setRepostFilter(f.value)}
+                className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
+                  repostFilter === f.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+                }`}>
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="border-t border-gray-100" />
@@ -97,10 +118,10 @@ function FilterPanel({ authors, appliedDateFrom, appliedDateTo, appliedAuthors,
           <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Estado</p>
           <div className="space-y-0.5">
             {[
-              { value: 'all', label: 'Todos' },
-              { value: 'sent', label: 'Enviados' },
+              { value: 'all',       label: 'Todos' },
+              { value: 'sent',      label: 'Enviados' },
               { value: 'extracted', label: 'Extraídos' },
-              { value: 'failed', label: 'Errores' },
+              { value: 'failed',    label: 'Errores' },
             ].map(f => (
               <button key={f.value} onClick={() => setStatusFilter(f.value)}
                 className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
@@ -113,7 +134,7 @@ function FilterPanel({ authors, appliedDateFrom, appliedDateTo, appliedAuthors,
         </div>
       </div>
 
-      {/* Aplicar */}
+      {/* Aplicar (fecha + autores) */}
       <div className="pt-3 mt-2 border-t border-gray-100 shrink-0">
         <button onClick={handleApply} className={`${btn.primary} w-full justify-center`}>
           Aplicar filtros
@@ -123,33 +144,75 @@ function FilterPanel({ authors, appliedDateFrom, appliedDateTo, appliedAuthors,
   );
 }
 
-// ── PostCard — Variante C ─────────────────────────────────────────────────────
+// ── PostCard ──────────────────────────────────────────────────────────────────
 function PostCard({ post, formatDate }) {
   const s = STATUS[post.status] || STATUS.extracted;
+
+  const isRepost       = post.is_repost;
+  const hasOwnComment  = isRepost && !!post.repost_comment?.trim();
+  const isSilentRepost = isRepost && !post.repost_comment?.trim();
+
   return (
     <div className={`bg-white rounded-lg border border-gray-200 border-l-4 ${s.border} p-3 hover:border-gray-300 transition-colors`}>
+
       {/* Fila 1: metadata */}
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <StatusBadge status={post.status} />
+
+        {/* Fuente: empresa o persona */}
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
           post.source_type === 'person' ? 'bg-purple-50 text-purple-700' : 'bg-gray-100 text-gray-600'
         }`}>
           {post.source_type === 'person' ? '👤 Persona' : '🏢 Empresa'}
         </span>
-        {post.author_name && (
-          <span className="text-xs text-gray-400">{post.author_name}</span>
+
+        {/* Badge repost */}
+        {isRepost && (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700">
+            <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            Repost
+          </span>
         )}
+
+        {/* Autor del contenido original */}
+        {post.author_name && (
+          <span className="text-xs text-gray-400 truncate max-w-[120px]">{post.author_name}</span>
+        )}
+
+        {/* Fecha */}
         <span className="ml-auto text-xs text-gray-400 shrink-0">
           {post.fecha_post ? formatDate(post.fecha_post) : formatDate(post.created_at)}
         </span>
       </div>
 
-      {/* Fila 2: título */}
+      {/* Comentario propio al repostear (Tipo B con texto) */}
+      {hasOwnComment && (
+        <div className="flex gap-2 mb-2">
+          <div className="w-0.5 bg-gray-200 shrink-0 rounded-full" />
+          <p className="text-xs text-gray-500 italic line-clamp-2">{post.repost_comment}</p>
+        </div>
+      )}
+
+      {/* Quién reposteó en silencio (Tipo A) */}
+      {isSilentRepost && post.reposted_by && (
+        <p className="text-xs text-gray-400 mb-1.5">
+          Reposteado por <span className="font-medium text-gray-600">{post.reposted_by}</span>
+        </p>
+      )}
+
+      {/* Título del contenido original */}
       <p className="text-sm font-medium text-gray-900 line-clamp-2 mb-1">
         {post.titulo || '(sin título)'}
       </p>
 
-      {/* Fila 3: URL */}
+      {/* Fuente del artículo si existe */}
+      {post.article_source && (
+        <p className="text-xs text-gray-400 mb-0.5">{post.article_source}</p>
+      )}
+
+      {/* URL */}
       {post.url && (
         <a href={post.url} target="_blank" rel="noopener noreferrer"
           className="text-xs text-gray-400 hover:text-blue-600 truncate block transition-colors">
@@ -169,6 +232,7 @@ export default function PostsTab({ userId }) {
   const [authors, setAuthors]       = useState([]);
 
   const [statusFilter, setStatusFilter]       = useState('all');
+  const [repostFilter, setRepostFilter]       = useState('all');
   const [searchTerm, setSearchTerm]           = useState('');
   const [dateFrom, setDateFrom]               = useState('');
   const [dateTo, setDateTo]                   = useState('');
@@ -182,8 +246,8 @@ export default function PostsTab({ userId }) {
       });
   }, [userId]);
 
-  useEffect(() => { setPage(0); }, [statusFilter, dateFrom, dateTo, selectedAuthors]);
-  useEffect(() => { loadPosts(); }, [userId, statusFilter, dateFrom, dateTo, selectedAuthors, page]);
+  useEffect(() => { setPage(0); }, [statusFilter, repostFilter, dateFrom, dateTo, selectedAuthors]);
+  useEffect(() => { loadPosts(); }, [userId, statusFilter, repostFilter, dateFrom, dateTo, selectedAuthors, page]);
 
   const loadPosts = async () => {
     try {
@@ -193,10 +257,12 @@ export default function PostsTab({ userId }) {
         .order('fecha_post', { ascending: false })
         .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
 
-      if (statusFilter !== 'all')    q = q.eq('status', statusFilter);
-      if (dateFrom)                  q = q.gte('fecha_post', `${dateFrom}T00:00:00`);
-      if (dateTo)                    q = q.lte('fecha_post', `${dateTo}T23:59:59`);
-      if (selectedAuthors.length)    q = q.in('author_name', selectedAuthors);
+      if (statusFilter !== 'all')       q = q.eq('status', statusFilter);
+      if (repostFilter === 'original')  q = q.eq('is_repost', false);
+      if (repostFilter === 'repost')    q = q.eq('is_repost', true);
+      if (dateFrom)                     q = q.gte('fecha_post', `${dateFrom}T00:00:00`);
+      if (dateTo)                       q = q.lte('fecha_post', `${dateTo}T23:59:59`);
+      if (selectedAuthors.length)       q = q.in('author_name', selectedAuthors);
 
       const { data, error, count } = await q;
       if (error) throw error;
@@ -209,8 +275,17 @@ export default function PostsTab({ userId }) {
     }
   };
 
-  const handleApply = (df, dt, da) => { setDateFrom(df); setDateTo(dt); setSelectedAuthors(da); setShowFilters(false); };
-  const clearFilters = () => { setDateFrom(''); setDateTo(''); setSelectedAuthors([]); setStatusFilter('all'); setSearchTerm(''); setShowFilters(false); };
+  const handleApply = (df, dt, da) => {
+    setDateFrom(df); setDateTo(dt); setSelectedAuthors(da);
+    setShowFilters(false);
+  };
+
+  const clearFilters = () => {
+    setDateFrom(''); setDateTo(''); setSelectedAuthors([]);
+    setStatusFilter('all'); setRepostFilter('all'); setSearchTerm('');
+    setShowFilters(false);
+  };
+
   const removeAuthor = (a) => setSelectedAuthors(prev => prev.filter(x => x !== a));
 
   const formatDate = (d) => {
@@ -218,20 +293,30 @@ export default function PostsTab({ userId }) {
     return new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
-  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || searchTerm || selectedAuthors.length > 0;
+  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || repostFilter !== 'all' || searchTerm || selectedAuthors.length > 0;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+
   const visiblePosts = searchTerm
-    ? posts.filter(p => (p.titulo || '').toLowerCase().includes(searchTerm.toLowerCase()) || (p.url || '').toLowerCase().includes(searchTerm.toLowerCase()))
+    ? posts.filter(p =>
+        (p.titulo || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (p.url || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (p.repost_comment || '').toLowerCase().includes(searchTerm.toLowerCase())
+      )
     : posts;
 
-  const filterPanelProps = { authors, appliedDateFrom: dateFrom, appliedDateTo: dateTo, appliedAuthors: selectedAuthors, statusFilter, setStatusFilter, hasActiveFilters, onApply: handleApply, onClear: clearFilters };
+  const filterPanelProps = {
+    authors,
+    appliedDateFrom: dateFrom, appliedDateTo: dateTo, appliedAuthors: selectedAuthors,
+    statusFilter, setStatusFilter,
+    repostFilter, setRepostFilter,
+    hasActiveFilters, onApply: handleApply, onClear: clearFilters,
+  };
 
   return (
     <div className="flex flex-col md:flex-row gap-5">
 
       {/* Sidebar filtros */}
       <aside className="md:w-52 md:shrink-0">
-        {/* Mobile toggle */}
         <div className="md:hidden">
           <button onClick={() => setShowFilters(!showFilters)}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-md border text-sm font-medium transition-colors ${
@@ -239,7 +324,7 @@ export default function PostsTab({ userId }) {
             }`}>
             <span className="flex items-center gap-1.5">
               <Icon.Filter />
-              Filtros{hasActiveFilters ? ` (activos)` : ''}
+              Filtros{hasActiveFilters ? ' (activos)' : ''}
             </span>
             <Icon.ChevronDown />
           </button>
@@ -249,8 +334,6 @@ export default function PostsTab({ userId }) {
             </div>
           )}
         </div>
-
-        {/* Desktop sidebar */}
         <div className="hidden md:flex flex-col bg-white rounded-lg border border-gray-200 p-4 sticky top-4"
           style={{ maxHeight: 'calc(100vh - 6rem)' }}>
           <FilterPanel {...filterPanelProps} />
@@ -271,16 +354,14 @@ export default function PostsTab({ userId }) {
           }
         />
 
-        {/* Toolbar */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
-            <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-              <circle cx="11" cy="11" r="8"/><path strokeLinecap="round" d="m21 21-4.35-4.35"/>
-            </svg>
-            <input type="text" placeholder="Buscar por título o URL…" value={searchTerm}
-              onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
-          </div>
+        {/* Buscador */}
+        <div className="relative">
+          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"/><path strokeLinecap="round" d="m21 21-4.35-4.35"/>
+          </svg>
+          <input type="text" placeholder="Buscar por título, URL o comentario…" value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)}
+            className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
         </div>
 
         {/* Chips filtros activos */}
@@ -289,28 +370,21 @@ export default function PostsTab({ userId }) {
             {selectedAuthors.map(a => (
               <span key={a} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
                 {a}
-                <button onClick={() => removeAuthor(a)} className="text-gray-400 hover:text-gray-700">
-                  <Icon.X />
-                </button>
+                <button onClick={() => removeAuthor(a)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
               </span>
             ))}
             {(dateFrom || dateTo) && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
                 {dateFrom || '…'} → {dateTo || '…'}
-                <button onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-gray-400 hover:text-gray-700">
-                  <Icon.X />
-                </button>
+                <button onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
               </span>
             )}
           </div>
         )}
 
-
         {/* Lista */}
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Spinner />
-          </div>
+          <div className="flex items-center justify-center py-16"><Spinner /></div>
         ) : visiblePosts.length === 0 ? (
           <EmptyState
             message="No hay posts para mostrar"
