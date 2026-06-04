@@ -15,6 +15,8 @@ function FilterPanel({
   const dateFromRef = useRef(null);
   const dateToRef   = useRef(null);
   const [draftAuthors, setDraftAuthors] = useState(appliedAuthors);
+  const [statusOpen, setStatusOpen] = useState(false);
+  const [repostOpen, setRepostOpen] = useState(false);
 
   useEffect(() => {
     if (dateFromRef.current) dateFromRef.current.value = appliedDateFrom;
@@ -57,23 +59,38 @@ function FilterPanel({
 
         <div className="border-t border-gray-100" />
 
-        {/* Tipo — aplica inmediatamente */}
+        {/* Tipo */}
         <div>
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Tipo</p>
-          <div className="space-y-0.5">
-            {[
-              { value: 'all',      label: 'Todos' },
-              { value: 'original', label: 'Solo propios' },
-              { value: 'repost',   label: 'Solo reposts' },
-            ].map(f => (
-              <button key={f.value} onClick={() => setRepostFilter(f.value)}
-                className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
-                  repostFilter === f.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
-                }`}>
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <button
+            onClick={() => setRepostOpen(o => !o)}
+            className="w-full flex justify-between items-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-1"
+          >
+            <span>Tipo</span>
+            <span className="flex items-center gap-1">
+              {repostFilter !== 'all' && (
+                <span className="text-blue-600 normal-case font-normal">
+                  {{ original: 'Solo propios', repost: 'Solo reposts' }[repostFilter]}
+                </span>
+              )}
+              <svg className={`w-3.5 h-3.5 transition-transform ${repostOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+            </span>
+          </button>
+          {repostOpen && (
+            <div className="space-y-0.5 mt-1">
+              {[
+                { value: 'all',      label: 'Todos' },
+                { value: 'original', label: 'Solo propios' },
+                { value: 'repost',   label: 'Solo reposts' },
+              ].map(f => (
+                <button key={f.value} onClick={() => { setRepostFilter(f.value); setRepostOpen(false); }}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
+                    repostFilter === f.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+                  }`}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="border-t border-gray-100" />
@@ -115,22 +132,37 @@ function FilterPanel({
 
         {/* Estado */}
         <div>
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2">Estado</p>
-          <div className="space-y-0.5">
-            {[
-              { value: 'all',       label: 'Todos' },
-              { value: 'sent',      label: 'Enviados' },
-              { value: 'extracted', label: 'Extraídos' },
-              { value: 'failed',    label: 'Errores' },
-            ].map(f => (
-              <button key={f.value} onClick={() => setStatusFilter(f.value)}
-                className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
-                  statusFilter === f.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
-                }`}>
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <button
+            onClick={() => setStatusOpen(o => !o)}
+            className="w-full flex justify-between items-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-1"
+          >
+            <span>Estado</span>
+            <span className="flex items-center gap-1">
+              {statusFilter !== 'all' && (
+                <span className="text-blue-600 normal-case font-normal">
+                  {{ sent: 'Enviados', extracted: 'Extraídos', failed: 'Errores' }[statusFilter]}
+                </span>
+              )}
+              <svg className={`w-3.5 h-3.5 transition-transform ${statusOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
+            </span>
+          </button>
+          {statusOpen && (
+            <div className="space-y-0.5 mt-1">
+              {[
+                { value: 'all',       label: 'Todos' },
+                { value: 'sent',      label: 'Enviados' },
+                { value: 'extracted', label: 'Extraídos' },
+                { value: 'failed',    label: 'Errores' },
+              ].map(f => (
+                <button key={f.value} onClick={() => { setStatusFilter(f.value); setStatusOpen(false); }}
+                  className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
+                    statusFilter === f.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+                  }`}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
