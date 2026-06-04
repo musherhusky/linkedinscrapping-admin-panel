@@ -9,26 +9,53 @@ function FilterPanel({
   authors,
   appliedDateFrom, appliedDateTo, appliedAuthors,
   statusFilter, setStatusFilter,
-  repostFilter, setRepostFilter,
   hasActiveFilters, onApply, onClear,
 }) {
-  const dateFromRef = useRef(null);
-  const dateToRef   = useRef(null);
   const [draftAuthors, setDraftAuthors] = useState(appliedAuthors);
   const [statusOpen, setStatusOpen] = useState(false);
-  const [repostOpen, setRepostOpen] = useState(false);
+
+  // Calendar state
+  const today = new Date();
+  const [calYear, setCalYear]   = useState(today.getFullYear());
+  const [calMonth, setCalMonth] = useState(today.getMonth());
+  const [draftFrom, setDraftFrom] = useState(appliedDateFrom || '');
+  const [draftTo,   setDraftTo]   = useState(appliedDateTo   || '');
 
   useEffect(() => {
-    if (dateFromRef.current) dateFromRef.current.value = appliedDateFrom;
-    if (dateToRef.current)   dateToRef.current.value   = appliedDateTo;
     setDraftAuthors(appliedAuthors);
+    setDraftFrom(appliedDateFrom || '');
+    setDraftTo(appliedDateTo     || '');
   }, [appliedDateFrom, appliedDateTo, appliedAuthors]);
 
   const toggleAuthor = (a) =>
     setDraftAuthors(prev => prev.includes(a) ? prev.filter(x => x !== a) : [...prev, a]);
 
-  const handleApply = () =>
-    onApply(dateFromRef.current?.value || '', dateToRef.current?.value || '', draftAuthors);
+  const handleApply = () => onApply(draftFrom, draftTo, draftAuthors);
+
+  const handleDayClick = (dateStr) => {
+    if (!draftFrom || (draftFrom && draftTo)) {
+      setDraftFrom(dateStr); setDraftTo('');
+    } else {
+      if (dateStr < draftFrom) { setDraftFrom(dateStr); setDraftTo(''); }
+      else                     { setDraftTo(dateStr); }
+    }
+  };
+
+  const calDays = () => {
+    const first = new Date(calYear, calMonth, 1);
+    const last  = new Date(calYear, calMonth + 1, 0);
+    const days  = [];
+    for (let i = 0; i < first.getDay(); i++) days.push(null);
+    for (let d = 1; d <= last.getDate(); d++) days.push(d);
+    return days;
+  };
+
+  const toDateStr = (y, m, d) =>
+    `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+  const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const prevMonth = () => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); };
+  const nextMonth = () => { if (calMonth === 11) { setCalMonth(0);  setCalYear(y => y + 1); } else setCalMonth(m => m + 1); };
 
   return (
     <>
@@ -41,56 +68,52 @@ function FilterPanel({
           )}
         </div>
 
-        {/* Fecha */}
+        {/* Calendario de rango */}
         <div className="space-y-2">
           <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha publicación</p>
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">Desde</label>
-            <input ref={dateFromRef} type="date" defaultValue={appliedDateFrom} className={input} />
-          </div>
-          <div>
-            <label className="text-xs text-gray-400 mb-1 block">Hasta</label>
-            <input ref={dateToRef} type="date" defaultValue={appliedDateTo} className={input} />
-          </div>
-          {(appliedDateFrom || appliedDateTo) && (
-            <p className="text-xs text-blue-600">{appliedDateFrom || '…'} → {appliedDateTo || '…'}</p>
+          {(draftFrom || draftTo) && (
+            <p className="text-xs text-blue-600">{draftFrom || '…'} → {draftTo || '…'}</p>
           )}
-        </div>
-
-        <div className="border-t border-gray-100" />
-
-        {/* Tipo */}
-        <div>
-          <button
-            onClick={() => setRepostOpen(o => !o)}
-            className="w-full flex justify-between items-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-1"
-          >
-            <span>Tipo</span>
-            <span className="flex items-center gap-1">
-              {repostFilter !== 'all' && (
-                <span className="text-blue-600 normal-case font-normal">
-                  {{ original: 'Solo propios', repost: 'Solo reposts' }[repostFilter]}
-                </span>
-              )}
-              <svg className={`w-3.5 h-3.5 transition-transform ${repostOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
-            </span>
-          </button>
-          {repostOpen && (
-            <div className="space-y-0.5 mt-1">
-              {[
-                { value: 'all',      label: 'Todos' },
-                { value: 'original', label: 'Solo propios' },
-                { value: 'repost',   label: 'Solo reposts' },
-              ].map(f => (
-                <button key={f.value} onClick={() => { setRepostFilter(f.value); setRepostOpen(false); }}
-                  className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
-                    repostFilter === f.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
-                  }`}>
-                  {f.label}
-                </button>
+          <div className="select-none">
+            {/* Cabecera mes */}
+            <div className="flex items-center justify-between mb-2">
+              <button onClick={prevMonth} className="p-1 rounded hover:bg-gray-100">
+                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+              </button>
+              <span className="text-xs font-medium text-gray-700">{MONTHS[calMonth]} {calYear}</span>
+              <button onClick={nextMonth} className="p-1 rounded hover:bg-gray-100">
+                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </div>
+            {/* Días semana */}
+            <div className="grid grid-cols-7 mb-1">
+              {['D','L','M','X','J','V','S'].map(d => (
+                <span key={d} className="text-center text-[10px] text-gray-400 font-medium">{d}</span>
               ))}
             </div>
-          )}
+            {/* Días */}
+            <div className="grid grid-cols-7 gap-y-0.5">
+              {calDays().map((d, i) => {
+                if (!d) return <span key={i} />;
+                const str = toDateStr(calYear, calMonth, d);
+                const isFrom = str === draftFrom;
+                const isTo   = str === draftTo;
+                const inRange = draftFrom && draftTo && str > draftFrom && str < draftTo;
+                return (
+                  <button key={i} onClick={() => handleDayClick(str)}
+                    className={`text-[11px] h-6 w-full rounded transition-colors ${
+                      isFrom || isTo
+                        ? 'bg-blue-600 text-white'
+                        : inRange
+                          ? 'bg-blue-50 text-blue-700'
+                          : 'text-gray-700 hover:bg-gray-100'
+                    }`}>
+                    {d}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="border-t border-gray-100" />
@@ -340,7 +363,6 @@ export default function PostsTab({ userId }) {
     authors,
     appliedDateFrom: dateFrom, appliedDateTo: dateTo, appliedAuthors: selectedAuthors,
     statusFilter, setStatusFilter,
-    repostFilter, setRepostFilter,
     hasActiveFilters, onApply: handleApply, onClear: clearFilters,
   };
 
