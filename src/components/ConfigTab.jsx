@@ -170,7 +170,7 @@ function SyncHoursSection({ userId, plan, timezone }) {
   );
 }
 
-export default function ConfigTab({ userId, plan }) {
+export default function ConfigTab({ userId, plan, timezone }) {
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
@@ -236,7 +236,7 @@ export default function ConfigTab({ userId, plan }) {
 
       {/* Horas de sincronización */}
       <div className="bg-white rounded-lg border border-gray-200 px-4 py-4">
-        <SyncHoursSection userId={userId} plan={plan} timezone={config.timezone} />
+        <SyncHoursSection userId={userId} plan={plan} timezone={timezone || config.timezone || 'UTC'} />
       </div>
     </div>
   );

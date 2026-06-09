@@ -132,7 +132,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
   );
 }
 
-export default function Dashboard({ session }) {
+export default function Dashboard({ session, timezone }) {
   const [activeTab, setActiveTab] = useState('posts');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { plan } = usePlan(session.user.id);
@@ -198,7 +198,7 @@ export default function Dashboard({ session }) {
           {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
           {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} plan={plan} />}
           {activeTab === 'personas' && <PersonasTab userId={session.user.id} plan={plan} />}
-          {activeTab === 'config'   && <ConfigTab   userId={session.user.id} plan={plan} />}
+          {activeTab === 'config'   && <ConfigTab   userId={session.user.id} plan={plan} timezone={timezone} />}
           {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
           {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}
         </main>
