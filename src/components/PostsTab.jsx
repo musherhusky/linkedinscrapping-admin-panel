@@ -389,13 +389,18 @@ export default function PostsTab({ userId }) {
         const { data: items } = await supabase
           .from('list_items').select('url, source_type').eq('user_id', userId).in('list_id', selectedListIds);
         const urls = [...new Set((items || []).map(i => i.url))];
+        console.log('[list filter] urls from list_items:', urls);
         if (urls.length) {
-          // Resolver author_name desde target_companies y target_people
+          // Buscar un post de muestra para ver qué campo contiene la URL
+          const { data: samplePosts } = await supabase.from('posts').select('author_id, author_name, url').eq('user_id', userId).limit(3);
+          console.log('[list filter] sample posts fields:', samplePosts);
           const [{ data: companies }, { data: people }] = await Promise.all([
             supabase.from('target_companies').select('url, name').eq('user_id', userId).in('url', urls),
             supabase.from('target_people').select('url, name').eq('user_id', userId).in('url', urls),
           ]);
+          console.log('[list filter] resolved companies:', companies, 'people:', people);
           const names = [...(companies || []), ...(people || [])].map(r => r.name).filter(Boolean);
+          console.log('[list filter] names to filter by:', names);
           if (names.length) q = q.in('author_name', names);
           else { setPosts([]); setTotalCount(0); setLoading(false); return; }
         } else {
