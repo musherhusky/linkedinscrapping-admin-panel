@@ -37,7 +37,7 @@ export default function ConfigTab({ userId }) {
       setLoading(true);
       const { data, error } = await supabase.from('user_settings').select('*').eq('user_id', userId).single();
       if (error && error.code === 'PGRST116') {
-        setConfig({ user_id: userId, send_to_hallon: true, apify_enabled: true, auto_execution_enabled: true, max_posts_per_company: 5, posted_limit: '24h', hallon_sid: 26230, hallon_tema_id: 513257 });
+        setConfig({ user_id: userId, send_to_hallon: true, apify_enabled: true, auto_execution_enabled: true, max_posts_per_company: 5, posted_limit: '24h', hallon_sid: 26230, hallon_tema_id: 513257, timezone: 'UTC' });
       } else if (error) {
         throw error;
       } else {
