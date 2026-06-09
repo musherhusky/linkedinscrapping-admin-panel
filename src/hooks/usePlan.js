@@ -12,16 +12,14 @@ export function usePlan(userId) {
 
   const loadPlan = async () => {
     try {
-      const { data, error } = await supabase
+      const { data } = await supabase
         .from('user_plans')
         .select('*, plans(*)')
         .eq('user_id', userId)
         .in('status', ['trialing', 'active', 'past_due'])
         .single();
-      console.log('[usePlan] data:', data, 'error:', error);
       setPlan(data || null);
-    } catch (e) {
-      console.log('[usePlan] catch:', e);
+    } catch {
       setPlan(null);
     } finally {
       setPlanLoading(false);
