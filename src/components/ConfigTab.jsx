@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
 import { btn, input, Spinner, PageHeader } from './ui.jsx';
 
-function Toggle({ checked, onChange }) {
+function Toggle({ checked, onChange, disabled = false }) {
   return (
-    <button type="button" onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${checked ? 'bg-blue-600' : 'bg-gray-200'}`}>
-      <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+    <button type="button" onClick={() => !disabled && onChange(!checked)}
+      className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
+        disabled ? 'opacity-40 cursor-not-allowed' : 'focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
+      } ${checked && !disabled ? 'bg-blue-600' : 'bg-gray-200'}`}>
+      <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ${checked && !disabled ? 'translate-x-4' : 'translate-x-0'}`} />
     </button>
   );
 }
@@ -224,7 +226,7 @@ export default function ConfigTab({ userId, plan, timezone }) {
       {/* Estado del plan */}
       <PlanStatus plan={plan} />
 
-      {/* Toggle de envío */}
+      {/* Toggles */}
       <div className="bg-white rounded-lg border border-gray-200 px-4 divide-y divide-gray-100">
         <SettingRow
           label="Enviar a plataforma"
@@ -232,6 +234,35 @@ export default function ConfigTab({ userId, plan, timezone }) {
           checked={config.send_to_hallon}
           onChange={v => setConfig({ ...config, send_to_hallon: v })}
         />
+        {(() => {
+          const planId = plan?.plan_id;
+          const canUseAI = planId === 'pro' || planId === 'corporate';
+          return (
+            <div className="flex items-start justify-between gap-6 py-4">
+              <div>
+                <p className="text-sm font-medium text-gray-900 flex items-center gap-1.5">
+                  Análisis IA
+                  {!canUseAI && (
+                    <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m0 0v2m0-2h2m-2 0H10m2-6V7a4 4 0 00-8 0v4"/>
+                      <rect x="3" y="11" width="18" height="11" rx="2" strokeLinecap="round" strokeLinejoin="round"/>
+                    </svg>
+                  )}
+                </p>
+                <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                  {canUseAI
+                    ? 'Activa el análisis automático de contenido mediante IA.'
+                    : 'Disponible en el plan Pro. Actualiza tu plan para activarlo.'}
+                </p>
+              </div>
+              <Toggle
+                checked={canUseAI && !!config.ai_analysis}
+                onChange={canUseAI ? v => setConfig({ ...config, ai_analysis: v }) : () => {}}
+                disabled={!canUseAI}
+              />
+            </div>
+          );
+        })()}
       </div>
 
       {/* Horas de sincronización */}
