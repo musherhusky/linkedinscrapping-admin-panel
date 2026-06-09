@@ -14,7 +14,8 @@ export default function App() {
     if (!session?.user?.id) return;
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     supabase.from('user_settings')
-      .upsert({ user_id: session.user.id, timezone: tz }, { onConflict: 'user_id' });
+      .upsert({ user_id: session.user.id, timezone: tz }, { onConflict: 'user_id' })
+      .then(({ error }) => console.log('[timezone upsert]', tz, error));
   }, [session?.user?.id]);
 
   useEffect(() => {
