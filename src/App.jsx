@@ -9,6 +9,13 @@ export default function App() {
   const [isSignup, setIsSignup] = useState(false);
   const [loading, setLoading] = useState(true);
 
+  // Guardar timezone del usuario silenciosamente al autenticarse
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    supabase.from('user_settings').update({ timezone: tz }).eq('user_id', session.user.id);
+  }, [session?.user?.id]);
+
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);

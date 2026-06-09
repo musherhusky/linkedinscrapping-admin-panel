@@ -28,8 +28,27 @@ export default function Signup({ onSwitchToLogin }) {
     setError(''); setSuccess(''); setLoading(true);
     if (password !== confirmPassword) { setError('Las contraseñas no coinciden'); setLoading(false); return; }
     try {
-      const { error } = await supabase.auth.signUp({ email, password });
+      const { data, error } = await supabase.auth.signUp({ email, password });
       if (error) throw error;
+
+      // Crear plan Free trial y hora de sync por defecto
+      if (data?.user?.id) {
+        const userId = data.user.id;
+        const now = new Date().toISOString();
+        const trialEnd = new Date(Date.now() + 15 * 24 * 60 * 60 * 1000).toISOString();
+        await Promise.all([
+          supabase.from('user_plans').insert({
+            user_id: userId,
+            plan_id: 'free',
+            status: 'trialing',
+            trial_start_date: now,
+            trial_end_date: trialEnd,
+            current_period_start: now,
+          }),
+          supabase.from('user_sync_hours').insert({ user_id: userId, hour_utc: 7 }),
+        ]);
+      }
+
       setSuccess('¡Registro exitoso! Revisa tu email para confirmar tu cuenta.');
       setEmail(''); setPassword(''); setConfirmPassword('');
       setTimeout(() => onSwitchToLogin(), 2000);

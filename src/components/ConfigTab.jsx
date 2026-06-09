@@ -23,7 +23,154 @@ function SettingRow({ label, description, checked, onChange }) {
   );
 }
 
-export default function ConfigTab({ userId }) {
+function utcHourToLocal(hourUtc, timezone) {
+  const date = new Date();
+  date.setUTCHours(hourUtc, 0, 0, 0);
+  return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: timezone });
+}
+
+function PlanStatus({ plan }) {
+  if (!plan) return null;
+
+  const { status, trial_end_date, plans: planInfo } = plan;
+
+  let message = '';
+  let colorClass = 'bg-blue-50 border-blue-200 text-blue-800';
+
+  if (status === 'trialing') {
+    const daysLeft = Math.max(0, Math.ceil((new Date(trial_end_date) - new Date()) / (1000 * 60 * 60 * 24)));
+    message = `Periodo de prueba — ${daysLeft} día${daysLeft !== 1 ? 's' : ''} restante${daysLeft !== 1 ? 's' : ''}`;
+    colorClass = 'bg-blue-50 border-blue-200 text-blue-800';
+  } else if (status === 'active') {
+    message = `Plan ${planInfo?.name || plan.plan_id} activo`;
+    colorClass = 'bg-green-50 border-green-200 text-green-800';
+  } else if (status === 'past_due') {
+    message = '⚠️ Pago pendiente — actualiza tu método de pago';
+    colorClass = 'bg-amber-50 border-amber-200 text-amber-800';
+  } else if (status === 'cancelled') {
+    message = 'Plan cancelado';
+    colorClass = 'bg-gray-50 border-gray-200 text-gray-600';
+  } else if (status === 'expired') {
+    message = 'Tu periodo de prueba ha expirado — elige un plan';
+    colorClass = 'bg-red-50 border-red-200 text-red-700';
+  }
+
+  return (
+    <div className={`px-4 py-3 rounded-lg border text-sm ${colorClass}`}>
+      {message}
+    </div>
+  );
+}
+
+function SyncHoursSection({ userId, plan, timezone }) {
+  const [syncHours, setSyncHours] = useState([]);
+  const [loadingHours, setLoadingHours] = useState(true);
+  const [savingHour, setSavingHour] = useState(null);
+  const [hourError, setHourError] = useState('');
+
+  const syncsPerDay = plan?.plans?.syncs_per_day ?? 1;
+  const tz = timezone || 'UTC';
+
+  useEffect(() => {
+    loadSyncHours();
+  }, [userId]);
+
+  const loadSyncHours = async () => {
+    try {
+      setLoadingHours(true);
+      const { data } = await supabase
+        .from('user_sync_hours')
+        .select('id, hour_utc')
+        .eq('user_id', userId)
+        .order('hour_utc');
+      setSyncHours(data || []);
+    } catch {
+      setSyncHours([]);
+    } finally {
+      setLoadingHours(false);
+    }
+  };
+
+  const handleChangeHour = async (index, oldHourUtc, newHourUtc) => {
+    setHourError('');
+    newHourUtc = parseInt(newHourUtc, 10);
+
+    // Validar que no esté duplicada
+    const otherHours = syncHours.filter((_, i) => i !== index).map(h => h.hour_utc);
+    if (otherHours.includes(newHourUtc)) {
+      setHourError('No puedes seleccionar la misma hora dos veces');
+      return;
+    }
+
+    setSavingHour(index);
+    try {
+      await supabase.from('user_sync_hours').delete().eq('user_id', userId).eq('hour_utc', oldHourUtc);
+      await supabase.from('user_sync_hours').insert({ user_id: userId, hour_utc: newHourUtc });
+      await loadSyncHours();
+    } catch (err) {
+      setHourError(err.message);
+    } finally {
+      setSavingHour(null);
+    }
+  };
+
+  if (syncsPerDay >= 24) {
+    return (
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Horas de sincronización</p>
+        <p className="text-sm text-gray-600">
+          Tu plan Corporate sincroniza automáticamente cada hora del día.
+        </p>
+      </div>
+    );
+  }
+
+  if (loadingHours) {
+    return <div className="flex items-center gap-2 text-sm text-gray-500"><Spinner /> Cargando horas...</div>;
+  }
+
+  const hours = Array.from({ length: syncsPerDay }, (_, i) => syncHours[i]?.hour_utc ?? 7);
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-0.5">Horas de sincronización</p>
+        <p className="text-xs text-gray-400">
+          Horario en tu zona horaria ({tz}). Almacenado en UTC.
+        </p>
+      </div>
+
+      {hourError && (
+        <p className="text-xs text-red-600">{hourError}</p>
+      )}
+
+      <div className="space-y-2">
+        {hours.map((hourUtc, index) => (
+          <div key={index} className="flex items-center gap-3">
+            <label className="text-xs text-gray-500 w-16 shrink-0">
+              Sync {syncsPerDay > 1 ? index + 1 : ''}
+            </label>
+            <select
+              value={hourUtc}
+              onChange={(e) => handleChangeHour(index, hourUtc, e.target.value)}
+              disabled={savingHour === index}
+              className={`${input} flex-1 text-sm`}
+            >
+              {Array.from({ length: 24 }, (_, h) => (
+                <option key={h} value={h}>
+                  {utcHourToLocal(h, tz)} (UTC {String(h).padStart(2, '0')}:00)
+                </option>
+              ))}
+            </select>
+            {savingHour === index && <Spinner />}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function ConfigTab({ userId, plan }) {
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
@@ -74,10 +221,10 @@ export default function ConfigTab({ userId }) {
       {error   && <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">{error}</div>}
       {success && <div className="px-3 py-2.5 rounded-md bg-green-50 border border-green-200 text-green-700 text-sm">{success}</div>}
 
-      {/* Solo se muestra el toggle de envío a plataforma.
-          El resto de ajustes (apify_enabled, auto_execution_enabled,
-          max_posts_per_company, posted_limit) se cargan, conservan
-          y guardan con sus valores actuales pero no se muestran en la UI. */}
+      {/* Estado del plan */}
+      <PlanStatus plan={plan} />
+
+      {/* Toggle de envío */}
       <div className="bg-white rounded-lg border border-gray-200 px-4 divide-y divide-gray-100">
         <SettingRow
           label="Enviar a plataforma"
@@ -87,6 +234,10 @@ export default function ConfigTab({ userId }) {
         />
       </div>
 
+      {/* Horas de sincronización */}
+      <div className="bg-white rounded-lg border border-gray-200 px-4 py-4">
+        <SyncHoursSection userId={userId} plan={plan} timezone={config.timezone} />
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '../supabaseClient';
+import { usePlan } from '../hooks/usePlan';
 import EmpresasTab from './EmpresasTab';
 import PersonasTab from './PersonasTab';
 import ConfigTab from './ConfigTab';
@@ -73,7 +74,14 @@ function NavItem({ tab, active, onClick }) {
   );
 }
 
-function Sidebar({ activeTab, onTabChange, email, onLogout }) {
+const PLAN_BADGE = {
+  free:      { label: 'Free',      color: 'bg-gray-100 text-gray-600' },
+  basic:     { label: 'Basic',     color: 'bg-blue-100 text-blue-700' },
+  pro:       { label: 'Pro',       color: 'bg-purple-100 text-purple-700' },
+  corporate: { label: 'Corporate', color: 'bg-amber-100 text-amber-700' },
+};
+
+function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
   return (
     <aside className="w-56 shrink-0 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
       {/* Logo */}
@@ -99,6 +107,16 @@ function Sidebar({ activeTab, onTabChange, email, onLogout }) {
       <div className="px-3 py-4 border-t border-gray-100">
         <div className="px-3 py-2 mb-1">
           <p className="text-xs text-gray-500 truncate">{email}</p>
+          {plan && (() => {
+            const badge = PLAN_BADGE[plan.plan_id] || { label: plan.plan_id, color: 'bg-gray-100 text-gray-600' };
+            return (
+              <span className={`inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full ${badge.color}`}>
+                {badge.label}
+                {plan.status === 'trialing' && ' · Trial'}
+                {plan.status === 'past_due' && ' · ⚠️'}
+              </span>
+            );
+          })()}
         </div>
         <button
           onClick={onLogout}
@@ -117,6 +135,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout }) {
 export default function Dashboard({ session }) {
   const [activeTab, setActiveTab] = useState('posts');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { plan } = usePlan(session.user.id);
 
   const handleLogout = async () => await supabase.auth.signOut();
   const allTabs = [...mainTabs, ...systemTabs];
@@ -137,6 +156,7 @@ export default function Dashboard({ session }) {
           onTabChange={setActiveTab}
           email={session.user.email}
           onLogout={handleLogout}
+          plan={plan}
         />
       </div>
 
@@ -150,6 +170,7 @@ export default function Dashboard({ session }) {
               onTabChange={handleTabChange}
               email={session.user.email}
               onLogout={handleLogout}
+              plan={plan}
             />
           </div>
         </div>
@@ -175,9 +196,9 @@ export default function Dashboard({ session }) {
         {/* Content */}
         <main className="flex-1 px-4 md:px-8 py-6 md:pt-8">
           {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
-          {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
-          {activeTab === 'personas' && <PersonasTab userId={session.user.id} />}
-          {activeTab === 'config'   && <ConfigTab   userId={session.user.id} />}
+          {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} plan={plan} />}
+          {activeTab === 'personas' && <PersonasTab userId={session.user.id} plan={plan} />}
+          {activeTab === 'config'   && <ConfigTab   userId={session.user.id} plan={plan} />}
           {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
           {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}
         </main>

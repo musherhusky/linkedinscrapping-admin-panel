@@ -62,7 +62,7 @@ function analyzeBulkText(text, existingUrls) {
   return { lines, invalid, duplicatesInInput, alreadyInDb, toInsert };
 }
 
-export default function EmpresasTab({ userId }) {
+export default function EmpresasTab({ userId, plan }) {
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -74,10 +74,22 @@ export default function EmpresasTab({ userId }) {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
+  const [totalUrlsCount, setTotalUrlsCount] = useState(0);
+
+  const maxUrls = plan?.plans?.max_urls ?? null; // null = ilimitado
+  const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
 
   useEffect(() => {
     loadCompanies();
   }, [userId]);
+
+  const loadTotalUrlsCount = async () => {
+    const [{ count: companiesCount }, { count: peopleCount }] = await Promise.all([
+      supabase.from('target_companies').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
+      supabase.from('target_people').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
+    ]);
+    setTotalUrlsCount((companiesCount || 0) + (peopleCount || 0));
+  };
 
   // Resetear página al buscar
   useEffect(() => {
@@ -95,6 +107,7 @@ export default function EmpresasTab({ userId }) {
 
       if (error) throw error;
       setCompanies(data || []);
+      await loadTotalUrlsCount();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -117,6 +130,10 @@ export default function EmpresasTab({ userId }) {
     const alreadyExists = companies.some((c) => normalizeUrl(c.url) === normalizeUrl(newCompany.url));
     if (alreadyExists) {
       setError('Esta empresa ya está en tu lista');
+      return;
+    }
+    if (atLimit) {
+      setError(`Has alcanzado el límite de ${maxUrls} URLs de tu plan ${plan?.plans?.name || ''}`);
       return;
     }
 
@@ -143,6 +160,16 @@ export default function EmpresasTab({ userId }) {
       const analysis = analyzeBulkText(bulkText, companies.map((c) => normalizeUrl(c.url)));
 
       if (analysis.toInsert.length > 0) {
+        // Comprobar límite para bulk
+        if (maxUrls !== null) {
+          const available = maxUrls - totalUrlsCount;
+          if (available <= 0) {
+            setError(`Has alcanzado el límite de ${maxUrls} URLs de tu plan ${plan?.plans?.name || ''}`);
+            setBulkLoading(false);
+            return;
+          }
+          analysis.toInsert = analysis.toInsert.slice(0, available);
+        }
         const rows = analysis.toInsert.map((url) => ({
           user_id: userId,
           url,
@@ -211,11 +238,22 @@ export default function EmpresasTab({ userId }) {
     <div className="space-y-6">
       <PageHeader
         title="Empresas"
-        meta={`${companies.length} empresa${companies.length !== 1 ? 's' : ''} · ${companies.filter(c => c.active).length} activa${companies.filter(c => c.active).length !== 1 ? 's' : ''}`}
+        meta={`${companies.length} empresa${companies.length !== 1 ? 's' : ''} · ${companies.filter(c => c.active).length} activa${companies.filter(c => c.active).length !== 1 ? 's' : ''}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
         actions={
-          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }} className={btn.primary}>
-            {showForm ? 'Cancelar' : '+ Agregar'}
-          </button>
+          <div className="relative group">
+            <button
+              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); setBulkResult(null); } }}
+              disabled={atLimit && !showForm}
+              className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              {showForm ? 'Cancelar' : '+ Agregar'}
+            </button>
+            {atLimit && !showForm && (
+              <div className="absolute right-0 top-full mt-1 w-56 bg-gray-900 text-white text-xs rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+                Has alcanzado el límite de {maxUrls} URLs de tu plan {plan?.plans?.name || ''}
+              </div>
+            )}
+          </div>
         }
       />
 
