@@ -379,7 +379,7 @@ export default function EmpresasTab({ userId, plan }) {
         <>
           <div className="grid gap-3">
             {pagedCompanies.map((company) => (
-              <div key={company.id} className="bg-white p-4 rounded-xl border border-gray-200 overflow-hidden flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+              <div key={company.id} className="bg-white p-4 rounded-xl border border-gray-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 relative">
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-gray-800 truncate">{company.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{company.url}</p>

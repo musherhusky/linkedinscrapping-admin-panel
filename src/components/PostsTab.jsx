@@ -175,6 +175,47 @@ function FilterPanel({
           </>
         )}
 
+        {/* Listas */}
+        {lists.length > 0 && (
+          <>
+            <div>
+              <div className="flex justify-between items-center mb-2">
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Listas</p>
+                {draftListIds.length > 0 && (
+                  <button onClick={() => setDraftListIds([])} className="text-xs text-gray-500 hover:text-gray-700">
+                    Quitar todas
+                  </button>
+                )}
+              </div>
+              <input
+                value={listSearch}
+                onChange={e => setListSearch(e.target.value)}
+                placeholder="Buscar lista..."
+                className="w-full text-xs border border-gray-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+              <div className="space-y-0.5 max-h-40 overflow-y-auto">
+                {filteredLists.map(list => {
+                  const active = draftListIds.includes(list.id);
+                  return (
+                    <button key={list.id} onClick={() => toggleList(list.id)}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2 ${
+                        active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+                      }`}>
+                      <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
+                        active ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                      }`}>
+                        {active && <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 12 12"><path d="M10 3L5 8.5 2 5.5l-.7.7L5 10l5.7-7.3z"/></svg>}
+                      </span>
+                      <span className="truncate text-xs">{list.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="border-t border-gray-100" />
+          </>
+        )}
+
         {/* Estado */}
         <div>
           <button
@@ -210,47 +251,6 @@ function FilterPanel({
           )}
         </div>
       </div>
-
-        {/* Listas */}
-        {lists.length > 0 && (
-          <>
-            <div className="border-t border-gray-100" />
-            <div>
-              <div className="flex justify-between items-center mb-2">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Listas</p>
-                {draftListIds.length > 0 && (
-                  <button onClick={() => setDraftListIds([])} className="text-xs text-gray-500 hover:text-gray-700">
-                    Quitar todas
-                  </button>
-                )}
-              </div>
-              <input
-                value={listSearch}
-                onChange={e => setListSearch(e.target.value)}
-                placeholder="Buscar lista..."
-                className="w-full text-xs border border-gray-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-              <div className="space-y-0.5 max-h-40 overflow-y-auto">
-                {filteredLists.map(list => {
-                  const active = draftListIds.includes(list.id);
-                  return (
-                    <button key={list.id} onClick={() => toggleList(list.id)}
-                      className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2 ${
-                        active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
-                      }`}>
-                      <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
-                        active ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
-                      }`}>
-                        {active && <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 12 12"><path d="M10 3L5 8.5 2 5.5l-.7.7L5 10l5.7-7.3z"/></svg>}
-                      </span>
-                      <span className="truncate text-xs">{list.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </>
-        )}
 
       {/* Aplicar (fecha + autores + listas) */}
       <div className="pt-3 mt-2 border-t border-gray-100 shrink-0">
@@ -387,10 +387,20 @@ export default function PostsTab({ userId }) {
       if (selectedAuthors.length)       q = q.in('author_name', selectedAuthors);
       if (selectedListIds.length) {
         const { data: items } = await supabase
-          .from('list_items').select('url').eq('user_id', userId).in('list_id', selectedListIds);
+          .from('list_items').select('url, source_type').eq('user_id', userId).in('list_id', selectedListIds);
         const urls = [...new Set((items || []).map(i => i.url))];
-        if (urls.length) q = q.in('author_id', urls);
-        else { setPosts([]); setTotalCount(0); setLoading(false); return; }
+        if (urls.length) {
+          // Resolver author_name desde target_companies y target_people
+          const [{ data: companies }, { data: people }] = await Promise.all([
+            supabase.from('target_companies').select('url, name').eq('user_id', userId).in('url', urls),
+            supabase.from('target_people').select('url, name').eq('user_id', userId).in('url', urls),
+          ]);
+          const names = [...(companies || []), ...(people || [])].map(r => r.name).filter(Boolean);
+          if (names.length) q = q.in('author_name', names);
+          else { setPosts([]); setTotalCount(0); setLoading(false); return; }
+        } else {
+          setPosts([]); setTotalCount(0); setLoading(false); return;
+        }
       }
 
       const { data, error, count } = await q;
