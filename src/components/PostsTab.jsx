@@ -6,13 +6,17 @@ const PAGE_SIZE = 20;
 
 // ── FilterPanel ───────────────────────────────────────────────────────────────
 function FilterPanel({
-  authors,
-  appliedDateFrom, appliedDateTo, appliedAuthors,
+  authors, lists,
+  appliedDateFrom, appliedDateTo, appliedAuthors, appliedListIds,
   statusFilter, setStatusFilter,
+  selectedListIds, setSelectedListIds,
   hasActiveFilters, onApply, onClear,
 }) {
   const [draftAuthors, setDraftAuthors] = useState(appliedAuthors);
+  const [draftListIds, setDraftListIds] = useState(appliedListIds);
   const [statusOpen, setStatusOpen] = useState(false);
+  const [authorSearch, setAuthorSearch] = useState('');
+  const [listSearch, setListSearch] = useState('');
 
   // Calendar state
   const today = new Date();
@@ -23,14 +27,26 @@ function FilterPanel({
 
   useEffect(() => {
     setDraftAuthors(appliedAuthors);
+    setDraftListIds(appliedListIds);
     setDraftFrom(appliedDateFrom || '');
     setDraftTo(appliedDateTo     || '');
-  }, [appliedDateFrom, appliedDateTo, appliedAuthors]);
+  }, [appliedDateFrom, appliedDateTo, appliedAuthors, appliedListIds]);
 
   const toggleAuthor = (a) =>
     setDraftAuthors(prev => prev.includes(a) ? prev.filter(x => x !== a) : [...prev, a]);
 
-  const handleApply = () => onApply(draftFrom, draftTo, draftAuthors);
+  const toggleList = (id) =>
+    setDraftListIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
+  const handleApply = () => onApply(draftFrom, draftTo, draftAuthors, draftListIds);
+
+  const filteredAuthors = authorSearch
+    ? authors.filter(a => a.toLowerCase().includes(authorSearch.toLowerCase()))
+    : authors;
+
+  const filteredLists = listSearch
+    ? lists.filter(l => l.name.toLowerCase().includes(listSearch.toLowerCase()))
+    : lists;
 
   const handleDayClick = (dateStr) => {
     if (!draftFrom || (draftFrom && draftTo)) {
@@ -130,8 +146,14 @@ function FilterPanel({
                   </button>
                 )}
               </div>
+              <input
+                value={authorSearch}
+                onChange={e => setAuthorSearch(e.target.value)}
+                placeholder="Buscar autor..."
+                className="w-full text-xs border border-gray-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
               <div className="space-y-0.5 max-h-40 overflow-y-auto">
-                {authors.map(author => {
+                {filteredAuthors.map(author => {
                   const active = draftAuthors.includes(author);
                   return (
                     <button key={author} onClick={() => toggleAuthor(author)}
@@ -189,7 +211,48 @@ function FilterPanel({
         </div>
       </div>
 
-      {/* Aplicar (fecha + autores) */}
+        {/* Listas */}
+        {lists.length > 0 && (
+          <>
+            <div className="border-t border-gray-100" />
+            <div>
+              <div className="flex justify-between items-center mb-2">
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Listas</p>
+                {draftListIds.length > 0 && (
+                  <button onClick={() => setDraftListIds([])} className="text-xs text-gray-500 hover:text-gray-700">
+                    Quitar todas
+                  </button>
+                )}
+              </div>
+              <input
+                value={listSearch}
+                onChange={e => setListSearch(e.target.value)}
+                placeholder="Buscar lista..."
+                className="w-full text-xs border border-gray-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+              <div className="space-y-0.5 max-h-40 overflow-y-auto">
+                {filteredLists.map(list => {
+                  const active = draftListIds.includes(list.id);
+                  return (
+                    <button key={list.id} onClick={() => toggleList(list.id)}
+                      className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2 ${
+                        active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+                      }`}>
+                      <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
+                        active ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                      }`}>
+                        {active && <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 12 12"><path d="M10 3L5 8.5 2 5.5l-.7.7L5 10l5.7-7.3z"/></svg>}
+                      </span>
+                      <span className="truncate text-xs">{list.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        )}
+
+      {/* Aplicar (fecha + autores + listas) */}
       <div className="pt-3 mt-2 border-t border-gray-100 shrink-0">
         <button onClick={handleApply} className={`${btn.primary} w-full justify-center`}>
           Aplicar filtros
@@ -292,6 +355,8 @@ export default function PostsTab({ userId }) {
   const [dateFrom, setDateFrom]               = useState('');
   const [dateTo, setDateTo]                   = useState('');
   const [selectedAuthors, setSelectedAuthors] = useState([]);
+  const [selectedListIds, setSelectedListIds] = useState([]);
+  const [lists, setLists]                     = useState([]);
   const [page, setPage]                       = useState(0);
 
   useEffect(() => {
@@ -299,10 +364,12 @@ export default function PostsTab({ userId }) {
       .then(({ data }) => {
         if (data) setAuthors([...new Set(data.map(r => r.author_name).filter(Boolean))].sort());
       });
+    supabase.from('lists').select('id, name').eq('user_id', userId).order('name')
+      .then(({ data }) => { if (data) setLists(data); });
   }, [userId]);
 
-  useEffect(() => { setPage(0); }, [statusFilter, repostFilter, dateFrom, dateTo, selectedAuthors]);
-  useEffect(() => { loadPosts(); }, [userId, statusFilter, repostFilter, dateFrom, dateTo, selectedAuthors, page]);
+  useEffect(() => { setPage(0); }, [statusFilter, repostFilter, dateFrom, dateTo, selectedAuthors, selectedListIds]);
+  useEffect(() => { loadPosts(); }, [userId, statusFilter, repostFilter, dateFrom, dateTo, selectedAuthors, selectedListIds, page]);
 
   const loadPosts = async () => {
     try {
@@ -318,6 +385,13 @@ export default function PostsTab({ userId }) {
       if (dateFrom)                     q = q.gte('fecha_post', `${dateFrom}T00:00:00`);
       if (dateTo)                       q = q.lte('fecha_post', `${dateTo}T23:59:59`);
       if (selectedAuthors.length)       q = q.in('author_name', selectedAuthors);
+      if (selectedListIds.length) {
+        const { data: items } = await supabase
+          .from('list_items').select('url').eq('user_id', userId).in('list_id', selectedListIds);
+        const urls = [...new Set((items || []).map(i => i.url))];
+        if (urls.length) q = q.in('author_id', urls);
+        else { setPosts([]); setTotalCount(0); setLoading(false); return; }
+      }
 
       const { data, error, count } = await q;
       if (error) throw error;
@@ -330,13 +404,13 @@ export default function PostsTab({ userId }) {
     }
   };
 
-  const handleApply = (df, dt, da) => {
-    setDateFrom(df); setDateTo(dt); setSelectedAuthors(da);
+  const handleApply = (df, dt, da, dl) => {
+    setDateFrom(df); setDateTo(dt); setSelectedAuthors(da); setSelectedListIds(dl);
     setShowFilters(false);
   };
 
   const clearFilters = () => {
-    setDateFrom(''); setDateTo(''); setSelectedAuthors([]);
+    setDateFrom(''); setDateTo(''); setSelectedAuthors([]); setSelectedListIds([]);
     setStatusFilter('all'); setRepostFilter('all'); setSearchTerm('');
     setShowFilters(false);
   };
@@ -348,7 +422,7 @@ export default function PostsTab({ userId }) {
     return new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
-  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || repostFilter !== 'all' || searchTerm || selectedAuthors.length > 0;
+  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || repostFilter !== 'all' || searchTerm || selectedAuthors.length > 0 || selectedListIds.length > 0;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   const visiblePosts = searchTerm
@@ -360,9 +434,10 @@ export default function PostsTab({ userId }) {
     : posts;
 
   const filterPanelProps = {
-    authors,
-    appliedDateFrom: dateFrom, appliedDateTo: dateTo, appliedAuthors: selectedAuthors,
+    authors, lists,
+    appliedDateFrom: dateFrom, appliedDateTo: dateTo, appliedAuthors: selectedAuthors, appliedListIds: selectedListIds,
     statusFilter, setStatusFilter,
+    selectedListIds, setSelectedListIds,
     hasActiveFilters, onApply: handleApply, onClear: clearFilters,
   };
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
+import AddToListDropdown from './AddToListDropdown';
 
 const LINKEDIN_PERSON_RE = /^https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+\/?$/;
 const PAGE_SIZE = 20;
@@ -289,7 +290,8 @@ export default function PersonasTab({ userId, plan }) {
                   <p className="text-sm text-gray-500 truncate">{person.url}</p>
                   <p className="text-xs text-gray-400 mt-1">{person.active ? '● Activa' : '○ Inactiva'}</p>
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex gap-2 shrink-0 items-center">
+                  <AddToListDropdown userId={userId} url={person.url} sourceType="person" />
                   <button onClick={() => handleToggleActive(person.id, person.active)}
                     className={`px-3 py-1 rounded text-sm transition ${person.active ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                     {person.active ? 'Activa' : 'Inactiva'}

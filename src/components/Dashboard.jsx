@@ -7,6 +7,7 @@ import ConfigTab from './ConfigTab';
 import StatsTab from './StatsTab';
 import LogsTab from './LogsTab';
 import PostsTab from './PostsTab';
+import ListasTab from './ListasTab';
 
 function Logo() {
   return (
@@ -36,6 +37,11 @@ const mainTabs = [
   { id: 'personas', label: 'Personas',       icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5.916-3.51M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a4 4 0 015.916-3.51M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+    </svg>
+  )},
+  { id: 'listas',   label: 'Listas',          icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
     </svg>
   )},
   { id: 'stats',    label: 'Estadísticas',   icon: (
@@ -199,6 +205,7 @@ export default function Dashboard({ session, timezone }) {
           {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} plan={plan} />}
           {activeTab === 'personas' && <PersonasTab userId={session.user.id} plan={plan} />}
           {activeTab === 'config'   && <ConfigTab   userId={session.user.id} plan={plan} timezone={timezone} />}
+          {activeTab === 'listas'   && <ListasTab   userId={session.user.id} />}
           {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
           {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}
         </main>

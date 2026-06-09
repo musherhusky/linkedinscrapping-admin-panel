@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
+import AddToListDropdown from './AddToListDropdown';
 
 const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[^\s/?#]+\/?$/;
 const PAGE_SIZE = 20;
@@ -386,7 +387,8 @@ export default function EmpresasTab({ userId, plan }) {
                     {company.active ? '● Activa' : '○ Inactiva'}
                   </p>
                 </div>
-                <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
+                <div className="flex gap-2 w-full sm:w-auto sm:shrink-0 items-center">
+                  <AddToListDropdown userId={userId} url={company.url} sourceType="company" />
                   <button
                     onClick={() => handleToggleActive(company.id, company.active)}
                     className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${
