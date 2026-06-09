@@ -387,22 +387,21 @@ export default function PostsTab({ userId }) {
       if (selectedAuthors.length)       q = q.in('author_name', selectedAuthors);
       if (selectedListIds.length) {
         const { data: items } = await supabase
-          .from('list_items').select('url, source_type').eq('user_id', userId).in('list_id', selectedListIds);
+          .from('list_items').select('url').eq('user_id', userId).in('list_id', selectedListIds);
         const urls = [...new Set((items || []).map(i => i.url))];
-        console.log('[list filter] urls from list_items:', urls);
         if (urls.length) {
-          // Buscar un post de muestra para ver qué campo contiene la URL
-          const { data: samplePosts } = await supabase.from('posts').select('author_id, author_name, url').eq('user_id', userId).limit(3);
-          console.log('[list filter] sample posts fields:', samplePosts);
-          const [{ data: companies }, { data: people }] = await Promise.all([
-            supabase.from('target_companies').select('url, name').eq('user_id', userId).in('url', urls),
-            supabase.from('target_people').select('url, name').eq('user_id', userId).in('url', urls),
-          ]);
-          console.log('[list filter] resolved companies:', companies, 'people:', people);
-          const names = [...(companies || []), ...(people || [])].map(r => r.name).filter(Boolean);
-          console.log('[list filter] names to filter by:', names);
-          if (names.length) q = q.in('author_name', names);
-          else { setPosts([]); setTotalCount(0); setLoading(false); return; }
+          // Extraer slug de cada URL de perfil/empresa y filtrar posts por url del post
+          // https://www.linkedin.com/in/david-ragel/ → slug: david-ragel
+          // https://www.linkedin.com/company/damm/   → slug: damm
+          const slugs = urls
+            .map(u => { const m = u.match(/linkedin\.com\/(?:in|company)\/([^/?#]+)/); return m ? m[1] : null; })
+            .filter(Boolean);
+          if (slugs.length) {
+            const orFilter = slugs.map(s => `url.ilike.*posts/${s}*`).join(',');
+            q = q.or(orFilter);
+          } else {
+            setPosts([]); setTotalCount(0); setLoading(false); return;
+          }
         } else {
           setPosts([]); setTotalCount(0); setLoading(false); return;
         }
