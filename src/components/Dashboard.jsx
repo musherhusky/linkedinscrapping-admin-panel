@@ -16,7 +16,7 @@ function Logo() {
         <circle cx="24" cy="10" r="5" fill="#1D4ED8" stroke="white" strokeWidth="1.5"/>
         <path d="M21 10 L27 10 M24 7 L24 13" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
       </svg>
-      <span className="font-semibold text-gray-900 text-sm tracking-tight">BusinessClipping</span>
+      <span className="font-semibold text-white text-sm tracking-tight">BusinessClipping</span>
     </div>
   );
 }
