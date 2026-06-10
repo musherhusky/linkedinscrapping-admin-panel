@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import {
-  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend,
+  ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid,
 } from 'recharts';
 import { supabase } from '../supabaseClient';
 import { PageHeader } from './ui.jsx';
@@ -227,12 +227,14 @@ function WeeklyChart({ data }) {
         : (
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={data} barCategoryGap="30%" barGap={2}>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#f3f4f6"/>
               <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false}/>
-              <YAxis hide/>
+              <YAxis yAxisId="posts" orientation="left" tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} width={28} allowDecimals={false}/>
+              <YAxis yAxisId="reactions" orientation="right" tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} width={36}/>
               <Tooltip content={<ChartTooltip />}/>
               <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 11, paddingTop: 8 }}/>
-              <Bar dataKey="posts" name="Posts" fill="#2563eb" radius={[3, 3, 0, 0]}/>
-              <Bar dataKey="reactions_scaled" name="Reacciones (÷10)" fill="#bfdbfe" radius={[3, 3, 0, 0]}/>
+              <Bar yAxisId="posts"     dataKey="posts"     name="Posts"       fill="#2563eb" radius={[3, 3, 0, 0]}/>
+              <Bar yAxisId="reactions" dataKey="reactions" name="Reacciones"  fill="#bfdbfe" radius={[3, 3, 0, 0]}/>
             </BarChart>
           </ResponsiveContainer>
         )
@@ -354,9 +356,7 @@ function computeDashboard(curr, prev) {
     const d = new Date(p.fecha_post || p.created_at);
     if (!isNaN(d)) { byDow[d.getDay()].posts++; byDow[d.getDay()].reactions += totalReactions(p); }
   });
-  const weeklyActivity = [...byDow.slice(1), byDow[0]].map(d => ({
-    ...d, reactions_scaled: Math.round(d.reactions / 10),
-  }));
+  const weeklyActivity = [...byDow.slice(1), byDow[0]];
 
   const authorMap = {};
   curr.forEach(p => {
