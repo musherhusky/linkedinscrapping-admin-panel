@@ -8,6 +8,7 @@ import StatsTab from './StatsTab';
 import LogsTab from './LogsTab';
 import PostsTab from './PostsTab';
 import ListasTab from './ListasTab';
+import DashboardTab from './DashboardTab';
 
 function Logo() {
   return (
@@ -24,6 +25,11 @@ function Logo() {
 }
 
 const mainTabs = [
+  { id: 'analytics', label: 'Dashboard', icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/>
+    </svg>
+  )},
   { id: 'posts',    label: 'Posts',         icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/><path strokeLinecap="round" strokeLinejoin="round" d="M17 20v-8H7v8M7 4v4h8"/>
@@ -139,7 +145,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
 }
 
 export default function Dashboard({ session, timezone }) {
-  const [activeTab, setActiveTab] = useState('posts');
+  const [activeTab, setActiveTab] = useState('analytics');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { plan } = usePlan(session.user.id);
 
@@ -201,6 +207,7 @@ export default function Dashboard({ session, timezone }) {
 
         {/* Content */}
         <main className="flex-1 px-4 md:px-8 py-6 md:pt-8">
+          {activeTab === 'analytics' && <DashboardTab userId={session.user.id} />}
           {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
           {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} plan={plan} />}
           {activeTab === 'personas' && <PersonasTab userId={session.user.id} plan={plan} />}
