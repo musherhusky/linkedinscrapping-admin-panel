@@ -494,32 +494,28 @@ export default function DashboardTab({ userId }) {
       const prevIds = prevPosts.map(p => p.id);
 
       if (currIds.length > 0 || prevIds.length > 0) {
-        // Intentar post_topics primero, luego post_categories como fallback
-        const [ctRes, ptRes] = await Promise.all([
+        const [ctRes, ptRes, ccRes, pcRes] = await Promise.all([
           currIds.length > 0
-            ? supabase.from('post_topics').select('post_id, topic').in('post_id', currIds)
+            ? supabase.from('post_topics').select('*').in('post_id', currIds.slice(0, 500))
             : Promise.resolve({ data: [] }),
           prevIds.length > 0
-            ? supabase.from('post_topics').select('post_id, topic').in('post_id', prevIds)
+            ? supabase.from('post_topics').select('*').in('post_id', prevIds.slice(0, 500))
+            : Promise.resolve({ data: [] }),
+          currIds.length > 0
+            ? supabase.from('post_categories').select('*').in('post_id', currIds.slice(0, 500))
+            : Promise.resolve({ data: [] }),
+          prevIds.length > 0
+            ? supabase.from('post_categories').select('*').in('post_id', prevIds.slice(0, 500))
             : Promise.resolve({ data: [] }),
         ]);
 
-        if (!ctRes.error && (ctRes.data?.length > 0 || prevIds.length === 0)) {
-          setCurrTopics(ctRes.data || []);
-          setPrevTopics(ptRes.data || []);
-        } else {
-          // Fallback: post_categories
-          const [ccRes, pcRes] = await Promise.all([
-            currIds.length > 0
-              ? supabase.from('post_categories').select('post_id, category').in('post_id', currIds)
-              : Promise.resolve({ data: [] }),
-            prevIds.length > 0
-              ? supabase.from('post_categories').select('post_id, category').in('post_id', prevIds)
-              : Promise.resolve({ data: [] }),
-          ]);
-          setCurrTopics(ccRes.data || []);
-          setPrevTopics(pcRes.data || []);
-        }
+        console.log('[topics] post_topics sample:', ctRes.data?.slice(0, 3), 'error:', ctRes.error);
+        console.log('[topics] post_categories sample:', ccRes.data?.slice(0, 3), 'error:', ccRes.error);
+
+        // Usar la tabla que tenga datos
+        const topicsHaveData = !ctRes.error && ctRes.data?.length > 0;
+        setCurrTopics(topicsHaveData ? (ctRes.data || []) : (ccRes.data || []));
+        setPrevTopics(topicsHaveData ? (ptRes.data || []) : (pcRes.data || []));
       }
     } catch (e) {
       setError(e.message);
