@@ -496,6 +496,14 @@ export default function DashboardTab({ userId }) {
       console.log('[dashboard] currPosts:', currPosts.length, 'ids sample:', currIds.slice(0, 3));
 
       if (currIds.length > 0 || prevIds.length > 0) {
+        // Primero: ver qué hay en las tablas sin filtro (solo 3 filas)
+        const [probeTopics, probeCats] = await Promise.all([
+          supabase.from('post_topics').select('*').limit(3),
+          supabase.from('post_categories').select('*').limit(3),
+        ]);
+        console.log('[probe] post_topics (sin filtro):', probeTopics.data, 'error:', probeTopics.error);
+        console.log('[probe] post_categories (sin filtro):', probeCats.data, 'error:', probeCats.error);
+
         const [ctRes, ptRes, ccRes, pcRes] = await Promise.all([
           currIds.length > 0
             ? supabase.from('post_topics').select('*').in('post_id', currIds.slice(0, 500))
