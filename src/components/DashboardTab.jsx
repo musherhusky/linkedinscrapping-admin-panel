@@ -493,6 +493,8 @@ export default function DashboardTab({ userId }) {
       const currIds = currPosts.map(p => p.id);
       const prevIds = prevPosts.map(p => p.id);
 
+      console.log('[dashboard] currPosts:', currPosts.length, 'ids sample:', currIds.slice(0, 3));
+
       if (currIds.length > 0 || prevIds.length > 0) {
         const [ctRes, ptRes, ccRes, pcRes] = await Promise.all([
           currIds.length > 0
