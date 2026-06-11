@@ -100,9 +100,10 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
   const { t } = useTranslation();
   return (
     <aside className="w-56 shrink-0 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
-      {/* Logo */}
-      <div className="px-4 py-5 border-b border-gray-100">
+      {/* Logo + selector de idioma */}
+      <div className="px-4 py-4 border-b border-gray-100 flex items-center justify-between gap-2">
         <Logo />
+        <LanguageSelector />
       </div>
 
       {/* Nav principal */}
@@ -121,7 +122,6 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
 
       {/* Usuario */}
       <div className="px-3 py-4 border-t border-gray-100">
-        <LanguageSelector />
         <div className="px-3 py-2 mb-1">
           <p className="text-xs text-gray-500 truncate">{email}</p>
           {plan && (() => {
@@ -210,6 +210,7 @@ export default function Dashboard({ session, timezone }) {
           </button>
           <Logo />
           <span className="ml-auto text-sm font-medium text-gray-700">{activeLabel}</span>
+          <LanguageSelector />
         </header>
 
         {/* Content */}
