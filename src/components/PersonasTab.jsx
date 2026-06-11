@@ -331,7 +331,7 @@ function BulkPreview({ analysis }) {
   const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
-      <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">{t('people.preview', t('companies.preview'))}</div>
+      <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">{t('companies.preview')}</div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">
           <span className="text-gray-600">{t('companies.detected')} <strong>{lines.length}</strong></span>
