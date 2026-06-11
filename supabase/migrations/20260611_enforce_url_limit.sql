@@ -93,27 +93,38 @@ END;
 $$;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 2. Trigger on target_companies (INSERT + UPDATE)
---    NOTE: no column list (OF active) — Postgres forbids a column list together
---    with transition tables. The function is cheap, so firing on every UPDATE is fine.
+-- 2. Triggers on target_companies — ONE PER EVENT
+--    Postgres forbids transition tables (REFERENCING NEW TABLE) on triggers with
+--    a column list OR with more than one event. So we use a separate INSERT and
+--    UPDATE trigger, each single-event and without a column list.
 -- ─────────────────────────────────────────────────────────────────────────────
 DROP TRIGGER IF EXISTS trg_check_url_limit_companies     ON target_companies;  -- old per-row trigger, if present
 DROP TRIGGER IF EXISTS trg_check_url_limit_companies_ins ON target_companies;
 DROP TRIGGER IF EXISTS trg_check_url_limit_companies_upd ON target_companies;
 
-CREATE TRIGGER trg_check_url_limit_companies
-  AFTER INSERT OR UPDATE ON target_companies
+CREATE TRIGGER trg_check_url_limit_companies_ins
+  AFTER INSERT ON target_companies
+  REFERENCING NEW TABLE AS affected_rows
+  FOR EACH STATEMENT EXECUTE FUNCTION check_user_url_limit();
+
+CREATE TRIGGER trg_check_url_limit_companies_upd
+  AFTER UPDATE ON target_companies
   REFERENCING NEW TABLE AS affected_rows
   FOR EACH STATEMENT EXECUTE FUNCTION check_user_url_limit();
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 3. Trigger on target_people (INSERT + UPDATE)
+-- 3. Triggers on target_people — ONE PER EVENT
 -- ─────────────────────────────────────────────────────────────────────────────
 DROP TRIGGER IF EXISTS trg_check_url_limit_people     ON target_people;        -- old per-row trigger, if present
 DROP TRIGGER IF EXISTS trg_check_url_limit_people_ins ON target_people;
 DROP TRIGGER IF EXISTS trg_check_url_limit_people_upd ON target_people;
 
-CREATE TRIGGER trg_check_url_limit_people
-  AFTER INSERT OR UPDATE ON target_people
+CREATE TRIGGER trg_check_url_limit_people_ins
+  AFTER INSERT ON target_people
+  REFERENCING NEW TABLE AS affected_rows
+  FOR EACH STATEMENT EXECUTE FUNCTION check_user_url_limit();
+
+CREATE TRIGGER trg_check_url_limit_people_upd
+  AFTER UPDATE ON target_people
   REFERENCING NEW TABLE AS affected_rows
   FOR EACH STATEMENT EXECUTE FUNCTION check_user_url_limit();
