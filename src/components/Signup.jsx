@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 
 function Logo() {
@@ -22,6 +23,7 @@ export default function Signup({ onSwitchToLogin }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const { t } = useTranslation();
 
   const handleSignup = async (e) => {
     e.preventDefault();
@@ -63,10 +65,10 @@ export default function Signup({ onSwitchToLogin }) {
         <Logo />
         <div>
           <h2 className="text-3xl font-semibold text-white leading-snug mb-4">
-            Empieza a monitorizar LinkedIn hoy
+            {t('signup.title')}
           </h2>
           <p className="text-blue-200 text-sm leading-relaxed">
-            Crea tu cuenta y configura tu primer flujo de extracción en minutos.
+            {t('signup.subtitle')}
           </p>
         </div>
         <p className="text-blue-300 text-xs">© 2026 BusinessClipping</p>
@@ -77,24 +79,24 @@ export default function Signup({ onSwitchToLogin }) {
         <div className="w-full max-w-sm">
           <div className="lg:hidden mb-8"><Logo /></div>
 
-          <h1 className="text-2xl font-semibold text-gray-900 mb-1">Crear cuenta</h1>
-          <p className="text-sm text-gray-500 mb-8">Rellena los datos para registrarte</p>
+          <h1 className="text-2xl font-semibold text-gray-900 mb-1">{t('signup.title')}</h1>
+          <p className="text-sm text-gray-500 mb-8">{t('signup.subtitle')}</p>
 
           <form onSubmit={handleSignup} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('signup.email')}</label>
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                 placeholder="tu@email.com" required />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Contraseña</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('signup.password')}</label>
               <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                 placeholder="••••••••" required />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Confirmar contraseña</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('signup.confirmPassword', 'Confirm password')}</label>
               <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)}
                 className="w-full px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
                 placeholder="••••••••" required />
@@ -105,14 +107,14 @@ export default function Signup({ onSwitchToLogin }) {
 
             <button type="submit" disabled={loading}
               className="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition mt-2">
-              {loading ? 'Cargando...' : 'Crear cuenta'}
+              {loading ? t('signup.loading') : t('signup.submit')}
             </button>
           </form>
 
           <p className="text-center text-sm text-gray-500 mt-6">
-            ¿Ya tienes cuenta?{' '}
+            {t('signup.hasAccount')}{' '}
             <button onClick={onSwitchToLogin} className="text-blue-600 hover:text-blue-700 font-medium">
-              Inicia sesión
+              {t('signup.signin')}
             </button>
           </p>
         </div>

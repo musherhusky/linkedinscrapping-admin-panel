@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 
 function Logo() {
@@ -20,6 +21,7 @@ export default function Login({ onSwitchToSignup }) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { t } = useTranslation();
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -42,10 +44,10 @@ export default function Login({ onSwitchToSignup }) {
         <Logo />
         <div>
           <h2 className="text-3xl font-semibold text-white leading-snug mb-4">
-            Monitoriza posts de LinkedIn de empresas y personas
+            {t('login.tagline')}
           </h2>
           <p className="text-blue-200 text-sm leading-relaxed">
-            Extrae, filtra y publica contenido de LinkedIn de forma automática en tu plataforma.
+            {t('login.taglineSubtitle')}
           </p>
         </div>
         <p className="text-blue-300 text-xs">© 2026 BusinessClipping</p>
@@ -59,12 +61,12 @@ export default function Login({ onSwitchToSignup }) {
             <Logo />
           </div>
 
-          <h1 className="text-2xl font-semibold text-gray-900 mb-1">Iniciar sesión</h1>
-          <p className="text-sm text-gray-500 mb-8">Introduce tus credenciales para acceder</p>
+          <h1 className="text-2xl font-semibold text-gray-900 mb-1">{t('login.title')}</h1>
+          <p className="text-sm text-gray-500 mb-8">{t('login.subtitle')}</p>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('login.email')}</label>
               <input
                 type="email"
                 value={email}
@@ -75,7 +77,7 @@ export default function Login({ onSwitchToSignup }) {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">Contraseña</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('login.password')}</label>
               <input
                 type="password"
                 value={password}
@@ -97,14 +99,14 @@ export default function Login({ onSwitchToSignup }) {
               disabled={loading}
               className="w-full bg-blue-600 text-white py-2.5 rounded-lg text-sm font-medium hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition mt-2"
             >
-              {loading ? 'Cargando...' : 'Iniciar sesión'}
+              {loading ? t('login.loading') : t('login.submit')}
             </button>
           </form>
 
           <p className="text-center text-sm text-gray-500 mt-6">
-            ¿No tienes cuenta?{' '}
+            {t('login.noAccount')}{' '}
             <button onClick={onSwitchToSignup} className="text-blue-600 hover:text-blue-700 font-medium">
-              Regístrate
+              {t('login.signup')}
             </button>
           </p>
         </div>

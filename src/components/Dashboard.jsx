@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { usePlan } from '../hooks/usePlan';
 import EmpresasTab from './EmpresasTab';
@@ -9,6 +10,7 @@ import LogsTab from './LogsTab';
 import PostsTab from './PostsTab';
 import ListasTab from './ListasTab';
 import DashboardTab from './DashboardTab';
+import LanguageSelector from './LanguageSelector';
 
 function Logo() {
   return (
@@ -25,32 +27,32 @@ function Logo() {
 }
 
 const mainTabs = [
-  { id: 'analytics', label: 'Dashboard', icon: (
+  { id: 'analytics', labelKey: 'nav.dashboard', icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/>
     </svg>
   )},
-  { id: 'posts',    label: 'Posts',         icon: (
+  { id: 'posts',    labelKey: 'nav.posts',     icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/><path strokeLinecap="round" strokeLinejoin="round" d="M17 20v-8H7v8M7 4v4h8"/>
     </svg>
   )},
-  { id: 'empresas', label: 'Empresas',       icon: (
+  { id: 'empresas', labelKey: 'nav.companies', icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1M9 21v-4a2 2 0 012-2h2a2 2 0 012 2v4"/>
     </svg>
   )},
-  { id: 'personas', label: 'Personas',       icon: (
+  { id: 'personas', labelKey: 'nav.people',    icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5.916-3.51M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a4 4 0 015.916-3.51M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
     </svg>
   )},
-  { id: 'listas',   label: 'Listas',          icon: (
+  { id: 'listas',   labelKey: 'nav.lists',     icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
     </svg>
   )},
-  { id: 'stats',    label: 'Estadísticas',   icon: (
+  { id: 'stats',    labelKey: 'nav.stats',     icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
     </svg>
@@ -58,12 +60,12 @@ const mainTabs = [
 ];
 
 const systemTabs = [
-  { id: 'config', label: 'Configuración', icon: (
+  { id: 'config', labelKey: 'nav.config', icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
     </svg>
   )},
-  { id: 'logs',   label: 'Logs',          icon: (
+  { id: 'logs',   labelKey: 'nav.logs',   icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
     </svg>
@@ -71,6 +73,7 @@ const systemTabs = [
 ];
 
 function NavItem({ tab, active, onClick }) {
+  const { t } = useTranslation();
   return (
     <button
       onClick={() => onClick(tab.id)}
@@ -81,7 +84,7 @@ function NavItem({ tab, active, onClick }) {
       }`}
     >
       <span className={active ? 'text-blue-600' : 'text-gray-400'}>{tab.icon}</span>
-      {tab.label}
+      {t(tab.labelKey)}
     </button>
   );
 }
@@ -94,6 +97,7 @@ const PLAN_BADGE = {
 };
 
 function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
+  const { t } = useTranslation();
   return (
     <aside className="w-56 shrink-0 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
       {/* Logo */}
@@ -108,7 +112,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
         ))}
 
         <div className="pt-4 mt-2 border-t border-gray-100">
-          <p className="px-3 mb-1.5 text-xs font-medium text-gray-400 uppercase tracking-wider">Sistema</p>
+          <p className="px-3 mb-1.5 text-xs font-medium text-gray-400 uppercase tracking-wider">{t('nav.system')}</p>
           {systemTabs.map((tab) => (
             <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} onClick={onTabChange} />
           ))}
@@ -117,6 +121,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
 
       {/* Usuario */}
       <div className="px-3 py-4 border-t border-gray-100">
+        <LanguageSelector />
         <div className="px-3 py-2 mb-1">
           <p className="text-xs text-gray-500 truncate">{email}</p>
           {plan && (() => {
@@ -137,7 +142,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
           </svg>
-          Cerrar sesión
+          {t('nav.logout')}
         </button>
       </div>
     </aside>
@@ -148,10 +153,12 @@ export default function Dashboard({ session, timezone }) {
   const [activeTab, setActiveTab] = useState('analytics');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const { plan } = usePlan(session.user.id);
+  const { t } = useTranslation();
 
   const handleLogout = async () => await supabase.auth.signOut();
   const allTabs = [...mainTabs, ...systemTabs];
-  const activeLabel = allTabs.find(t => t.id === activeTab)?.label || '';
+  const activeTabDef = allTabs.find(tab => tab.id === activeTab);
+  const activeLabel = activeTabDef ? t(activeTabDef.labelKey) : '';
 
   const handleTabChange = (id) => {
     setActiveTab(id);
@@ -219,7 +226,7 @@ export default function Dashboard({ session, timezone }) {
 
         {/* Footer */}
         <footer className="px-8 py-4 border-t border-gray-100">
-          <p className="text-xs text-gray-400">© 2026 BusinessClipping. All rights reserved.</p>
+          <p className="text-xs text-gray-400">{t('common.copyright')}</p>
         </footer>
       </div>
     </div>

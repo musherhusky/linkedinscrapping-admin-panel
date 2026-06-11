@@ -1,0 +1,165 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "posts": "Posts",
+    "companies": "Companies",
+    "people": "People",
+    "lists": "Lists",
+    "stats": "Stats",
+    "config": "Configuration",
+    "logs": "Logs",
+    "system": "System",
+    "logout": "Sign out"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "Enter your credentials to access",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "loading": "Loading...",
+    "noAccount": "Don't have an account?",
+    "signup": "Sign up",
+    "tagline": "Monitor LinkedIn posts from companies and people",
+    "taglineSubtitle": "Extract, filter and publish LinkedIn content automatically on your platform."
+  },
+  "signup": {
+    "title": "Create account",
+    "subtitle": "Start your free trial today",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Create account",
+    "loading": "Creating account...",
+    "confirmPassword": "Confirm password",
+    "hasAccount": "Already have an account?",
+    "signin": "Sign in"
+  },
+  "dashboard": {
+    "period": {
+      "label": "Period",
+      "7d": "7 days",
+      "14d": "14 days",
+      "30d": "30 days",
+      "90d": "90 days"
+    },
+    "filters": {
+      "authors": "Authors",
+      "lists": "Lists",
+      "allAuthors": "All authors",
+      "allLists": "All lists",
+      "search": "Search..."
+    },
+    "kpis": {
+      "posts": "Posts",
+      "reactions": "Reactions",
+      "comments": "Comments",
+      "shares": "Shares"
+    },
+    "chart": {
+      "title": "Weekly Activity",
+      "posts": "Posts",
+      "reactions": "Reactions"
+    },
+    "trending": {
+      "title": "Trending Topics"
+    },
+    "topAuthors": {
+      "title": "Top Authors"
+    },
+    "featured": {
+      "title": "Featured Posts",
+      "viewPost": "View post",
+      "reactions": "reactions",
+      "comments": "comments",
+      "shares": "shares"
+    },
+    "loading": "Loading dashboard...",
+    "noData": "No data for this period",
+    "vsLastPeriod": "vs last period"
+  },
+  "posts": {
+    "title": "Posts",
+    "search": "Search posts...",
+    "noResults": "No posts found",
+    "loading": "Loading posts...",
+    "reactions": {
+      "LIKE": "Like",
+      "PRAISE": "Applause",
+      "EMPATHY": "Love",
+      "INTEREST": "Curious",
+      "ENTERTAINMENT": "Funny",
+      "APPRECIATION": "Support"
+    },
+    "viewOnLinkedIn": "View on LinkedIn"
+  },
+  "companies": {
+    "title": "Companies",
+    "add": "Add company",
+    "noResults": "No companies found",
+    "loading": "Loading...",
+    "urlPlaceholder": "LinkedIn URL",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Delete this company?"
+  },
+  "people": {
+    "title": "People",
+    "add": "Add person",
+    "noResults": "No people found",
+    "loading": "Loading...",
+    "urlPlaceholder": "LinkedIn URL",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Delete this person?"
+  },
+  "lists": {
+    "title": "Lists",
+    "add": "New list",
+    "noResults": "No lists found",
+    "loading": "Loading...",
+    "name": "Name",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirmDelete": "Delete this list?"
+  },
+  "config": {
+    "title": "Configuration",
+    "save": "Save",
+    "saved": "Saved",
+    "loading": "Loading...",
+    "syncHour": "Sync hour",
+    "timezone": "Timezone",
+    "plan": "Plan"
+  },
+  "stats": {
+    "title": "Stats",
+    "loading": "Loading..."
+  },
+  "logs": {
+    "title": "Logs",
+    "loading": "Loading...",
+    "noResults": "No logs found"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "confirm": "Confirm",
+    "search": "Search...",
+    "noResults": "No results",
+    "clearSelection": "Clear selection",
+    "clearFilters": "Clear filters",
+    "retry": "Retry",
+    "copyright": "© 2026 BusinessClipping. All rights reserved."
+  },
+  "language": {
+    "label": "Language",
+    "en": "English",
+    "es": "Español"
+  }
+}

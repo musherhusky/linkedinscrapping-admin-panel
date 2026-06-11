@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid,
 } from 'recharts';
@@ -120,6 +121,7 @@ function FilterDropdown({ label, icon, options, selected, onChange, searchable =
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const ref = useRef(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -156,13 +158,13 @@ function FilterDropdown({ label, icon, options, selected, onChange, searchable =
           {searchable && (
             <div className="px-2 py-1">
               <input autoFocus value={search} onChange={e => setSearch(e.target.value)}
-                placeholder="Buscar…"
+                placeholder={t('dashboard.filters.search')}
                 className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
             </div>
           )}
           <div className="max-h-56 overflow-y-auto">
             {filtered.length === 0
-              ? <p className="text-xs text-gray-400 px-3 py-2">Sin resultados</p>
+              ? <p className="text-xs text-gray-400 px-3 py-2">{t('common.noResults')}</p>
               : filtered.map(o => (
                 <label key={o.value} className="flex items-center gap-2 px-3 py-1.5 hover:bg-gray-50 cursor-pointer">
                   <input type="checkbox" checked={selected.includes(o.value)} onChange={() => toggle(o.value)}
@@ -174,7 +176,7 @@ function FilterDropdown({ label, icon, options, selected, onChange, searchable =
           </div>
           {selected.length > 0 && (
             <div className="border-t border-gray-100 px-3 py-1.5">
-              <button onClick={() => onChange([])} className="text-xs text-red-500 hover:text-red-600">Limpiar selección</button>
+              <button onClick={() => onChange([])} className="text-xs text-red-500 hover:text-red-600">{t('common.clearSelection', 'Clear selection')}</button>
             </div>
           )}
         </div>
@@ -197,16 +199,17 @@ function ChartTooltip({ active, payload, label }) {
 }
 
 function WeeklyChart({ data }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-1.5">
         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
         </svg>
-        Actividad semanal
+        {t('dashboard.chart.title')}
       </h2>
       {data.length === 0
-        ? <p className="text-sm text-gray-400 text-center py-16">Sin datos en el periodo seleccionado</p>
+        ? <p className="text-sm text-gray-400 text-center py-16">{t('dashboard.noData')}</p>
         : (
           <div className="flex-1 min-h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
@@ -217,8 +220,8 @@ function WeeklyChart({ data }) {
                 <YAxis yAxisId="reactions" orientation="right" tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} width={36}/>
                 <Tooltip content={<ChartTooltip />}/>
                 <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 11, paddingTop: 8 }}/>
-                <Bar yAxisId="posts"     dataKey="posts"     name="Posts publicados" fill="#2563eb" radius={[3,3,0,0]}/>
-                <Bar yAxisId="reactions" dataKey="reactions" name="Reacciones"        fill="#bfdbfe" radius={[3,3,0,0]}/>
+                <Bar yAxisId="posts"     dataKey="posts"     name={t('dashboard.chart.posts')}     fill="#2563eb" radius={[3,3,0,0]}/>
+                <Bar yAxisId="reactions" dataKey="reactions" name={t('dashboard.chart.reactions')} fill="#bfdbfe" radius={[3,3,0,0]}/>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -230,37 +233,38 @@ function WeeklyChart({ data }) {
 
 // ── Sección: Temas en tendencia ───────────────────────────────────────────────
 function TrendingTopics({ topics }) {
-  const max = Math.max(...(topics || []).map(t => t.count), 1);
+  const { t } = useTranslation();
+  const max = Math.max(...(topics || []).map(tp => tp.count), 1);
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-1.5">
         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
         </svg>
-        Temas en tendencia
+        {t('dashboard.trending.title')}
       </h2>
       {(!topics || topics.length === 0)
-        ? <p className="text-sm text-gray-400 text-center py-8">Sin datos</p>
+        ? <p className="text-sm text-gray-400 text-center py-8">{t('dashboard.noData')}</p>
         : (
           <div className="space-y-3 flex-1 overflow-y-auto">
-            {topics.map((t, i) => (
+            {topics.map((tp, i) => (
               <div key={i} className="flex items-center gap-2">
                 <span className="text-xs font-medium text-gray-400 w-4 shrink-0">{i + 1}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-medium text-gray-800 truncate">{t.name}</span>
+                    <span className="text-xs font-medium text-gray-800 truncate">{tp.name}</span>
                     <div className="flex items-center gap-1.5 ml-2 shrink-0">
-                      <span className="text-xs text-gray-500">{t.count}</span>
-                      {t.delta !== 0 && (
-                        <span className={`text-xs font-semibold ${t.delta > 0 ? 'text-green-600' : 'text-red-500'}`}>
-                          {t.delta > 0 ? `+${t.delta}` : t.delta}
+                      <span className="text-xs text-gray-500">{tp.count}</span>
+                      {tp.delta !== 0 && (
+                        <span className={`text-xs font-semibold ${tp.delta > 0 ? 'text-green-600' : 'text-red-500'}`}>
+                          {tp.delta > 0 ? `+${tp.delta}` : tp.delta}
                         </span>
                       )}
-                      {t.delta === 0 && <span className="text-xs text-gray-400">0</span>}
+                      {tp.delta === 0 && <span className="text-xs text-gray-400">0</span>}
                     </div>
                   </div>
                   <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${(t.count / max) * 100}%` }}/>
+                    <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${(tp.count / max) * 100}%` }}/>
                   </div>
                 </div>
               </div>
@@ -274,16 +278,17 @@ function TrendingTopics({ topics }) {
 
 // ── Sección: Top autores ──────────────────────────────────────────────────────
 function TopAuthors({ authors }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-1.5">
         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5.916-3.51M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a4 4 0 015.916-3.51M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
         </svg>
-        Top autores por engagement
+        {t('dashboard.topAuthors.title')}
       </h2>
       {authors.length === 0
-        ? <p className="text-sm text-gray-400 text-center py-8">Sin datos</p>
+        ? <p className="text-sm text-gray-400 text-center py-8">{t('dashboard.noData')}</p>
         : (
           <div className="space-y-3 flex-1 overflow-y-auto">
             {authors.map((a, i) => (
@@ -308,11 +313,13 @@ function TopAuthors({ authors }) {
 
 // ── Sección: Posts destacados ─────────────────────────────────────────────────
 function FeaturedPosts({ posts }) {
-  const fmt = (ts) => ts ? new Date(ts).toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === 'es' ? 'es-ES' : 'en-US';
+  const fmt = (ts) => ts ? new Date(ts).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const getBadge = (r) => {
     if (r >= 500) return { label: '🔥 VIRAL',     color: 'bg-orange-50 text-orange-600 border border-orange-200' };
     if (r >= 100) return { label: '↑ TRENDING',   color: 'bg-blue-50 text-blue-600 border border-blue-200' };
-    if (r >= 30)  return { label: '↗ SUBIENDO',   color: 'bg-green-50 text-green-700 border border-green-200' };
+    if (r >= 30)  return { label: '↗ RISING',     color: 'bg-green-50 text-green-700 border border-green-200' };
     return null;
   };
 
@@ -322,10 +329,10 @@ function FeaturedPosts({ posts }) {
         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
         </svg>
-        Posts más destacados de la semana
+        {t('dashboard.featured.title')}
       </h2>
       {posts.length === 0
-        ? <p className="text-sm text-gray-400 text-center py-8">Sin datos</p>
+        ? <p className="text-sm text-gray-400 text-center py-8">{t('dashboard.noData')}</p>
         : (
           <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
             {posts.map((p, i) => {
@@ -366,10 +373,10 @@ function FeaturedPosts({ posts }) {
 }
 
 // ── Cómputo de datos ──────────────────────────────────────────────────────────
-const DAYS_LABELS = { 7: 'Últimos 7 días', 30: 'Últimos 30 días', 90: 'Últimos 90 días' };
-const DAY_NAMES   = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const DAY_NAMES_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
-function computeDashboard(curr, prev, currTopics, prevTopics) {
+function computeDashboard(curr, prev, currTopics, prevTopics, dayNames) {
   const postsCount    = curr.length;
   const reactTotal    = curr.reduce((s, p) => s + totalReactions(p), 0);
   const commTotal     = curr.reduce((s, p) => s + (p.comments || 0), 0);
@@ -381,7 +388,7 @@ function computeDashboard(curr, prev, currTopics, prevTopics) {
   const prevCommTotal  = prev.reduce((s, p) => s + (p.comments || 0), 0);
 
   // Actividad por día de semana (lunes primero)
-  const byDow = Array.from({ length: 7 }, (_, i) => ({ day: DAY_NAMES[i], posts: 0, reactions: 0 }));
+  const byDow = Array.from({ length: 7 }, (_, i) => ({ day: dayNames[i], posts: 0, reactions: 0 }));
   curr.forEach(p => {
     const d = new Date(p.fecha_post || p.created_at);
     if (!isNaN(d)) { byDow[d.getDay()].posts++; byDow[d.getDay()].reactions += totalReactions(p); }
@@ -440,6 +447,7 @@ function computeDashboard(curr, prev, currTopics, prevTopics) {
 
 // ── DashboardTab ──────────────────────────────────────────────────────────────
 export default function DashboardTab({ userId }) {
+  const { t, i18n } = useTranslation();
   const [rawCurr, setRawCurr]   = useState([]);
   const [rawPrev, setRawPrev]   = useState([]);
   const [currTopics, setCurrTopics] = useState([]);
@@ -552,7 +560,8 @@ export default function DashboardTab({ userId }) {
     return posts;
   }, [rawCurr, selectedAuthors, selectedListIds, listItems]);
 
-  const data = useMemo(() => computeDashboard(filteredCurr, rawPrev, currTopics, prevTopics), [filteredCurr, rawPrev, currTopics, prevTopics]);
+  const dayNames = i18n.language === 'es' ? DAY_NAMES_ES : DAY_NAMES_EN;
+  const data = useMemo(() => computeDashboard(filteredCurr, rawPrev, currTopics, prevTopics, dayNames), [filteredCurr, rawPrev, currTopics, prevTopics, dayNames]);
 
   const hasFilters = selectedAuthors.length > 0 || selectedListIds.length > 0;
 
@@ -562,7 +571,7 @@ export default function DashboardTab({ userId }) {
       <PageHeader title="Dashboard" />
       <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-600 flex items-center justify-between">
         <span>{error}</span>
-        <button onClick={loadRaw} className="font-medium underline">Reintentar</button>
+        <button onClick={loadRaw} className="font-medium underline">{t('common.retry', 'Retry')}</button>
       </div>
     </div>
   );
@@ -572,11 +581,11 @@ export default function DashboardTab({ userId }) {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Dashboard"
+        title={t('nav.dashboard')}
         actions={
           <select value={days} onChange={e => setDays(Number(e.target.value))}
             className="text-sm border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500">
-            {Object.entries(DAYS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            {[7, 14, 30, 90].map(v => <option key={v} value={v}>{t(`dashboard.period.${v}d`)}</option>)}
           </select>
         }
       />
@@ -584,12 +593,12 @@ export default function DashboardTab({ userId }) {
       {/* Filtros */}
       <div className="flex items-center gap-2 flex-wrap">
         <FilterDropdown
-          label="Autores" searchable
+          label={t('dashboard.filters.authors')} searchable
           icon={<svg className="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>}
           options={authorOptions} selected={selectedAuthors} onChange={setSelectedAuthors}
         />
         <FilterDropdown
-          label="Listas"
+          label={t('dashboard.filters.lists')}
           icon={<svg className="w-3.5 h-3.5 mr-0.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>}
           options={listOptions} selected={selectedListIds} onChange={setSelectedListIds}
         />
@@ -597,9 +606,9 @@ export default function DashboardTab({ userId }) {
           <>
             <button onClick={() => { setSelectedAuthors([]); setSelectedListIds([]); }}
               className="text-xs text-red-500 hover:text-red-600 px-2 py-1.5">
-              Limpiar filtros
+              {t('common.clearFilters', 'Clear filters')}
             </button>
-            <span className="text-xs text-gray-400">{filteredCurr.length} de {rawCurr.length} posts</span>
+            <span className="text-xs text-gray-400">{filteredCurr.length} / {rawCurr.length} posts</span>
           </>
         )}
       </div>
@@ -608,24 +617,24 @@ export default function DashboardTab({ userId }) {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/></svg>}
-          label="Posts publicados" value={fmtNum(kpi.posts_count)}
-          trend={kpi.posts_change} subtitle="vs. semana anterior"
+          label={t('dashboard.kpis.posts')} value={fmtNum(kpi.posts_count)}
+          trend={kpi.posts_change} subtitle={t('dashboard.vsLastPeriod')}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>}
-          label="Reacciones totales" value={fmtNum(kpi.reactions_total)}
-          trend={kpi.reactions_change} subtitle="vs. semana anterior"
+          label={t('dashboard.kpis.reactions')} value={fmtNum(kpi.reactions_total)}
+          trend={kpi.reactions_change} subtitle={t('dashboard.vsLastPeriod')}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>}
-          label="Comentarios" value={fmtNum(kpi.comments_count)}
-          trend={kpi.comments_change} subtitle="vs. semana anterior"
+          label={t('dashboard.kpis.comments')} value={fmtNum(kpi.comments_count)}
+          trend={kpi.comments_change} subtitle={t('dashboard.vsLastPeriod')}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>}
-          label="Engagement medio"
-          value={kpi.engagement_avg != null ? kpi.engagement_avg.toFixed(1) : '—'}
-          subtitle="reacciones / alcance est."
+          label={t('dashboard.kpis.shares')}
+          value={fmtNum(kpi.engagement_avg != null ? kpi.engagement_avg : 0)}
+          subtitle={t('dashboard.vsLastPeriod')}
         />
       </div>
 

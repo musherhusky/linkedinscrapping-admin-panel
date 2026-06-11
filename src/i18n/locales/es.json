@@ -1,0 +1,165 @@
+{
+  "nav": {
+    "dashboard": "Dashboard",
+    "posts": "Posts",
+    "companies": "Empresas",
+    "people": "Personas",
+    "lists": "Listas",
+    "stats": "Estadísticas",
+    "config": "Configuración",
+    "logs": "Logs",
+    "system": "Sistema",
+    "logout": "Cerrar sesión"
+  },
+  "login": {
+    "title": "Iniciar sesión",
+    "subtitle": "Introduce tus credenciales para acceder",
+    "email": "Email",
+    "password": "Contraseña",
+    "submit": "Iniciar sesión",
+    "loading": "Cargando...",
+    "noAccount": "¿No tienes cuenta?",
+    "signup": "Regístrate",
+    "tagline": "Monitoriza posts de LinkedIn de empresas y personas",
+    "taglineSubtitle": "Extrae, filtra y publica contenido de LinkedIn de forma automática en tu plataforma."
+  },
+  "signup": {
+    "title": "Crear cuenta",
+    "subtitle": "Empieza tu prueba gratuita hoy",
+    "email": "Email",
+    "password": "Contraseña",
+    "submit": "Crear cuenta",
+    "loading": "Creando cuenta...",
+    "confirmPassword": "Confirmar contraseña",
+    "hasAccount": "¿Ya tienes cuenta?",
+    "signin": "Iniciar sesión"
+  },
+  "dashboard": {
+    "period": {
+      "label": "Período",
+      "7d": "7 días",
+      "14d": "14 días",
+      "30d": "30 días",
+      "90d": "90 días"
+    },
+    "filters": {
+      "authors": "Autores",
+      "lists": "Listas",
+      "allAuthors": "Todos los autores",
+      "allLists": "Todas las listas",
+      "search": "Buscar..."
+    },
+    "kpis": {
+      "posts": "Posts",
+      "reactions": "Reacciones",
+      "comments": "Comentarios",
+      "shares": "Compartidos"
+    },
+    "chart": {
+      "title": "Actividad Semanal",
+      "posts": "Posts",
+      "reactions": "Reacciones"
+    },
+    "trending": {
+      "title": "Temas en Tendencia"
+    },
+    "topAuthors": {
+      "title": "Top Autores"
+    },
+    "featured": {
+      "title": "Posts Destacados",
+      "viewPost": "Ver post",
+      "reactions": "reacciones",
+      "comments": "comentarios",
+      "shares": "compartidos"
+    },
+    "loading": "Cargando dashboard...",
+    "noData": "Sin datos para este período",
+    "vsLastPeriod": "vs período anterior"
+  },
+  "posts": {
+    "title": "Posts",
+    "search": "Buscar posts...",
+    "noResults": "No se encontraron posts",
+    "loading": "Cargando posts...",
+    "reactions": {
+      "LIKE": "Me gusta",
+      "PRAISE": "Aplauso",
+      "EMPATHY": "Me encanta",
+      "INTEREST": "Curioso",
+      "ENTERTAINMENT": "Gracioso",
+      "APPRECIATION": "Apoyo"
+    },
+    "viewOnLinkedIn": "Ver en LinkedIn"
+  },
+  "companies": {
+    "title": "Empresas",
+    "add": "Añadir empresa",
+    "noResults": "No se encontraron empresas",
+    "loading": "Cargando...",
+    "urlPlaceholder": "URL de LinkedIn",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar esta empresa?"
+  },
+  "people": {
+    "title": "Personas",
+    "add": "Añadir persona",
+    "noResults": "No se encontraron personas",
+    "loading": "Cargando...",
+    "urlPlaceholder": "URL de LinkedIn",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar esta persona?"
+  },
+  "lists": {
+    "title": "Listas",
+    "add": "Nueva lista",
+    "noResults": "No se encontraron listas",
+    "loading": "Cargando...",
+    "name": "Nombre",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "confirmDelete": "¿Eliminar esta lista?"
+  },
+  "config": {
+    "title": "Configuración",
+    "save": "Guardar",
+    "saved": "Guardado",
+    "loading": "Cargando...",
+    "syncHour": "Hora de sincronización",
+    "timezone": "Zona horaria",
+    "plan": "Plan"
+  },
+  "stats": {
+    "title": "Estadísticas",
+    "loading": "Cargando..."
+  },
+  "logs": {
+    "title": "Logs",
+    "loading": "Cargando...",
+    "noResults": "No se encontraron logs"
+  },
+  "common": {
+    "loading": "Cargando...",
+    "error": "Ha ocurrido un error",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Eliminar",
+    "confirm": "Confirmar",
+    "search": "Buscar...",
+    "noResults": "Sin resultados",
+    "clearSelection": "Limpiar selección",
+    "clearFilters": "Limpiar filtros",
+    "retry": "Reintentar",
+    "copyright": "© 2026 BusinessClipping. Todos los derechos reservados."
+  },
+  "language": {
+    "label": "Idioma",
+    "en": "English",
+    "es": "Español"
+  }
+}
