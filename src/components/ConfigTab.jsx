@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, input, Spinner, PageHeader } from './ui.jsx';
 
@@ -28,10 +29,11 @@ function SettingRow({ label, description, checked, onChange }) {
 function utcHourToLocal(hourUtc, timezone) {
   const date = new Date();
   date.setUTCHours(hourUtc, 0, 0, 0);
-  return date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', timeZone: timezone });
+  return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', timeZone: timezone });
 }
 
 function PlanStatus({ plan }) {
+  const { t } = useTranslation();
   if (!plan) return null;
 
   const { status, trial_end_date, plans: planInfo } = plan;
@@ -41,19 +43,19 @@ function PlanStatus({ plan }) {
 
   if (status === 'trialing') {
     const daysLeft = Math.max(0, Math.ceil((new Date(trial_end_date) - new Date()) / (1000 * 60 * 60 * 24)));
-    message = `Periodo de prueba — ${daysLeft} día${daysLeft !== 1 ? 's' : ''} restante${daysLeft !== 1 ? 's' : ''}`;
+    message = t('config.planTrial', { days: daysLeft, s: daysLeft !== 1 ? 's' : '' });
     colorClass = 'bg-blue-50 border-blue-200 text-blue-800';
   } else if (status === 'active') {
-    message = `Plan ${planInfo?.name || plan.plan_id} activo`;
+    message = t('config.planActive', { name: planInfo?.name || plan.plan_id });
     colorClass = 'bg-green-50 border-green-200 text-green-800';
   } else if (status === 'past_due') {
-    message = '⚠️ Pago pendiente — actualiza tu método de pago';
+    message = t('config.planPastDue');
     colorClass = 'bg-amber-50 border-amber-200 text-amber-800';
   } else if (status === 'cancelled') {
-    message = 'Plan cancelado';
+    message = t('config.planCancelled');
     colorClass = 'bg-gray-50 border-gray-200 text-gray-600';
   } else if (status === 'expired') {
-    message = 'Tu periodo de prueba ha expirado — elige un plan';
+    message = t('config.planExpired');
     colorClass = 'bg-red-50 border-red-200 text-red-700';
   }
 
@@ -65,6 +67,7 @@ function PlanStatus({ plan }) {
 }
 
 function SyncHoursSection({ userId, plan, timezone }) {
+  const { t } = useTranslation();
   const [syncHours, setSyncHours] = useState([]);
   const [loadingHours, setLoadingHours] = useState(true);
   const [savingHour, setSavingHour] = useState(null);
@@ -97,10 +100,9 @@ function SyncHoursSection({ userId, plan, timezone }) {
     setHourError('');
     newHourUtc = parseInt(newHourUtc, 10);
 
-    // Validar que no esté duplicada
     const otherHours = syncHours.filter((_, i) => i !== index).map(h => h.hour_utc);
     if (otherHours.includes(newHourUtc)) {
-      setHourError('No puedes seleccionar la misma hora dos veces');
+      setHourError(t('config.duplicateHour'));
       return;
     }
 
@@ -119,16 +121,14 @@ function SyncHoursSection({ userId, plan, timezone }) {
   if (syncsPerDay >= 24) {
     return (
       <div className="space-y-2">
-        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Horas de sincronización</p>
-        <p className="text-sm text-gray-600">
-          Tu plan Corporate sincroniza automáticamente cada hora del día.
-        </p>
+        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('config.syncHours')}</p>
+        <p className="text-sm text-gray-600">{t('config.syncAllDay')}</p>
       </div>
     );
   }
 
   if (loadingHours) {
-    return <div className="flex items-center gap-2 text-sm text-gray-500"><Spinner /> Cargando horas...</div>;
+    return <div className="flex items-center gap-2 text-sm text-gray-500"><Spinner /> {t('config.loadingHours')}</div>;
   }
 
   const hours = Array.from({ length: syncsPerDay }, (_, i) => syncHours[i]?.hour_utc ?? 7);
@@ -136,10 +136,8 @@ function SyncHoursSection({ userId, plan, timezone }) {
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-0.5">Horas de sincronización</p>
-        <p className="text-xs text-gray-400">
-          Horario en tu zona horaria ({tz}). Almacenado en UTC.
-        </p>
+        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-0.5">{t('config.syncHours')}</p>
+        <p className="text-xs text-gray-400">{t('config.syncHoursSubtitle', { tz })}</p>
       </div>
 
       {hourError && (
@@ -150,7 +148,7 @@ function SyncHoursSection({ userId, plan, timezone }) {
         {hours.map((hourUtc, index) => (
           <div key={index} className="flex items-center gap-3">
             <label className="text-xs text-gray-500 w-16 shrink-0">
-              Sync {syncsPerDay > 1 ? index + 1 : ''}
+              {t('config.syncLabel', { n: syncsPerDay > 1 ? index + 1 : '' })}
             </label>
             <select
               value={hourUtc}
@@ -173,6 +171,7 @@ function SyncHoursSection({ userId, plan, timezone }) {
 }
 
 export default function ConfigTab({ userId, plan, timezone }) {
+  const { t } = useTranslation();
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving]   = useState(false);
@@ -201,7 +200,7 @@ export default function ConfigTab({ userId, plan, timezone }) {
     try {
       const { error } = await supabase.from('user_settings').upsert(config, { onConflict: 'user_id' });
       if (error) throw error;
-      setSuccess('Guardado correctamente');
+      setSuccess(t('config.saved'));
       setTimeout(() => setSuccess(''), 3000);
     } catch (err) { setError(err.message); }
     finally { setSaving(false); }
@@ -213,10 +212,10 @@ export default function ConfigTab({ userId, plan, timezone }) {
   return (
     <div className="max-w-lg space-y-4">
       <PageHeader
-        title="Configuración"
+        title={t('config.title')}
         actions={
           <button onClick={handleSave} disabled={saving} className={btn.primary}>
-            {saving ? 'Guardando…' : 'Guardar cambios'}
+            {saving ? t('config.saving') : t('config.save')}
           </button>
         }
       />
@@ -229,8 +228,8 @@ export default function ConfigTab({ userId, plan, timezone }) {
       {/* Toggles */}
       <div className="bg-white rounded-lg border border-gray-200 px-4 divide-y divide-gray-100">
         <SettingRow
-          label="Enviar a plataforma"
-          description="Si está desactivado, los posts se guardan pero no se publican."
+          label={t('config.sendToPlatform')}
+          description={t('config.sendToPlatformDesc')}
           checked={config.send_to_hallon}
           onChange={v => setConfig({ ...config, send_to_hallon: v })}
         />
@@ -241,7 +240,7 @@ export default function ConfigTab({ userId, plan, timezone }) {
             <div className="flex items-start justify-between gap-6 py-4">
               <div>
                 <p className="text-sm font-medium text-gray-900 flex items-center gap-1.5">
-                  Análisis IA
+                  {t('config.aiAnalysis')}
                   {!canUseAI && (
                     <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m0 0v2m0-2h2m-2 0H10m2-6V7a4 4 0 00-8 0v4"/>
@@ -250,9 +249,7 @@ export default function ConfigTab({ userId, plan, timezone }) {
                   )}
                 </p>
                 <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-                  {canUseAI
-                    ? 'Activa el análisis automático de contenido mediante IA.'
-                    : 'Disponible en el plan Pro. Actualiza tu plan para activarlo.'}
+                  {canUseAI ? t('config.aiAnalysisActive') : t('config.aiAnalysisLocked')}
                 </p>
               </div>
               <Toggle

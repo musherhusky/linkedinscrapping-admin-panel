@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, input, Spinner, PageHeader } from './ui.jsx';
 
 // ── Lista detalle ─────────────────────────────────────────────────────────────
 function ListDetail({ list, userId, onBack }) {
+  const { t } = useTranslation();
   const [items, setItems]         = useState([]);
   const [loading, setLoading]     = useState(true);
   const [tab, setTab]             = useState('company');
@@ -86,18 +88,18 @@ function ListDetail({ list, userId, onBack }) {
         meta={`${items.length} URL${items.length !== 1 ? 's' : ''}`}
         actions={
           <div className="flex gap-2">
-            <button onClick={onBack} className={btn.secondary}>← Volver</button>
-            <button onClick={openAddPanel} className={btn.primary}>Gestionar URLs</button>
+            <button onClick={onBack} className={btn.secondary}>{t('lists.back')}</button>
+            <button onClick={openAddPanel} className={btn.primary}>{t('lists.manageUrls')}</button>
           </div>
         }
       />
 
       {/* Pestañas */}
       <div className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit">
-        {[{ id: 'company', label: `Empresas (${companyItems.length})` }, { id: 'person', label: `Personas (${personItems.length})` }].map(t => (
-          <button key={t.id} onClick={() => setTab(t.id)}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${tab === t.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-            {t.label}
+        {[{ id: 'company', label: `${t('nav.companies')} (${companyItems.length})` }, { id: 'person', label: `${t('nav.people')} (${personItems.length})` }].map(tp => (
+          <button key={tp.id} onClick={() => setTab(tp.id)}
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${tab === tp.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+            {tp.label}
           </button>
         ))}
       </div>
@@ -106,7 +108,7 @@ function ListDetail({ list, userId, onBack }) {
         <div className="space-y-2">
           {(tab === 'company' ? companyItems : personItems).length === 0 ? (
             <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-400 text-sm">
-              No hay {tab === 'company' ? 'empresas' : 'personas'} en esta lista
+              {tab === 'company' ? t('lists.noCompanies') : t('lists.noPeople')}
             </div>
           ) : (
             (tab === 'company' ? companyItems : personItems).map(item => (
@@ -117,7 +119,7 @@ function ListDetail({ list, userId, onBack }) {
                 </div>
                 <button onClick={() => handleDeleteItem(item.url)}
                   className="ml-4 shrink-0 text-xs px-2.5 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100 transition">
-                  Eliminar
+                  {t('lists.delete')}
                 </button>
               </div>
             ))
@@ -130,16 +132,16 @@ function ListDetail({ list, userId, onBack }) {
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl border border-gray-200 shadow-xl w-full max-w-md flex flex-col" style={{ maxHeight: '80vh' }}>
             <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
-              <span className="font-medium text-gray-900">Gestionar URLs</span>
+              <span className="font-medium text-gray-900">{t('lists.manageTitle')}</span>
               <button onClick={() => setShowAdd(false)} className="text-gray-400 hover:text-gray-600">✕</button>
             </div>
 
             {/* Pestañas */}
             <div className="px-5 pt-3 flex gap-1 bg-gray-50 shrink-0">
-              {[{ id: 'company', label: 'Empresas' }, { id: 'person', label: 'Personas' }].map(t => (
-                <button key={t.id} onClick={() => setAddTab(t.id)}
-                  className={`px-3 py-1.5 rounded-t-md text-sm font-medium transition border-b-2 ${addTab === t.id ? 'border-blue-600 text-blue-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
-                  {t.label}
+              {[{ id: 'company', label: t('nav.companies') }, { id: 'person', label: t('nav.people') }].map(tp => (
+                <button key={tp.id} onClick={() => setAddTab(tp.id)}
+                  className={`px-3 py-1.5 rounded-t-md text-sm font-medium transition border-b-2 ${addTab === tp.id ? 'border-blue-600 text-blue-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+                  {tp.label}
                 </button>
               ))}
             </div>
@@ -147,7 +149,7 @@ function ListDetail({ list, userId, onBack }) {
             <div className="flex-1 overflow-y-auto px-5 py-3 space-y-1">
               {(addTab === 'company' ? companies : people).length === 0 ? (
                 <p className="text-sm text-gray-400 py-4 text-center">
-                  No tienes {addTab === 'company' ? 'empresas' : 'personas'} activas
+                  {addTab === 'company' ? t('lists.noActiveCompanies') : t('lists.noActivePeople')}
                 </p>
               ) : (
                 (addTab === 'company' ? companies : people).map(item => (
@@ -170,9 +172,9 @@ function ListDetail({ list, userId, onBack }) {
             </div>
 
             <div className="px-5 py-4 border-t border-gray-100 flex gap-2 shrink-0">
-              <button onClick={() => setShowAdd(false)} className={`${btn.secondary} flex-1 justify-center`}>Cancelar</button>
+              <button onClick={() => setShowAdd(false)} className={`${btn.secondary} flex-1 justify-center`}>{t('lists.cancel')}</button>
               <button onClick={handleSave} disabled={saving} className={`${btn.primary} flex-1 justify-center`}>
-                {saving ? 'Guardando…' : 'Guardar cambios'}
+                {saving ? t('lists.saving') : t('lists.saveChanges')}
               </button>
             </div>
           </div>
@@ -184,6 +186,7 @@ function ListDetail({ list, userId, onBack }) {
 
 // ── ListasTab principal ───────────────────────────────────────────────────────
 export default function ListasTab({ userId }) {
+  const { t, i18n } = useTranslation();
   const [lists, setLists]           = useState([]);
   const [loading, setLoading]       = useState(true);
   const [selectedList, setSelectedList] = useState(null);
@@ -224,12 +227,12 @@ export default function ListasTab({ userId }) {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar esta lista y todos sus items?')) return;
+    if (!confirm(t('lists.confirmDelete'))) return;
     await supabase.from('lists').delete().eq('id', id).eq('user_id', userId);
     loadLists();
   };
 
-  const formatDate = (d) => new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+  const formatDate = (d) => new Date(d).toLocaleDateString(i18n.language === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
 
   // Vista detalle
   if (selectedList) {
@@ -239,11 +242,11 @@ export default function ListasTab({ userId }) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Listas"
-        meta={`${lists.length} lista${lists.length !== 1 ? 's' : ''}`}
+        title={t('lists.title')}
+        meta={`${lists.length}`}
         actions={
           <button onClick={() => { setShowNewForm(!showNewForm); setError(''); }} className={btn.primary}>
-            {showNewForm ? 'Cancelar' : '+ Nueva lista'}
+            {showNewForm ? t('lists.cancel') : t('lists.add')}
           </button>
         }
       />
@@ -256,11 +259,11 @@ export default function ListasTab({ userId }) {
             autoFocus
             value={newListName}
             onChange={e => setNewListName(e.target.value)}
-            placeholder="Nombre de la lista"
+            placeholder={t('lists.namePlaceholder')}
             className={`${input} flex-1`}
             required
           />
-          <button type="submit" className={btn.primary}>Crear</button>
+          <button type="submit" className={btn.primary}>{t('lists.create')}</button>
         </form>
       )}
 
@@ -268,7 +271,7 @@ export default function ListasTab({ userId }) {
         <div className="flex justify-center py-16"><Spinner /></div>
       ) : lists.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-400 text-sm">
-          No tienes listas creadas aún
+          {t('lists.noLists')}
         </div>
       ) : (
         <div className="space-y-2">

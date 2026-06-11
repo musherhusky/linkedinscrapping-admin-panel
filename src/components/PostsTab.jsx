@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, input, STATUS, Icon, Spinner, StatusBadge, Pagination, EmptyState, PageHeader } from './ui.jsx';
 
@@ -12,13 +13,13 @@ function FilterPanel({
   selectedListIds, setSelectedListIds,
   hasActiveFilters, onApply, onClear,
 }) {
+  const { t, i18n } = useTranslation();
   const [draftAuthors, setDraftAuthors] = useState(appliedAuthors);
   const [draftListIds, setDraftListIds] = useState(appliedListIds);
   const [statusOpen, setStatusOpen] = useState(false);
   const [authorSearch, setAuthorSearch] = useState('');
   const [listSearch, setListSearch] = useState('');
 
-  // Calendar state
   const today = new Date();
   const [calYear, setCalYear]   = useState(today.getFullYear());
   const [calMonth, setCalMonth] = useState(today.getMonth());
@@ -69,29 +70,40 @@ function FilterPanel({
   const toDateStr = (y, m, d) =>
     `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
-  const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MONTHS_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+  const MONTHS = i18n.language === 'es' ? MONTHS_ES : MONTHS_EN;
+  const DAY_LETTERS_EN = ['S','M','T','W','T','F','S'];
+  const DAY_LETTERS_ES = ['D','L','M','X','J','V','S'];
+  const DAY_LETTERS = i18n.language === 'es' ? DAY_LETTERS_ES : DAY_LETTERS_EN;
+
   const prevMonth = () => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); };
   const nextMonth = () => { if (calMonth === 11) { setCalMonth(0);  setCalYear(y => y + 1); } else setCalMonth(m => m + 1); };
+
+  const statusOptions = [
+    { value: 'all',       label: t('posts.statusAll') },
+    { value: 'sent',      label: t('posts.statusSent') },
+    { value: 'extracted', label: t('posts.statusExtracted') },
+    { value: 'failed',    label: t('posts.statusFailed') },
+  ];
 
   return (
     <>
       <div className="flex-1 overflow-y-auto space-y-4 min-h-0">
-        {/* Header */}
         <div className="flex justify-between items-center">
-          <span className="text-sm font-medium text-gray-900">Filtros</span>
+          <span className="text-sm font-medium text-gray-900">{t('posts.filters')}</span>
           {hasActiveFilters && (
-            <button onClick={onClear} className="text-xs text-gray-500 hover:text-gray-700">Limpiar</button>
+            <button onClick={onClear} className="text-xs text-gray-500 hover:text-gray-700">{t('posts.clearFilters')}</button>
           )}
         </div>
 
         {/* Calendario de rango */}
         <div className="space-y-2">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Fecha publicación</p>
+          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('posts.dateRange')}</p>
           {(draftFrom || draftTo) && (
             <p className="text-xs text-blue-600">{draftFrom || '…'} → {draftTo || '…'}</p>
           )}
           <div className="select-none">
-            {/* Cabecera mes */}
             <div className="flex items-center justify-between mb-2">
               <button onClick={prevMonth} className="p-1 rounded hover:bg-gray-100">
                 <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
@@ -101,13 +113,11 @@ function FilterPanel({
                 <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               </button>
             </div>
-            {/* Días semana */}
             <div className="grid grid-cols-7 mb-1">
-              {['D','L','M','X','J','V','S'].map(d => (
-                <span key={d} className="text-center text-[10px] text-gray-400 font-medium">{d}</span>
+              {DAY_LETTERS.map((d, i) => (
+                <span key={i} className="text-center text-[10px] text-gray-400 font-medium">{d}</span>
               ))}
             </div>
-            {/* Días */}
             <div className="grid grid-cols-7 gap-y-0.5">
               {calDays().map((d, i) => {
                 if (!d) return <span key={i} />;
@@ -118,11 +128,9 @@ function FilterPanel({
                 return (
                   <button key={i} onClick={() => handleDayClick(str)}
                     className={`text-[11px] h-6 w-full rounded transition-colors ${
-                      isFrom || isTo
-                        ? 'bg-blue-600 text-white'
-                        : inRange
-                          ? 'bg-blue-50 text-blue-700'
-                          : 'text-gray-700 hover:bg-gray-100'
+                      isFrom || isTo ? 'bg-blue-600 text-white'
+                        : inRange ? 'bg-blue-50 text-blue-700'
+                        : 'text-gray-700 hover:bg-gray-100'
                     }`}>
                     {d}
                   </button>
@@ -139,17 +147,17 @@ function FilterPanel({
           <>
             <div>
               <div className="flex justify-between items-center mb-2">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Autor</p>
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('posts.author')}</p>
                 {draftAuthors.length > 0 && (
                   <button onClick={() => setDraftAuthors([])} className="text-xs text-gray-500 hover:text-gray-700">
-                    Quitar todos
+                    {t('posts.removeAll')}
                   </button>
                 )}
               </div>
               <input
                 value={authorSearch}
                 onChange={e => setAuthorSearch(e.target.value)}
-                placeholder="Buscar autor..."
+                placeholder={t('posts.searchAuthor')}
                 className="w-full text-xs border border-gray-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
               <div className="space-y-0.5 max-h-40 overflow-y-auto">
@@ -180,17 +188,17 @@ function FilterPanel({
           <>
             <div>
               <div className="flex justify-between items-center mb-2">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Listas</p>
+                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('nav.lists')}</p>
                 {draftListIds.length > 0 && (
                   <button onClick={() => setDraftListIds([])} className="text-xs text-gray-500 hover:text-gray-700">
-                    Quitar todas
+                    {t('posts.removeAll')}
                   </button>
                 )}
               </div>
               <input
                 value={listSearch}
                 onChange={e => setListSearch(e.target.value)}
-                placeholder="Buscar lista..."
+                placeholder={t('posts.searchList')}
                 className="w-full text-xs border border-gray-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
               <div className="space-y-0.5 max-h-40 overflow-y-auto">
@@ -222,11 +230,11 @@ function FilterPanel({
             onClick={() => setStatusOpen(o => !o)}
             className="w-full flex justify-between items-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-1"
           >
-            <span>Estado</span>
+            <span>{t('posts.status')}</span>
             <span className="flex items-center gap-1">
               {statusFilter !== 'all' && (
                 <span className="text-blue-600 normal-case font-normal">
-                  {{ sent: 'Enviados', extracted: 'Extraídos', failed: 'Errores' }[statusFilter]}
+                  {statusOptions.find(s => s.value === statusFilter)?.label}
                 </span>
               )}
               <svg className={`w-3.5 h-3.5 transition-transform ${statusOpen ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" /></svg>
@@ -234,12 +242,7 @@ function FilterPanel({
           </button>
           {statusOpen && (
             <div className="space-y-0.5 mt-1">
-              {[
-                { value: 'all',       label: 'Todos' },
-                { value: 'sent',      label: 'Enviados' },
-                { value: 'extracted', label: 'Extraídos' },
-                { value: 'failed',    label: 'Errores' },
-              ].map(f => (
+              {statusOptions.map(f => (
                 <button key={f.value} onClick={() => { setStatusFilter(f.value); setStatusOpen(false); }}
                   className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
                     statusFilter === f.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
@@ -252,10 +255,9 @@ function FilterPanel({
         </div>
       </div>
 
-      {/* Aplicar (fecha + autores + listas) */}
       <div className="pt-3 mt-2 border-t border-gray-100 shrink-0">
         <button onClick={handleApply} className={`${btn.primary} w-full justify-center`}>
-          Aplicar filtros
+          {t('posts.applyFilters')}
         </button>
       </div>
     </>
@@ -264,6 +266,7 @@ function FilterPanel({
 
 // ── PostCard ──────────────────────────────────────────────────────────────────
 function PostCard({ post, formatDate }) {
+  const { t } = useTranslation();
   const s = STATUS[post.status] || STATUS.extracted;
 
   const isRepost       = post.is_repost;
@@ -273,39 +276,33 @@ function PostCard({ post, formatDate }) {
   return (
     <div className={`bg-white rounded-lg border border-gray-200 border-l-4 ${s.border} p-3 hover:border-gray-300 transition-colors`}>
 
-      {/* Fila 1: metadata */}
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <StatusBadge status={post.status} />
 
-        {/* Fuente: empresa o persona */}
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
           post.source_type === 'person' ? 'bg-purple-50 text-purple-700' : 'bg-gray-100 text-gray-600'
         }`}>
-          {post.source_type === 'person' ? '👤 Persona' : '🏢 Empresa'}
+          {post.source_type === 'person' ? `👤 ${t('posts.sourcePerson')}` : `🏢 ${t('posts.sourceCompany')}`}
         </span>
 
-        {/* Badge repost */}
         {isRepost && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700">
             <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
-            Repost
+            {t('posts.repost')}
           </span>
         )}
 
-        {/* Autor del contenido original */}
         {post.author_name && (
           <span className="text-xs text-gray-400 truncate max-w-[120px]">{post.author_name}</span>
         )}
 
-        {/* Fecha */}
         <span className="ml-auto text-xs text-gray-400 shrink-0">
           {post.fecha_post ? formatDate(post.fecha_post) : formatDate(post.created_at)}
         </span>
       </div>
 
-      {/* Comentario propio al repostear (Tipo B con texto) */}
       {hasOwnComment && (
         <div className="flex gap-2 mb-2">
           <div className="w-0.5 bg-gray-200 shrink-0 rounded-full" />
@@ -313,24 +310,20 @@ function PostCard({ post, formatDate }) {
         </div>
       )}
 
-      {/* Quién reposteó en silencio (Tipo A) */}
       {isSilentRepost && post.reposted_by && (
         <p className="text-xs text-gray-400 mb-1.5">
-          Reposteado por <span className="font-medium text-gray-600">{post.reposted_by}</span>
+          {t('posts.repostedBy')} <span className="font-medium text-gray-600">{post.reposted_by}</span>
         </p>
       )}
 
-      {/* Título del contenido original */}
       <p className="text-sm font-medium text-gray-900 line-clamp-2 mb-1">
-        {post.titulo || '(sin título)'}
+        {post.titulo || t('posts.noTitle')}
       </p>
 
-      {/* Fuente del artículo si existe */}
       {post.article_source && (
         <p className="text-xs text-gray-400 mb-0.5">{post.article_source}</p>
       )}
 
-      {/* URL */}
       {post.url && (
         <a href={post.url} target="_blank" rel="noopener noreferrer"
           className="text-xs text-gray-400 hover:text-blue-600 truncate block transition-colors">
@@ -338,22 +331,18 @@ function PostCard({ post, formatDate }) {
         </a>
       )}
 
-      {/* Reacciones */}
       <ReactionsBar reactions={post.reactions} likes={post.likes} comments={post.comments} shares={post.shares} />
     </div>
   );
 }
 
-const REACTION_ICONS = {
-  LIKE:          { emoji: '👍', label: 'Me gusta' },
-  PRAISE:        { emoji: '👏', label: 'Aplauso' },
-  EMPATHY:       { emoji: '❤️', label: 'Me encanta' },
-  INTEREST:      { emoji: '🤔', label: 'Curioso' },
-  ENTERTAINMENT: { emoji: '😄', label: 'Gracioso' },
-  APPRECIATION:  { emoji: '🙏', label: 'Apoyo' },
+const REACTION_EMOJIS = {
+  LIKE: '👍', PRAISE: '👏', EMPATHY: '❤️',
+  INTEREST: '🤔', ENTERTAINMENT: '😄', APPRECIATION: '🙏',
 };
 
 function ReactionsBar({ reactions, likes, comments, shares }) {
+  const { t } = useTranslation();
   const hasReactions = Array.isArray(reactions) && reactions.length > 0;
   const hasAny = hasReactions || likes || comments || shares;
   if (!hasAny) return null;
@@ -362,35 +351,35 @@ function ReactionsBar({ reactions, likes, comments, shares }) {
     <div className="flex items-center gap-3 mt-2 pt-2 border-t border-gray-100 flex-wrap">
       {hasReactions
         ? reactions.map(r => {
-            const icon = REACTION_ICONS[r.type];
-            if (!icon || !r.count) return null;
+            const emoji = REACTION_EMOJIS[r.type];
+            if (!emoji || !r.count) return null;
             return (
-              <span key={r.type} className="inline-flex items-center gap-1 text-xs text-gray-500" title={icon.label}>
-                <span>{icon.emoji}</span>
-                <span>{r.count.toLocaleString('es-ES')}</span>
+              <span key={r.type} className="inline-flex items-center gap-1 text-xs text-gray-500" title={t(`posts.reactions.${r.type}`, r.type)}>
+                <span>{emoji}</span>
+                <span>{r.count.toLocaleString()}</span>
               </span>
             );
           })
         : likes > 0 && (
             <span className="inline-flex items-center gap-1 text-xs text-gray-500">
-              <span>👍</span><span>{likes.toLocaleString('es-ES')}</span>
+              <span>👍</span><span>{likes.toLocaleString()}</span>
             </span>
           )
       }
       {comments > 0 && (
-        <span className="inline-flex items-center gap-1 text-xs text-gray-500" title="Comentarios">
+        <span className="inline-flex items-center gap-1 text-xs text-gray-500" title={t('dashboard.kpis.comments')}>
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
           </svg>
-          <span>{comments.toLocaleString('es-ES')}</span>
+          <span>{comments.toLocaleString()}</span>
         </span>
       )}
       {shares > 0 && (
-        <span className="inline-flex items-center gap-1 text-xs text-gray-500" title="Compartidos">
+        <span className="inline-flex items-center gap-1 text-xs text-gray-500" title={t('dashboard.kpis.shares')}>
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
           </svg>
-          <span>{shares.toLocaleString('es-ES')}</span>
+          <span>{shares.toLocaleString()}</span>
         </span>
       )}
     </div>
@@ -399,6 +388,7 @@ function ReactionsBar({ reactions, likes, comments, shares }) {
 
 // ── PostsTab ──────────────────────────────────────────────────────────────────
 export default function PostsTab({ userId }) {
+  const { t, i18n } = useTranslation();
   const [posts, setPosts]           = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading]       = useState(true);
@@ -446,9 +436,6 @@ export default function PostsTab({ userId }) {
           .from('list_items').select('url').eq('user_id', userId).in('list_id', selectedListIds);
         const urls = [...new Set((items || []).map(i => i.url))];
         if (urls.length) {
-          // Extraer slug de cada URL de perfil/empresa y filtrar posts por url del post
-          // https://www.linkedin.com/in/david-ragel/ → slug: david-ragel
-          // https://www.linkedin.com/company/damm/   → slug: damm
           const slugs = urls
             .map(u => { const m = u.match(/linkedin\.com\/(?:in|company)\/([^/?#]+)/); return m ? m[1] : null; })
             .filter(Boolean);
@@ -489,7 +476,8 @@ export default function PostsTab({ userId }) {
 
   const formatDate = (d) => {
     if (!d) return '—';
-    return new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' });
+    const locale = i18n.language === 'es' ? 'es-ES' : 'en-US';
+    return new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
   const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || repostFilter !== 'all' || searchTerm || selectedAuthors.length > 0 || selectedListIds.length > 0;
@@ -514,7 +502,6 @@ export default function PostsTab({ userId }) {
   return (
     <div className="flex flex-col md:flex-row gap-5">
 
-      {/* Sidebar filtros */}
       <aside className="md:w-52 md:shrink-0">
         <div className="md:hidden">
           <button onClick={() => setShowFilters(!showFilters)}
@@ -523,7 +510,7 @@ export default function PostsTab({ userId }) {
             }`}>
             <span className="flex items-center gap-1.5">
               <Icon.Filter />
-              Filtros{hasActiveFilters ? ' (activos)' : ''}
+              {t('posts.filters')}{hasActiveFilters ? ` (${t('posts.activeFilters')})` : ''}
             </span>
             <Icon.ChevronDown />
           </button>
@@ -539,31 +526,28 @@ export default function PostsTab({ userId }) {
         </div>
       </aside>
 
-      {/* Contenido */}
       <div className="flex-1 min-w-0 space-y-3">
 
         <PageHeader
-          title="Posts"
-          meta={!loading ? `${totalCount} posts${hasActiveFilters ? ' · filtros activos' : ''}` : null}
+          title={t('posts.title')}
+          meta={!loading ? `${totalCount} posts${hasActiveFilters ? ` · ${t('posts.activeFilters')}` : ''}` : null}
           actions={
             <button onClick={loadPosts} className={btn.secondary}>
               <Icon.Refresh />
-              <span className="hidden sm:inline">Actualizar</span>
+              <span className="hidden sm:inline">{t('posts.refresh')}</span>
             </button>
           }
         />
 
-        {/* Buscador */}
         <div className="relative">
           <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <circle cx="11" cy="11" r="8"/><path strokeLinecap="round" d="m21 21-4.35-4.35"/>
           </svg>
-          <input type="text" placeholder="Buscar por título, URL o comentario…" value={searchTerm}
+          <input type="text" placeholder={t('posts.search')} value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)}
             className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
         </div>
 
-        {/* Chips filtros activos */}
         {(selectedAuthors.length > 0 || dateFrom || dateTo) && (
           <div className="flex flex-wrap gap-1.5">
             {selectedAuthors.map(a => (
@@ -581,13 +565,12 @@ export default function PostsTab({ userId }) {
           </div>
         )}
 
-        {/* Lista */}
         {loading ? (
           <div className="flex items-center justify-center py-16"><Spinner /></div>
         ) : visiblePosts.length === 0 ? (
           <EmptyState
-            message="No hay posts para mostrar"
-            action={hasActiveFilters ? { label: 'Limpiar filtros', onClick: clearFilters } : null}
+            message={t('posts.noResults')}
+            action={hasActiveFilters ? { label: t('common.clearFilters'), onClick: clearFilters } : null}
           />
         ) : (
           <div className="space-y-2">
@@ -597,12 +580,11 @@ export default function PostsTab({ userId }) {
           </div>
         )}
 
-        {/* Paginación */}
         {!loading && totalPages > 1 && (
           <div className="pt-1">
             <Pagination page={page} totalPages={totalPages} onPage={setPage} />
             <p className="text-xs text-gray-400 text-center mt-2">
-              {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} de {totalCount}
+              {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} / {totalCount}
             </p>
           </div>
         )}

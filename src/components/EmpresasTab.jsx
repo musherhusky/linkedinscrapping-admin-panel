@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 import AddToListDropdown from './AddToListDropdown';
@@ -64,6 +65,7 @@ function analyzeBulkText(text, existingUrls) {
 }
 
 export default function EmpresasTab({ userId, plan }) {
+  const { t } = useTranslation();
   const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -192,7 +194,7 @@ export default function EmpresasTab({ userId, plan }) {
   };
 
   const handleDeleteCompany = async (id) => {
-    if (!confirm('¿Eliminar esta empresa?')) return;
+    if (!confirm(t('companies.confirmDelete'))) return;
     try {
       const { error } = await supabase.from('target_companies').delete().eq('id', id);
       if (error) throw error;
@@ -238,8 +240,8 @@ export default function EmpresasTab({ userId, plan }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Empresas"
-        meta={`${companies.length} empresa${companies.length !== 1 ? 's' : ''} · ${companies.filter(c => c.active).length} activa${companies.filter(c => c.active).length !== 1 ? 's' : ''}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
+        title={t('companies.title')}
+        meta={`${companies.length} · ${companies.filter(c => c.active).length} ${t('companies.active').toLowerCase()}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
         actions={
           <div className="relative group">
             <button
@@ -247,11 +249,11 @@ export default function EmpresasTab({ userId, plan }) {
               disabled={atLimit && !showForm}
               className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              {showForm ? 'Cancelar' : '+ Agregar'}
+              {showForm ? t('companies.cancel') : t('companies.add')}
             </button>
             {atLimit && !showForm && (
               <div className="absolute right-0 top-full mt-1 w-56 bg-gray-900 text-white text-xs rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
-                Has alcanzado el límite de {maxUrls} URLs de tu plan {plan?.plans?.name || ''}
+                {t('companies.showingOf', { from: maxUrls, to: maxUrls, total: maxUrls })}
               </div>
             )}
           </div>
@@ -274,7 +276,7 @@ export default function EmpresasTab({ userId, plan }) {
                 formMode === 'single' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              Una empresa
+              {t('companies.single')}
             </button>
             <button
               onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
@@ -282,14 +284,14 @@ export default function EmpresasTab({ userId, plan }) {
                 formMode === 'bulk' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
               }`}
             >
-              Importar en bloque
+              {t('companies.bulk')}
             </button>
           </div>
 
           {formMode === 'single' ? (
             <form onSubmit={handleAddCompany} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Nombre de la empresa</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('companies.nameLabel')}</label>
                 <input
                   type="text"
                   value={newCompany.name}
@@ -300,7 +302,7 @@ export default function EmpresasTab({ userId, plan }) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">URL de LinkedIn</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('companies.urlLabel')}</label>
                 <input
                   type="url"
                   value={newCompany.url}
@@ -311,17 +313,17 @@ export default function EmpresasTab({ userId, plan }) {
                 />
               </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
-                Agregar Empresa
+                {t('companies.addBtn')}
               </button>
             </form>
           ) : (
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                  URLs de LinkedIn (una por línea)
+                  {t('companies.urlsLabel')}
                 </label>
                 <p className="text-xs text-gray-500 mb-2">
-                  Pega el listado de URLs. Las inválidas o repetidas se descartarán automáticamente.
+                  {t('companies.urlsHelp')}
                 </p>
                 <textarea
                   value={bulkText}
@@ -350,7 +352,7 @@ export default function EmpresasTab({ userId, plan }) {
                 disabled={bulkLoading || !bulkText.trim()}
                 className={`${btn.primary} w-full justify-center py-2`}
               >
-                {bulkLoading ? 'Importando...' : '📥 Importar URLs'}
+                {bulkLoading ? t('companies.importing') : t('companies.importBtn')}
               </button>
             </div>
           )}
@@ -361,7 +363,7 @@ export default function EmpresasTab({ userId, plan }) {
       {companies.length > 0 && (
         <input
           type="text"
-          placeholder="Buscar empresa..."
+          placeholder={t('companies.searchPlaceholder')}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className={input}
@@ -372,7 +374,7 @@ export default function EmpresasTab({ userId, plan }) {
       {filteredCompanies.length === 0 ? (
         <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
           <p className="text-gray-500">
-            {companies.length === 0 ? 'No tienes empresas agregadas aún' : 'No hay resultados para tu búsqueda'}
+            {companies.length === 0 ? t('companies.noAdded') : t('companies.noSearch')}
           </p>
         </div>
       ) : (
@@ -384,7 +386,7 @@ export default function EmpresasTab({ userId, plan }) {
                   <h3 className="font-semibold text-gray-800 truncate">{company.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{company.url}</p>
                   <p className="text-xs text-gray-400 mt-1">
-                    {company.active ? '● Activa' : '○ Inactiva'}
+                    {company.active ? `● ${t('companies.active')}` : `○ ${t('companies.inactive')}`}
                   </p>
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto sm:shrink-0 items-center">
@@ -397,13 +399,13 @@ export default function EmpresasTab({ userId, plan }) {
                         : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                     }`}
                   >
-                    {company.active ? 'Activa' : 'Inactiva'}
+                    {company.active ? t('companies.active') : t('companies.inactive')}
                   </button>
                   <button
                     onClick={() => handleDeleteCompany(company.id)}
                     className={btn.danger}
                   >
-                    Eliminar
+                    {t('companies.delete')}
                   </button>
                 </div>
               </div>
@@ -413,35 +415,16 @@ export default function EmpresasTab({ userId, plan }) {
           {/* Paginación */}
           {totalPages > 1 && (
             <div className="flex justify-center items-center gap-2 flex-wrap">
-              <button
-                onClick={() => setPage(0)}
-                disabled={page === 0}
-                className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
-              >«</button>
-              <button
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                disabled={page === 0}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
-              >‹ Anterior</button>
-              <span className="text-sm text-gray-600 px-2">
-                Página {page + 1} de {totalPages}
-              </span>
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                disabled={page >= totalPages - 1}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
-              >Siguiente ›</button>
-              <button
-                onClick={() => setPage(totalPages - 1)}
-                disabled={page >= totalPages - 1}
-                className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
-              >»</button>
+              <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">«</button>
+              <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">{t('companies.prev')}</button>
+              <span className="text-sm text-gray-600 px-2">{t('companies.page', { page: page + 1, total: totalPages })}</span>
+              <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">{t('companies.next')}</button>
+              <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">»</button>
             </div>
           )}
 
           <div className="text-xs text-gray-400 text-center">
-            Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filteredCompanies.length)} de {filteredCompanies.length} empresa(s)
-            {searchTerm && ` (filtrado de ${companies.length})`}
+            {t('companies.showingOf', { from: page * PAGE_SIZE + 1, to: Math.min((page + 1) * PAGE_SIZE, filteredCompanies.length), total: filteredCompanies.length })}
           </div>
         </>
       )}
@@ -450,65 +433,54 @@ export default function EmpresasTab({ userId, plan }) {
 }
 
 function BulkPreview({ analysis }) {
+  const { t } = useTranslation();
   const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
       <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">
-        Vista previa
+        {t('companies.preview')}
       </div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">
-          <span className="text-gray-600">📋 Detectadas: <strong>{lines.length}</strong></span>
-          <span className="text-green-700">✅ Se insertarán: <strong>{toInsert.length}</strong></span>
-          {invalid.length > 0 && <span className="text-red-600">❌ Inválidas: <strong>{invalid.length}</strong></span>}
-          {duplicatesInInput.length > 0 && <span className="text-orange-600">⚠️ Duplicadas: <strong>{duplicatesInInput.length}</strong></span>}
-          {alreadyInDb.length > 0 && <span className="text-orange-600">🔁 Ya en BBDD: <strong>{alreadyInDb.length}</strong></span>}
+          <span className="text-gray-600">{t('companies.detected')} <strong>{lines.length}</strong></span>
+          <span className="text-green-700">{t('companies.toInsert')} <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-red-600">{t('companies.invalid')} <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-orange-600">{t('companies.duplicates')} <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-orange-600">{t('companies.alreadyInDb')} <strong>{alreadyInDb.length}</strong></span>}
         </div>
-
-        {invalid.length > 0 && (
-          <UrlList title="❌ URLs inválidas" urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />
-        )}
-        {duplicatesInInput.length > 0 && (
-          <UrlList title="⚠️ Duplicadas en el listado" urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />
-        )}
-        {alreadyInDb.length > 0 && (
-          <UrlList title="🔁 Ya existen en la BBDD" urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />
-        )}
+        {invalid.length > 0 && <UrlList title={`${t('companies.invalid')} URLs`} urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
+        {duplicatesInInput.length > 0 && <UrlList title={t('companies.duplicates')} urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {alreadyInDb.length > 0 && <UrlList title={t('companies.alreadyInDb')} urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
       </div>
     </div>
   );
 }
 
 function BulkResultPanel({ result }) {
+  const { t } = useTranslation();
   const { toInsert, invalid, duplicatesInInput, alreadyInDb } = result;
   return (
     <div className="border border-green-200 rounded-lg overflow-hidden text-sm">
       <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">
-        Importación completada
+        {t('companies.importDone')}
       </div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">
-          <span className="text-green-700">✅ Insertadas: <strong>{toInsert.length}</strong></span>
-          {invalid.length > 0 && <span className="text-red-600">❌ Inválidas: <strong>{invalid.length}</strong></span>}
-          {duplicatesInInput.length > 0 && <span className="text-orange-600">⚠️ Duplicadas: <strong>{duplicatesInInput.length}</strong></span>}
-          {alreadyInDb.length > 0 && <span className="text-orange-600">🔁 Ya en BBDD: <strong>{alreadyInDb.length}</strong></span>}
+          <span className="text-green-700">{t('companies.toInsert')} <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-red-600">{t('companies.invalid')} <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-orange-600">{t('companies.duplicates')} <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-orange-600">{t('companies.alreadyInDb')} <strong>{alreadyInDb.length}</strong></span>}
         </div>
-
-        {invalid.length > 0 && (
-          <UrlList title="❌ URLs inválidas descartadas" urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />
-        )}
-        {duplicatesInInput.length > 0 && (
-          <UrlList title="⚠️ Duplicadas en el listado (descartadas)" urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />
-        )}
-        {alreadyInDb.length > 0 && (
-          <UrlList title="🔁 Ya existían en la BBDD (descartadas)" urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />
-        )}
+        {invalid.length > 0 && <UrlList title={`${t('companies.invalid')} URLs`} urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
+        {duplicatesInInput.length > 0 && <UrlList title={t('companies.duplicates')} urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {alreadyInDb.length > 0 && <UrlList title={t('companies.alreadyInDb')} urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
       </div>
     </div>
   );
 }
 
 function UrlList({ title, urls, colorClass }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? urls : urls.slice(0, 3);
 
@@ -521,11 +493,8 @@ function UrlList({ title, urls, colorClass }) {
         ))}
       </ul>
       {urls.length > 3 && (
-        <button
-          onClick={() => setExpanded(!expanded)}
-          className="mt-2 text-xs underline opacity-70 hover:opacity-100"
-        >
-          {expanded ? 'Ver menos' : `Ver ${urls.length - 3} más...`}
+        <button onClick={() => setExpanded(!expanded)} className="mt-2 text-xs underline opacity-70 hover:opacity-100">
+          {expanded ? t('companies.showLess') : t('companies.showMore', { n: urls.length - 3 })}
         </button>
       )}
     </div>

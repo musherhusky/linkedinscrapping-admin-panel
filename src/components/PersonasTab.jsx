@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 import AddToListDropdown from './AddToListDropdown';
@@ -51,6 +52,7 @@ function analyzeBulkText(text, existingUrls) {
 }
 
 export default function PersonasTab({ userId, plan }) {
+  const { t } = useTranslation();
   const [people, setPeople]       = useState([]);
   const [loading, setLoading]     = useState(true);
   const [showForm, setShowForm]   = useState(false);
@@ -151,7 +153,7 @@ export default function PersonasTab({ userId, plan }) {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar esta persona?')) return;
+    if (!confirm(t('people.confirmDelete'))) return;
     try {
       const { error } = await supabase.from('target_people').delete().eq('id', id);
       if (error) throw error;
@@ -184,8 +186,8 @@ export default function PersonasTab({ userId, plan }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Personas"
-        meta={`${people.length} persona${people.length !== 1 ? 's' : ''} · ${people.filter(p => p.active).length} activa${people.filter(p => p.active).length !== 1 ? 's' : ''}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
+        title={t('people.title')}
+        meta={`${people.length} · ${people.filter(p => p.active).length} ${t('people.active').toLowerCase()}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
         actions={
           <div className="relative group">
             <button
@@ -193,7 +195,7 @@ export default function PersonasTab({ userId, plan }) {
               disabled={atLimit && !showForm}
               className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
-              {showForm ? 'Cancelar' : '+ Agregar Persona'}
+              {showForm ? t('people.cancel') : t('people.add')}
             </button>
             {atLimit && !showForm && (
               <div className="absolute right-0 top-full mt-1 w-56 bg-gray-900 text-white text-xs rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
@@ -213,39 +215,39 @@ export default function PersonasTab({ userId, plan }) {
           <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border-b-0 pb-0 mb-4">
             <button onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'single' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-              Una persona
+              {t('people.single')}
             </button>
             <button onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'bulk' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-              Importar en bloque
+              {t('people.bulk')}
             </button>
           </div>
 
           {formMode === 'single' ? (
             <form onSubmit={handleAddPerson} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Nombre</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('people.nameLabel')}</label>
                 <input type="text" value={newPerson.name}
                   onChange={(e) => setNewPerson({ ...newPerson, name: e.target.value })}
                   className={input}
                   placeholder="Ej: John Doe" required />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">URL de LinkedIn</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">{t('people.urlLabel')}</label>
                 <input type="url" value={newPerson.url}
                   onChange={(e) => setNewPerson({ ...newPerson, url: e.target.value })}
                   className={input}
                   placeholder="https://www.linkedin.com/in/johndoe/" required />
               </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
-                Agregar Persona
+                {t('people.addBtn')}
               </button>
             </form>
           ) : (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">URLs de LinkedIn (una por línea)</label>
-                <p className="text-xs text-gray-500 mb-2">Las inválidas o repetidas se descartarán automáticamente.</p>
+                <label className="block text-sm font-medium text-gray-700 mb-1">{t('people.urlsLabel')}</label>
+                <p className="text-xs text-gray-500 mb-2">{t('people.urlsHelp')}</p>
                 <textarea value={bulkText}
                   onChange={(e) => { setBulkText(e.target.value); setBulkResult(null); }}
                   rows={10}
@@ -261,7 +263,7 @@ export default function PersonasTab({ userId, plan }) {
 
               <button onClick={handleBulkImport} disabled={bulkLoading || !bulkText.trim()}
                 className={`${btn.primary} w-full justify-center py-2`}>
-                {bulkLoading ? 'Importando...' : '📥 Importar URLs'}
+                {bulkLoading ? t('people.importing') : t('people.importBtn')}
               </button>
             </div>
           )}
@@ -269,7 +271,7 @@ export default function PersonasTab({ userId, plan }) {
       )}
 
       {people.length > 0 && (
-        <input type="text" placeholder="Buscar persona..."
+        <input type="text" placeholder={t('people.searchPlaceholder')}
           value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
           className={input} />
       )}
@@ -277,7 +279,7 @@ export default function PersonasTab({ userId, plan }) {
       {filtered.length === 0 ? (
         <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
           <p className="text-gray-500">
-            {people.length === 0 ? 'No tienes personas agregadas aún' : 'No hay resultados para tu búsqueda'}
+            {people.length === 0 ? t('people.noAdded') : t('people.noSearch')}
           </p>
         </div>
       ) : (
@@ -288,17 +290,17 @@ export default function PersonasTab({ userId, plan }) {
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold text-gray-800">{person.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{person.url}</p>
-                  <p className="text-xs text-gray-400 mt-1">{person.active ? '● Activa' : '○ Inactiva'}</p>
+                  <p className="text-xs text-gray-400 mt-1">{person.active ? `● ${t('people.active')}` : `○ ${t('people.inactive')}`}</p>
                 </div>
                 <div className="flex gap-2 shrink-0 items-center">
                   <AddToListDropdown userId={userId} url={person.url} sourceType="person" />
                   <button onClick={() => handleToggleActive(person.id, person.active)}
                     className={`px-3 py-1 rounded text-sm transition ${person.active ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
-                    {person.active ? 'Activa' : 'Inactiva'}
+                    {person.active ? t('people.active') : t('people.inactive')}
                   </button>
                   <button onClick={() => handleDelete(person.id)}
                     className="px-3 py-1 bg-red-100 text-red-700 rounded text-sm hover:bg-red-200 transition">
-                    Eliminar
+                    {t('people.delete')}
                   </button>
                 </div>
               </div>
@@ -308,16 +310,15 @@ export default function PersonasTab({ userId, plan }) {
           {totalPages > 1 && (
             <div className="flex justify-center items-center gap-2 flex-wrap">
               <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">«</button>
-              <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">‹ Anterior</button>
-              <span className="text-sm text-gray-600 px-2">Página {page + 1} de {totalPages}</span>
-              <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">Siguiente ›</button>
+              <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">{t('people.prev')}</button>
+              <span className="text-sm text-gray-600 px-2">{t('people.page', { page: page + 1, total: totalPages })}</span>
+              <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">{t('people.next')}</button>
               <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">»</button>
             </div>
           )}
 
           <div className="text-xs text-gray-400 text-center">
-            Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filtered.length)} de {filtered.length} persona(s)
-            {searchTerm && ` (filtrado de ${people.length})`}
+            {t('people.showingOf', { from: page * PAGE_SIZE + 1, to: Math.min((page + 1) * PAGE_SIZE, filtered.length), total: filtered.length })}
           </div>
         </>
       )}
@@ -326,47 +327,50 @@ export default function PersonasTab({ userId, plan }) {
 }
 
 function BulkPreview({ analysis }) {
+  const { t } = useTranslation();
   const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
   return (
     <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
-      <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">Vista previa</div>
+      <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">{t('people.preview', t('companies.preview'))}</div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">
-          <span className="text-gray-600">📋 Detectadas: <strong>{lines.length}</strong></span>
-          <span className="text-green-700">✅ Se insertarán: <strong>{toInsert.length}</strong></span>
-          {invalid.length > 0 && <span className="text-red-600">❌ Inválidas: <strong>{invalid.length}</strong></span>}
-          {duplicatesInInput.length > 0 && <span className="text-orange-600">⚠️ Duplicadas: <strong>{duplicatesInInput.length}</strong></span>}
-          {alreadyInDb.length > 0 && <span className="text-orange-600">🔁 Ya en BBDD: <strong>{alreadyInDb.length}</strong></span>}
+          <span className="text-gray-600">{t('companies.detected')} <strong>{lines.length}</strong></span>
+          <span className="text-green-700">{t('companies.toInsert')} <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-red-600">{t('companies.invalid')} <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-orange-600">{t('companies.duplicates')} <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-orange-600">{t('companies.alreadyInDb')} <strong>{alreadyInDb.length}</strong></span>}
         </div>
-        {invalid.length > 0 && <UrlList title="❌ URLs inválidas" urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
-        {duplicatesInInput.length > 0 && <UrlList title="⚠️ Duplicadas en el listado" urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
-        {alreadyInDb.length > 0 && <UrlList title="🔁 Ya existen en la BBDD" urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {invalid.length > 0 && <UrlList title={`${t('companies.invalid')} URLs`} urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
+        {duplicatesInInput.length > 0 && <UrlList title={t('companies.duplicates')} urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {alreadyInDb.length > 0 && <UrlList title={t('companies.alreadyInDb')} urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
       </div>
     </div>
   );
 }
 
 function BulkResultPanel({ result }) {
+  const { t } = useTranslation();
   const { toInsert, invalid, duplicatesInInput, alreadyInDb } = result;
   return (
     <div className="border border-green-200 rounded-lg overflow-hidden text-sm">
-      <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">Importación completada</div>
+      <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">{t('companies.importDone')}</div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">
-          <span className="text-green-700">✅ Insertadas: <strong>{toInsert.length}</strong></span>
-          {invalid.length > 0 && <span className="text-red-600">❌ Inválidas: <strong>{invalid.length}</strong></span>}
-          {duplicatesInInput.length > 0 && <span className="text-orange-600">⚠️ Duplicadas: <strong>{duplicatesInInput.length}</strong></span>}
-          {alreadyInDb.length > 0 && <span className="text-orange-600">🔁 Ya en BBDD: <strong>{alreadyInDb.length}</strong></span>}
+          <span className="text-green-700">{t('companies.toInsert')} <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-red-600">{t('companies.invalid')} <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-orange-600">{t('companies.duplicates')} <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-orange-600">{t('companies.alreadyInDb')} <strong>{alreadyInDb.length}</strong></span>}
         </div>
-        {invalid.length > 0 && <UrlList title="❌ URLs inválidas descartadas" urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
-        {duplicatesInInput.length > 0 && <UrlList title="⚠️ Duplicadas (descartadas)" urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
-        {alreadyInDb.length > 0 && <UrlList title="🔁 Ya existían en la BBDD (descartadas)" urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {invalid.length > 0 && <UrlList title={`${t('companies.invalid')} URLs`} urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
+        {duplicatesInInput.length > 0 && <UrlList title={t('companies.duplicates')} urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {alreadyInDb.length > 0 && <UrlList title={t('companies.alreadyInDb')} urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
       </div>
     </div>
   );
 }
 
 function UrlList({ title, urls, colorClass }) {
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? urls : urls.slice(0, 3);
   return (
@@ -377,7 +381,7 @@ function UrlList({ title, urls, colorClass }) {
       </ul>
       {urls.length > 3 && (
         <button onClick={() => setExpanded(!expanded)} className="mt-2 text-xs underline opacity-70 hover:opacity-100">
-          {expanded ? 'Ver menos' : `Ver ${urls.length - 3} más...`}
+          {expanded ? t('companies.showLess') : t('companies.showMore', { n: urls.length - 3 })}
         </button>
       )}
     </div>

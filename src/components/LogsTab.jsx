@@ -1,17 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, STATUS, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 
 const PAGE_SIZE = 25;
 
-const FILTERS = [
-  { value: 'all',       label: 'Todos' },
-  { value: 'sent',      label: 'Enviados' },
-  { value: 'extracted', label: 'Extraídos' },
-  { value: 'failed',    label: 'Errores' },
-];
-
 export default function LogsTab({ userId }) {
+  const { t, i18n } = useTranslation();
   const [logs, setLogs]       = useState([]);
   const [total, setTotal]     = useState(0);
   const [loading, setLoading] = useState(true);
@@ -44,7 +39,14 @@ export default function LogsTab({ userId }) {
     }
   };
 
-  const formatDate = (d) => new Date(d).toLocaleDateString('es-ES', {
+  const FILTER_DEFS = [
+    { value: 'all',       label: t('logs.filterAll') },
+    { value: 'sent',      label: t('logs.filterSent') },
+    { value: 'extracted', label: t('logs.filterExtracted') },
+    { value: 'failed',    label: t('logs.filterFailed') },
+  ];
+
+  const formatDate = (d) => new Date(d).toLocaleDateString(i18n.language === 'es' ? 'es-ES' : 'en-US', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
 
@@ -53,19 +55,19 @@ export default function LogsTab({ userId }) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Logs"
-        meta={!loading ? `${total} registro${total !== 1 ? 's' : ''}` : null}
+        title={t('logs.title')}
+        meta={!loading ? `${total}` : null}
         actions={
           <button onClick={loadLogs} className={btn.secondary}>
             <Icon.Refresh />
-            Actualizar
+            {t('logs.refresh')}
           </button>
         }
       />
       {/* Filtros */}
       <div className="flex items-center gap-2 flex-wrap">
         <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
-          {FILTERS.map(f => (
+          {FILTER_DEFS.map(f => (
             <button key={f.value} onClick={() => setFilter(f.value)}
               className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
                 filter === f.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
@@ -81,7 +83,7 @@ export default function LogsTab({ userId }) {
       {loading ? (
         <div className="flex items-center justify-center py-16"><Spinner /></div>
       ) : logs.length === 0 ? (
-        <EmptyState message="No hay registros para mostrar" />
+        <EmptyState message={t('logs.noResults')} />
       ) : (
         <div className="space-y-2">
           {logs.map(log => {
@@ -135,7 +137,7 @@ export default function LogsTab({ userId }) {
         </div>
       )}
 
-      <p className="text-xs text-gray-400 text-center">Se actualiza cada 30 segundos</p>
+      <p className="text-xs text-gray-400 text-center">{t('logs.autoUpdate')}</p>
     </div>
   );
 }
