@@ -82,6 +82,16 @@ export default function EmpresasTab({ userId, plan }) {
   const maxUrls = plan?.plans?.max_urls ?? null; // null = ilimitado
   const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
 
+  // Traduce el error del trigger de límite (URL_LIMIT_REACHED) a un texto i18n
+  const friendlyError = (err) => {
+    const msg = err?.message || '';
+    if (msg.includes('URL_LIMIT_REACHED')) {
+      const m = msg.match(/allows (\d+)/);
+      return t('common.urlLimitReached', { max: m ? m[1] : (maxUrls ?? '') });
+    }
+    return msg;
+  };
+
   useEffect(() => {
     loadCompanies();
   }, [userId]);
@@ -112,7 +122,7 @@ export default function EmpresasTab({ userId, plan }) {
       setCompanies(data || []);
       await loadTotalUrlsCount();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -150,7 +160,7 @@ export default function EmpresasTab({ userId, plan }) {
       setShowForm(false);
       loadCompanies();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     }
   };
 
@@ -187,7 +197,7 @@ export default function EmpresasTab({ userId, plan }) {
       setBulkText('');
       loadCompanies();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     } finally {
       setBulkLoading(false);
     }
@@ -200,7 +210,7 @@ export default function EmpresasTab({ userId, plan }) {
       if (error) throw error;
       loadCompanies();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     }
   };
 
@@ -213,7 +223,7 @@ export default function EmpresasTab({ userId, plan }) {
       if (error) throw error;
       loadCompanies();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     }
   };
 

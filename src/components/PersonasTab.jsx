@@ -69,6 +69,16 @@ export default function PersonasTab({ userId, plan }) {
   const maxUrls = plan?.plans?.max_urls ?? null;
   const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
 
+  // Traduce el error del trigger de límite (URL_LIMIT_REACHED) a un texto i18n
+  const friendlyError = (err) => {
+    const msg = err?.message || '';
+    if (msg.includes('URL_LIMIT_REACHED')) {
+      const m = msg.match(/allows (\d+)/);
+      return t('common.urlLimitReached', { max: m ? m[1] : (maxUrls ?? '') });
+    }
+    return msg;
+  };
+
   useEffect(() => { loadPeople(); }, [userId]);
   useEffect(() => { setPage(0); }, [searchTerm]);
 
@@ -92,7 +102,7 @@ export default function PersonasTab({ userId, plan }) {
       setPeople(data || []);
       await loadTotalUrlsCount();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -122,7 +132,7 @@ export default function PersonasTab({ userId, plan }) {
       setNewPerson({ url: '', name: '' });
       setShowForm(false);
       loadPeople();
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(friendlyError(err)); }
   };
 
   const handleBulkImport = async () => {
@@ -148,7 +158,7 @@ export default function PersonasTab({ userId, plan }) {
       setBulkResult(analysis);
       setBulkText('');
       loadPeople();
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(friendlyError(err)); }
     finally { setBulkLoading(false); }
   };
 
@@ -158,7 +168,7 @@ export default function PersonasTab({ userId, plan }) {
       const { error } = await supabase.from('target_people').delete().eq('id', id);
       if (error) throw error;
       loadPeople();
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(friendlyError(err)); }
   };
 
   const handleToggleActive = async (id, current) => {
@@ -166,7 +176,7 @@ export default function PersonasTab({ userId, plan }) {
       const { error } = await supabase.from('target_people').update({ active: !current }).eq('id', id);
       if (error) throw error;
       loadPeople();
-    } catch (err) { setError(err.message); }
+    } catch (err) { setError(friendlyError(err)); }
   };
 
   const filtered = people.filter((p) =>

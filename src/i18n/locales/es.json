@@ -245,6 +245,7 @@
     "clearSelection": "Limpiar selección",
     "clearFilters": "Limpiar filtros",
     "retry": "Reintentar",
+    "urlLimitReached": "Has alcanzado el límite de {{max}} URLs de tu plan",
     "copyright": "© 2026 BusinessClipping. Todos los derechos reservados."
   },
   "language": {

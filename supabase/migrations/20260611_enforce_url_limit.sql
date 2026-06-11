@@ -7,23 +7,19 @@
 -- What it does:
 --   After any INSERT or UPDATE on target_companies / target_people, recomputes
 --   the user's total ACTIVE URLs across both tables and rejects the whole
---   statement if it exceeds the max_urls of their active plan.
+--   statement if it exceeds the max_urls of their effective plan.
 --
 -- Why AFTER ... FOR EACH STATEMENT (and not BEFORE ROW):
 --   A BEFORE ROW trigger running COUNT(*) cannot see sibling rows inserted in
 --   the same multi-row INSERT (MVCC command-id visibility), so a single bulk
 --   insert could blow past the limit. An AFTER STATEMENT trigger with a
 --   transition table sees the final state, counts once, and aborts atomically.
---
 --   Covering UPDATE closes the "insert inactive, then toggle active" bypass.
 --
--- Policy notes:
---   * max_urls IS NULL on the plan  -> unlimited (allowed).
---   * No active plan row at all      -> treated as UNLIMITED here, matching the
---                                       previous behaviour. If you want to block
---                                       users without a plan instead, change the
---                                       `CONTINUE` in the "no plan" branch to a
---                                       RAISE EXCEPTION (see inline comment).
+-- Effective plan resolution:
+--   1. The user's active plan row (status trialing/active/past_due).
+--   2. If the user has NO such row, fall back to the 'free' plan limit.
+--   3. max_urls IS NULL on the resolved plan -> unlimited (allowed).
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 0. Supporting indexes (cheap COUNT on active rows per user)
@@ -46,13 +42,14 @@ AS $$
 DECLARE
   r          RECORD;
   v_max_urls INTEGER;
+  v_found    BOOLEAN;
   v_current  INTEGER;
 BEGIN
   -- Iterate over every distinct user touched by this statement.
   -- `affected_rows` is the transition table declared on the triggers below.
   FOR r IN SELECT DISTINCT user_id FROM affected_rows LOOP
 
-    -- Resolve the user's active plan limit (NULL column = unlimited).
+    -- 1) Resolve the user's active plan limit (NULL column = unlimited).
     SELECT p.max_urls
       INTO v_max_urls
       FROM user_plans up
@@ -62,17 +59,16 @@ BEGIN
      ORDER BY up.updated_at DESC NULLS LAST   -- deterministic if duplicates exist
      LIMIT 1;
 
-    IF NOT FOUND THEN
-      -- No active plan row for this user.
-      -- Current behaviour: allow (unlimited). To block instead, replace
-      -- the next line with:
-      --   RAISE EXCEPTION 'NO_ACTIVE_PLAN: no active plan for user'
-      --     USING ERRCODE = 'P0001';
-      CONTINUE;
+    v_found := FOUND;
+
+    -- 2) No active plan row -> fall back to the Free plan limit.
+    IF NOT v_found THEN
+      SELECT max_urls INTO v_max_urls FROM plans WHERE id = 'free';
     END IF;
 
+    -- 3) Unlimited (resolved plan has no cap, or 'free' plan is undefined).
     IF v_max_urls IS NULL THEN
-      CONTINUE;                               -- unlimited plan
+      CONTINUE;
     END IF;
 
     -- Count current ACTIVE URLs across both tables (final post-statement state).
@@ -97,35 +93,27 @@ END;
 $$;
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 2. Triggers on target_companies (INSERT + UPDATE)
+-- 2. Trigger on target_companies (INSERT + UPDATE)
+--    NOTE: no column list (OF active) — Postgres forbids a column list together
+--    with transition tables. The function is cheap, so firing on every UPDATE is fine.
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP TRIGGER IF EXISTS trg_check_url_limit_companies     ON target_companies;  -- old per-row trigger, if present
 DROP TRIGGER IF EXISTS trg_check_url_limit_companies_ins ON target_companies;
 DROP TRIGGER IF EXISTS trg_check_url_limit_companies_upd ON target_companies;
-DROP TRIGGER IF EXISTS trg_check_url_limit_companies     ON target_companies;  -- old per-row trigger, if present
 
-CREATE TRIGGER trg_check_url_limit_companies_ins
-  AFTER INSERT ON target_companies
-  REFERENCING NEW TABLE AS affected_rows
-  FOR EACH STATEMENT EXECUTE FUNCTION check_user_url_limit();
-
-CREATE TRIGGER trg_check_url_limit_companies_upd
-  AFTER UPDATE OF active ON target_companies
+CREATE TRIGGER trg_check_url_limit_companies
+  AFTER INSERT OR UPDATE ON target_companies
   REFERENCING NEW TABLE AS affected_rows
   FOR EACH STATEMENT EXECUTE FUNCTION check_user_url_limit();
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 3. Triggers on target_people (INSERT + UPDATE)
+-- 3. Trigger on target_people (INSERT + UPDATE)
 -- ─────────────────────────────────────────────────────────────────────────────
+DROP TRIGGER IF EXISTS trg_check_url_limit_people     ON target_people;        -- old per-row trigger, if present
 DROP TRIGGER IF EXISTS trg_check_url_limit_people_ins ON target_people;
 DROP TRIGGER IF EXISTS trg_check_url_limit_people_upd ON target_people;
-DROP TRIGGER IF EXISTS trg_check_url_limit_people     ON target_people;        -- old per-row trigger, if present
 
-CREATE TRIGGER trg_check_url_limit_people_ins
-  AFTER INSERT ON target_people
-  REFERENCING NEW TABLE AS affected_rows
-  FOR EACH STATEMENT EXECUTE FUNCTION check_user_url_limit();
-
-CREATE TRIGGER trg_check_url_limit_people_upd
-  AFTER UPDATE OF active ON target_people
+CREATE TRIGGER trg_check_url_limit_people
+  AFTER INSERT OR UPDATE ON target_people
   REFERENCING NEW TABLE AS affected_rows
   FOR EACH STATEMENT EXECUTE FUNCTION check_user_url_limit();
