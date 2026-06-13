@@ -6,8 +6,9 @@ import {
 import { supabase } from '../supabaseClient';
 import { PageHeader } from './ui.jsx';
 import PeriodButtons from './PeriodButtons';
+import ActivityHeatmap from './ActivityHeatmap';
 import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
-import { buildActivitySeries } from '../lib/activitySeries';
+import { buildActivitySeries, buildActivityHeatmap } from '../lib/activitySeries';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function fmtNum(n) {
@@ -569,6 +570,10 @@ export default function DashboardTab({ userId }) {
     () => computeDashboard(filteredCurr, rawPrev, currTopics, prevTopics, granularity, labels),
     [filteredCurr, rawPrev, currTopics, prevTopics, granularity, labels],
   );
+  const heatmap = useMemo(
+    () => buildActivityHeatmap(filteredCurr, granularity),
+    [filteredCurr, granularity],
+  );
 
   const hasFilters = selectedAuthors.length > 0 || selectedListIds.length > 0;
 
@@ -651,6 +656,9 @@ export default function DashboardTab({ userId }) {
           <TrendingTopics topics={data.trendingTopics} />
         </div>
       </div>
+
+      {/* Fila intermedia: Heatmap de actividad por franja */}
+      <ActivityHeatmap data={heatmap} />
 
       {/* Fila 3: Top autores (33%) + Posts destacados (67%) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">

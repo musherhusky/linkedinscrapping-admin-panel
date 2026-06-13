@@ -67,6 +67,7 @@
       "posts": "Posts",
       "reactions": "Reacciones"
     },
+    "heatmap": { "title": "Actividad por franja" },
     "trending": { "title": "Temas en Tendencia" },
     "topAuthors": { "title": "Top Autores" },
     "featured": {

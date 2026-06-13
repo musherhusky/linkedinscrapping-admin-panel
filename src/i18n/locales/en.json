@@ -67,6 +67,7 @@
       "posts": "Posts",
       "reactions": "Reactions"
     },
+    "heatmap": { "title": "Activity by time slot" },
     "trending": { "title": "Trending Topics" },
     "topAuthors": { "title": "Top Authors" },
     "featured": {
