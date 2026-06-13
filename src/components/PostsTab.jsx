@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, input, STATUS, Icon, Spinner, StatusBadge, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import PeriodButtons from './PeriodButtons';
-import { PERIODS, periodHours } from '../lib/periods';
+import { periodHours } from '../lib/periods';
 
 const PAGE_SIZE = 20;
 
@@ -13,6 +13,7 @@ function FilterPanel({
   appliedDateFrom, appliedDateTo, appliedAuthors, appliedListIds,
   statusFilter, setStatusFilter,
   selectedListIds, setSelectedListIds,
+  appliedPeriod,
   hasActiveFilters, onApply, onClear,
 }) {
   const { t, i18n } = useTranslation();
@@ -27,13 +28,15 @@ function FilterPanel({
   const [calMonth, setCalMonth] = useState(today.getMonth());
   const [draftFrom, setDraftFrom] = useState(appliedDateFrom || '');
   const [draftTo,   setDraftTo]   = useState(appliedDateTo   || '');
+  const [draftPeriod, setDraftPeriod] = useState(appliedPeriod || null);
 
   useEffect(() => {
     setDraftAuthors(appliedAuthors);
     setDraftListIds(appliedListIds);
     setDraftFrom(appliedDateFrom || '');
     setDraftTo(appliedDateTo     || '');
-  }, [appliedDateFrom, appliedDateTo, appliedAuthors, appliedListIds]);
+    setDraftPeriod(appliedPeriod || null);
+  }, [appliedDateFrom, appliedDateTo, appliedAuthors, appliedListIds, appliedPeriod]);
 
   const toggleAuthor = (a) =>
     setDraftAuthors(prev => prev.includes(a) ? prev.filter(x => x !== a) : [...prev, a]);
@@ -41,19 +44,13 @@ function FilterPanel({
   const toggleList = (id) =>
     setDraftListIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
-  const handleApply = () => onApply(draftFrom, draftTo, draftAuthors, draftListIds);
+  const handleApply = () => onApply(draftFrom, draftTo, draftAuthors, draftListIds, draftPeriod);
 
-  // Quick period buttons -> prefill the calendar range (local YYYY-MM-DD).
-  const fmtLocal = (date) =>
-    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const nowMs = Date.now();
-  const todayStr = fmtLocal(new Date(nowMs));
-  const periodFromStr = (hours) => fmtLocal(new Date(nowMs - hours * 60 * 60 * 1000));
-  const activePeriod =
-    PERIODS.find((p) => draftTo === todayStr && draftFrom === periodFromStr(p.hours))?.key || null;
+  // Quick period buttons -> exact rolling window (same semantics as the Dashboard).
+  // A period and a manual calendar range are mutually exclusive.
   const applyPeriod = (key) => {
-    setDraftFrom(periodFromStr(periodHours(key)));
-    setDraftTo(todayStr);
+    setDraftPeriod(key);
+    setDraftFrom(''); setDraftTo('');
   };
 
   const filteredAuthors = authorSearch
@@ -65,6 +62,7 @@ function FilterPanel({
     : lists;
 
   const handleDayClick = (dateStr) => {
+    setDraftPeriod(null); // un rango manual anula el periodo rápido
     if (!draftFrom || (draftFrom && draftTo)) {
       setDraftFrom(dateStr); setDraftTo('');
     } else {
@@ -115,7 +113,7 @@ function FilterPanel({
         {/* Periodo rápido */}
         <div className="space-y-2">
           <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('posts.period')}</p>
-          <PeriodButtons value={activePeriod} onChange={applyPeriod} className="flex-wrap" />
+          <PeriodButtons value={draftPeriod} onChange={applyPeriod} className="flex-wrap" />
         </div>
 
         <div className="border-t border-gray-100" />
@@ -423,6 +421,7 @@ export default function PostsTab({ userId }) {
   const [searchTerm, setSearchTerm]           = useState('');
   const [dateFrom, setDateFrom]               = useState('');
   const [dateTo, setDateTo]                   = useState('');
+  const [period, setPeriod]                   = useState(null);
   const [selectedAuthors, setSelectedAuthors] = useState([]);
   const [selectedListIds, setSelectedListIds] = useState([]);
   const [lists, setLists]                     = useState([]);
@@ -437,8 +436,8 @@ export default function PostsTab({ userId }) {
       .then(({ data }) => { if (data) setLists(data); });
   }, [userId]);
 
-  useEffect(() => { setPage(0); }, [statusFilter, repostFilter, dateFrom, dateTo, selectedAuthors, selectedListIds]);
-  useEffect(() => { loadPosts(); }, [userId, statusFilter, repostFilter, dateFrom, dateTo, selectedAuthors, selectedListIds, page]);
+  useEffect(() => { setPage(0); }, [statusFilter, repostFilter, dateFrom, dateTo, period, selectedAuthors, selectedListIds]);
+  useEffect(() => { loadPosts(); }, [userId, statusFilter, repostFilter, dateFrom, dateTo, period, selectedAuthors, selectedListIds, page]);
 
   const loadPosts = async () => {
     try {
@@ -451,8 +450,14 @@ export default function PostsTab({ userId }) {
       if (statusFilter !== 'all')       q = q.eq('status', statusFilter);
       if (repostFilter === 'original')  q = q.eq('is_repost', false);
       if (repostFilter === 'repost')    q = q.eq('is_repost', true);
-      if (dateFrom)                     q = q.gte('fecha_post', `${dateFrom}T00:00:00`);
-      if (dateTo)                       q = q.lte('fecha_post', `${dateTo}T23:59:59`);
+      if (period) {
+        // Ventana rodante exacta (mismas semánticas que el Dashboard)
+        const fromISO = new Date(Date.now() - periodHours(period) * 60 * 60 * 1000).toISOString();
+        q = q.gte('fecha_post', fromISO);
+      } else {
+        if (dateFrom)                   q = q.gte('fecha_post', `${dateFrom}T00:00:00`);
+        if (dateTo)                     q = q.lte('fecha_post', `${dateTo}T23:59:59`);
+      }
       if (selectedAuthors.length)       q = q.in('author_name', selectedAuthors);
       if (selectedListIds.length) {
         const { data: items } = await supabase
@@ -484,13 +489,14 @@ export default function PostsTab({ userId }) {
     }
   };
 
-  const handleApply = (df, dt, da, dl) => {
+  const handleApply = (df, dt, da, dl, p) => {
     setDateFrom(df); setDateTo(dt); setSelectedAuthors(da); setSelectedListIds(dl);
+    setPeriod(p ?? null);
     setShowFilters(false);
   };
 
   const clearFilters = () => {
-    setDateFrom(''); setDateTo(''); setSelectedAuthors([]); setSelectedListIds([]);
+    setDateFrom(''); setDateTo(''); setPeriod(null); setSelectedAuthors([]); setSelectedListIds([]);
     setStatusFilter('all'); setRepostFilter('all'); setSearchTerm('');
     setShowFilters(false);
   };
@@ -503,7 +509,7 @@ export default function PostsTab({ userId }) {
     return new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
-  const hasActiveFilters = dateFrom || dateTo || statusFilter !== 'all' || repostFilter !== 'all' || searchTerm || selectedAuthors.length > 0 || selectedListIds.length > 0;
+  const hasActiveFilters = dateFrom || dateTo || period || statusFilter !== 'all' || repostFilter !== 'all' || searchTerm || selectedAuthors.length > 0 || selectedListIds.length > 0;
   const totalPages = Math.ceil(totalCount / PAGE_SIZE);
 
   const visiblePosts = searchTerm
@@ -517,6 +523,7 @@ export default function PostsTab({ userId }) {
   const filterPanelProps = {
     authors, lists,
     appliedDateFrom: dateFrom, appliedDateTo: dateTo, appliedAuthors: selectedAuthors, appliedListIds: selectedListIds,
+    appliedPeriod: period,
     statusFilter, setStatusFilter,
     selectedListIds, setSelectedListIds,
     hasActiveFilters, onApply: handleApply, onClear: clearFilters,
@@ -571,7 +578,7 @@ export default function PostsTab({ userId }) {
             className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
         </div>
 
-        {(selectedAuthors.length > 0 || dateFrom || dateTo) && (
+        {(selectedAuthors.length > 0 || dateFrom || dateTo || period) && (
           <div className="flex flex-wrap gap-1.5">
             {selectedAuthors.map(a => (
               <span key={a} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
@@ -579,6 +586,12 @@ export default function PostsTab({ userId }) {
                 <button onClick={() => removeAuthor(a)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
               </span>
             ))}
+            {period && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                {t(`period.${period}`)}
+                <button onClick={() => setPeriod(null)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
+              </span>
+            )}
             {(dateFrom || dateTo) && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
                 {dateFrom || '…'} → {dateTo || '…'}
