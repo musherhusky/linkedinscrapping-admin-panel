@@ -42,7 +42,6 @@ export default function LogsTab({ userId }) {
   const FILTER_DEFS = [
     { value: 'all',       label: t('logs.filterAll') },
     { value: 'sent',      label: t('logs.filterSent') },
-    { value: 'extracted', label: t('logs.filterExtracted') },
     { value: 'failed',    label: t('logs.filterFailed') },
   ];
 

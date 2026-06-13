@@ -247,7 +247,6 @@
     "autoUpdate": "Se actualiza cada 30 segundos",
     "filterAll": "Todos",
     "filterSent": "Enviados",
-    "filterExtracted": "Extraídos",
     "filterFailed": "Errores"
   },
   "common": {
