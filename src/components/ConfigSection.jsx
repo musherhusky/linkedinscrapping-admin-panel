@@ -67,13 +67,14 @@ export default function ConfigSection({ userId, plan, timezone }) {
   return (
     <div className="flex flex-col lg:flex-row gap-5">
       <aside className="lg:w-64 lg:shrink-0">
-        <nav className="bg-white rounded-lg border border-gray-200 p-1.5 lg:sticky lg:top-4 space-y-0.5">
+        <nav aria-label={t('nav.config')} className="bg-white rounded-lg border border-gray-200 p-1.5 lg:sticky lg:top-4 space-y-0.5">
           {items.map((item) => {
             const active = subTab === item.id;
             return (
               <button
                 key={item.id}
                 onClick={() => setSubTab(item.id)}
+                aria-current={active ? 'page' : undefined}
                 className={`w-full flex items-start gap-2.5 px-3 py-2.5 rounded-md text-left transition-colors ${
                   active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'
                 }`}
