@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, input, STATUS, Icon, Spinner, StatusBadge, Pagination, EmptyState, PageHeader } from './ui.jsx';
+import PeriodButtons from './PeriodButtons';
+import { PERIODS, periodHours } from '../lib/periods';
 
 const PAGE_SIZE = 20;
 
@@ -40,6 +42,18 @@ function FilterPanel({
     setDraftListIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
 
   const handleApply = () => onApply(draftFrom, draftTo, draftAuthors, draftListIds);
+
+  // Quick period buttons -> prefill the calendar range (local YYYY-MM-DD).
+  const fmtLocal = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const todayStr = fmtLocal(new Date());
+  const periodFromStr = (hours) => fmtLocal(new Date(Date.now() - hours * 60 * 60 * 1000));
+  const activePeriod =
+    PERIODS.find((p) => draftTo === todayStr && draftFrom === periodFromStr(p.hours))?.key || null;
+  const applyPeriod = (key) => {
+    setDraftFrom(periodFromStr(periodHours(key)));
+    setDraftTo(todayStr);
+  };
 
   const filteredAuthors = authorSearch
     ? authors.filter(a => a.toLowerCase().includes(authorSearch.toLowerCase()))
@@ -96,6 +110,14 @@ function FilterPanel({
             <button onClick={onClear} className="text-xs text-gray-500 hover:text-gray-700">{t('posts.clearFilters')}</button>
           )}
         </div>
+
+        {/* Periodo rápido */}
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('posts.period')}</p>
+          <PeriodButtons value={activePeriod} onChange={applyPeriod} className="flex-wrap" />
+        </div>
+
+        <div className="border-t border-gray-100" />
 
         {/* Calendario de rango */}
         <div className="space-y-2">
