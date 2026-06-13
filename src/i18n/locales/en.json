@@ -11,6 +11,12 @@
     "system": "System",
     "logout": "Sign out"
   },
+  "period": {
+    "24h": "24h",
+    "7d": "7d",
+    "30d": "30d",
+    "90d": "90d"
+  },
   "login": {
     "title": "Sign in",
     "subtitle": "Enter your credentials to access",
@@ -57,6 +63,7 @@
     },
     "chart": {
       "title": "Weekly Activity",
+      "titleHourly": "Hourly Activity",
       "posts": "Posts",
       "reactions": "Reactions"
     },
@@ -85,6 +92,7 @@
     "clearFilters": "Clear",
     "removeAll": "Remove all",
     "dateRange": "Publish date",
+    "period": "Period",
     "author": "Author",
     "searchAuthor": "Search author...",
     "searchList": "Search list...",

@@ -11,6 +11,12 @@
     "system": "Sistema",
     "logout": "Cerrar sesión"
   },
+  "period": {
+    "24h": "24h",
+    "7d": "7d",
+    "30d": "30d",
+    "90d": "90d"
+  },
   "login": {
     "title": "Iniciar sesión",
     "subtitle": "Introduce tus credenciales para acceder",
@@ -57,6 +63,7 @@
     },
     "chart": {
       "title": "Actividad Semanal",
+      "titleHourly": "Actividad por Hora",
       "posts": "Posts",
       "reactions": "Reacciones"
     },
@@ -85,6 +92,7 @@
     "clearFilters": "Limpiar",
     "removeAll": "Quitar todos",
     "dateRange": "Fecha publicación",
+    "period": "Período",
     "author": "Autor",
     "searchAuthor": "Buscar autor...",
     "searchList": "Buscar lista...",
