@@ -354,6 +354,51 @@ function PostCard({ post, formatDate }) {
   );
 }
 
+// Compact card used by the grid ("cards") view.
+function PostGridCard({ post, formatDate }) {
+  const { t } = useTranslation();
+  const isRepost = post.is_repost;
+
+  return (
+    <div className="bg-white rounded-lg border border-gray-200 p-3 hover:border-gray-300 transition-colors flex flex-col h-full">
+      <div className="flex items-center gap-2 flex-wrap mb-2">
+        <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+          post.source_type === 'person' ? 'bg-purple-50 text-purple-700' : 'bg-gray-100 text-gray-600'
+        }`}>
+          {post.source_type === 'person' ? `👤 ${t('posts.sourcePerson')}` : `🏢 ${t('posts.sourceCompany')}`}
+        </span>
+        {isRepost && (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700">
+            {t('posts.repost')}
+          </span>
+        )}
+      </div>
+
+      {post.author_name && (
+        <p className="text-xs text-gray-400 truncate mb-1">{post.author_name}</p>
+      )}
+
+      <p className="text-sm font-medium text-gray-900 line-clamp-3 mb-1">
+        {post.titulo || t('posts.noTitle')}
+      </p>
+
+      {post.url && (
+        <a href={post.url} target="_blank" rel="noopener noreferrer"
+          className="text-xs text-gray-400 hover:text-blue-600 truncate block transition-colors">
+          {post.url}
+        </a>
+      )}
+
+      <div className="mt-auto">
+        <ReactionsBar reactions={post.reactions} likes={post.likes} comments={post.comments} shares={post.shares} />
+        <p className="text-xs text-gray-400 mt-2">
+          {post.fecha_post ? formatDate(post.fecha_post) : formatDate(post.created_at)}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 const REACTION_EMOJIS = {
   LIKE: '👍', PRAISE: '👏', EMPATHY: '❤️',
   INTEREST: '🤔', ENTERTAINMENT: '😄', APPRECIATION: '🙏',
@@ -412,6 +457,10 @@ export default function PostsTab({ userId }) {
   const [loading, setLoading]       = useState(true);
   const [showFilters, setShowFilters] = useState(false);
   const [authors, setAuthors]       = useState([]);
+  const [viewMode, setViewMode]     = useState(() => {
+    try { return localStorage.getItem('postsViewMode') === 'cards' ? 'cards' : 'list'; }
+    catch { return 'list'; }
+  });
 
   const [statusFilter, setStatusFilter]       = useState('all');
   const [repostFilter, setRepostFilter]       = useState('all');
@@ -484,6 +533,11 @@ export default function PostsTab({ userId }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const changeView = (mode) => {
+    setViewMode(mode);
+    try { localStorage.setItem('postsViewMode', mode); } catch { /* ignore */ }
   };
 
   const handleApply = (df, dt, da, dl, p) => {
@@ -559,10 +613,28 @@ export default function PostsTab({ userId }) {
           title={t('posts.title')}
           meta={!loading ? `${totalCount} posts${hasActiveFilters ? ` · ${t('posts.activeFilters')}` : ''}` : null}
           actions={
-            <button onClick={loadPosts} className={btn.secondary}>
-              <Icon.Refresh />
-              <span className="hidden sm:inline">{t('posts.refresh')}</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
+                <button onClick={() => changeView('list')} aria-label={t('posts.viewList')} title={t('posts.viewList')}
+                  aria-pressed={viewMode === 'list'}
+                  className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                  </svg>
+                </button>
+                <button onClick={() => changeView('cards')} aria-label={t('posts.viewCards')} title={t('posts.viewCards')}
+                  aria-pressed={viewMode === 'cards'}
+                  className={`p-1.5 rounded transition-colors ${viewMode === 'cards' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1V5zM4 14a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1v-5z"/>
+                  </svg>
+                </button>
+              </div>
+              <button onClick={loadPosts} className={btn.secondary}>
+                <Icon.Refresh />
+                <span className="hidden sm:inline">{t('posts.refresh')}</span>
+              </button>
+            </div>
           }
         />
 
@@ -605,6 +677,12 @@ export default function PostsTab({ userId }) {
             message={t('posts.noResults')}
             action={hasActiveFilters ? { label: t('common.clearFilters'), onClick: clearFilters } : null}
           />
+        ) : viewMode === 'cards' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+            {visiblePosts.map(post => (
+              <PostGridCard key={post.id} post={post} formatDate={formatDate} />
+            ))}
+          </div>
         ) : (
           <div className="space-y-2">
             {visiblePosts.map(post => (
