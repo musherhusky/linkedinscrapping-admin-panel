@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
-import { btn, input, STATUS, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
+import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import PeriodButtons from './PeriodButtons';
 import { periodHours } from '../lib/periods';
 
@@ -288,14 +288,13 @@ function FilterPanel({
 // ── PostCard ──────────────────────────────────────────────────────────────────
 function PostCard({ post, formatDate }) {
   const { t } = useTranslation();
-  const s = STATUS[post.status] || STATUS.extracted;
 
   const isRepost       = post.is_repost;
   const hasOwnComment  = isRepost && !!post.repost_comment?.trim();
   const isSilentRepost = isRepost && !post.repost_comment?.trim();
 
   return (
-    <div className={`bg-white rounded-lg border border-gray-200 border-l-4 ${s.border} p-3 hover:border-gray-300 transition-colors`}>
+    <div className="bg-white rounded-lg border border-gray-200 p-3 hover:border-gray-300 transition-colors">
 
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
