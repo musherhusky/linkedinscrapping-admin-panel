@@ -96,6 +96,8 @@
     "noResults": "No hay posts para mostrar",
     "loading": "Cargando posts...",
     "refresh": "Actualizar",
+    "viewList": "Vista lista",
+    "viewCards": "Vista tarjetas",
     "applyFilters": "Aplicar filtros",
     "filters": "Filtros",
     "clearFilters": "Limpiar",
