@@ -17,6 +17,14 @@
     "30d": "30d",
     "90d": "90d"
   },
+  "configSection": {
+    "settingsSub": "Plan, envíos y sincronización",
+    "companiesSub": "Empresas monitorizadas",
+    "peopleSub": "Personas monitorizadas",
+    "listsSub": "Listas de seguimiento",
+    "statsSub": "Métricas y resumen",
+    "logsSub": "Actividad y errores"
+  },
   "login": {
     "title": "Iniciar sesión",
     "subtitle": "Introduce tus credenciales para acceder",
