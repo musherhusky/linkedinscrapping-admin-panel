@@ -595,7 +595,7 @@ export default function PostsTab({ userId }) {
   return (
     <div className="flex flex-col md:flex-row gap-5">
 
-      <aside className={`${filtersOpen ? 'md:w-52' : 'md:w-0'} md:shrink-0`}>
+      <aside className={`${filtersOpen ? 'md:w-60' : 'md:w-0'} md:shrink-0 md:order-last`}>
         <div className="md:hidden">
           <button onClick={() => setShowFilters(!showFilters)}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-md border text-sm font-medium transition-colors ${
