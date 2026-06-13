@@ -5,6 +5,9 @@ import {
 } from 'recharts';
 import { supabase } from '../supabaseClient';
 import { PageHeader } from './ui.jsx';
+import PeriodButtons from './PeriodButtons';
+import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
+import { buildActivitySeries } from '../lib/activitySeries';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function fmtNum(n) {
@@ -198,15 +201,16 @@ function ChartTooltip({ active, payload, label }) {
   );
 }
 
-function WeeklyChart({ data }) {
+function WeeklyChart({ data, granularity = 'day' }) {
   const { t } = useTranslation();
+  const title = granularity === 'hour' ? t('dashboard.chart.titleHourly') : t('dashboard.chart.title');
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-1.5">
         <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
         </svg>
-        {t('dashboard.chart.title')}
+        {title}
       </h2>
       {data.length === 0
         ? <p className="text-sm text-gray-400 text-center py-16">{t('dashboard.noData')}</p>
@@ -375,8 +379,9 @@ function FeaturedPosts({ posts }) {
 // ── Cómputo de datos ──────────────────────────────────────────────────────────
 const DAY_NAMES_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_NAMES_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const HOUR_LABELS  = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
 
-function computeDashboard(curr, prev, currTopics, prevTopics, dayNames) {
+function computeDashboard(curr, prev, currTopics, prevTopics, granularity, labels) {
   const postsCount    = curr.length;
   const reactTotal    = curr.reduce((s, p) => s + totalReactions(p), 0);
   const commTotal     = curr.reduce((s, p) => s + (p.comments || 0), 0);
@@ -387,13 +392,8 @@ function computeDashboard(curr, prev, currTopics, prevTopics, dayNames) {
   const prevReactTotal = prev.reduce((s, p) => s + totalReactions(p), 0);
   const prevCommTotal  = prev.reduce((s, p) => s + (p.comments || 0), 0);
 
-  // Actividad por día de semana (lunes primero)
-  const byDow = Array.from({ length: 7 }, (_, i) => ({ day: dayNames[i], posts: 0, reactions: 0 }));
-  curr.forEach(p => {
-    const d = new Date(p.fecha_post || p.created_at);
-    if (!isNaN(d)) { byDow[d.getDay()].posts++; byDow[d.getDay()].reactions += totalReactions(p); }
-  });
-  const weeklyActivity = [...byDow.slice(1), byDow[0]];
+  // Actividad: por hora cuando el periodo es 24h, si no por día de semana
+  const weeklyActivity = buildActivitySeries(curr, granularity, labels, totalReactions);
 
   // Top autores
   const authorMap = {};
@@ -454,7 +454,7 @@ export default function DashboardTab({ userId }) {
   const [prevTopics, setPrevTopics] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [error, setError]       = useState('');
-  const [days, setDays]         = useState(30);
+  const [periodKey, setPeriodKey] = useState(DEFAULT_PERIOD);
 
   const [lists, setLists]               = useState([]);
   const [listItems, setListItems]       = useState([]);
@@ -468,7 +468,7 @@ export default function DashboardTab({ userId }) {
       .then(({ data }) => setListItems(data || []));
   }, [userId]);
 
-  useEffect(() => { loadRaw(); }, [userId, days]);
+  useEffect(() => { loadRaw(); }, [userId, periodKey]);
 
   const loadRaw = async () => {
     setLoading(true);
@@ -476,11 +476,13 @@ export default function DashboardTab({ userId }) {
     setSelectedAuthors([]);
     setSelectedListIds([]);
     try {
+      const hours    = periodHours(periodKey);
+      const ms       = hours * 60 * 60 * 1000;
       const now      = new Date();
-      const dateFrom = new Date(now); dateFrom.setDate(now.getDate() - days);
-      const datePrev = new Date(dateFrom); datePrev.setDate(dateFrom.getDate() - days);
-      const fromISO  = isoDate(dateFrom);
-      const prevISO  = isoDate(datePrev);
+      const dateFrom = new Date(now.getTime() - ms);
+      const datePrev = new Date(dateFrom.getTime() - ms);
+      const fromISO  = dateFrom.toISOString();
+      const prevISO  = datePrev.toISOString();
 
       const [{ data: curr, error: err }, { data: prev }] = await Promise.all([
         supabase.from('posts')
@@ -560,8 +562,14 @@ export default function DashboardTab({ userId }) {
     return posts;
   }, [rawCurr, selectedAuthors, selectedListIds, listItems]);
 
-  const dayNames = i18n.language === 'es' ? DAY_NAMES_ES : DAY_NAMES_EN;
-  const data = useMemo(() => computeDashboard(filteredCurr, rawPrev, currTopics, prevTopics, dayNames), [filteredCurr, rawPrev, currTopics, prevTopics, dayNames]);
+  const granularity = periodKey === '24h' ? 'hour' : 'day';
+  const labels = granularity === 'hour'
+    ? HOUR_LABELS
+    : (i18n.language === 'es' ? DAY_NAMES_ES : DAY_NAMES_EN);
+  const data = useMemo(
+    () => computeDashboard(filteredCurr, rawPrev, currTopics, prevTopics, granularity, labels),
+    [filteredCurr, rawPrev, currTopics, prevTopics, granularity, labels],
+  );
 
   const hasFilters = selectedAuthors.length > 0 || selectedListIds.length > 0;
 
@@ -583,10 +591,7 @@ export default function DashboardTab({ userId }) {
       <PageHeader
         title={t('nav.dashboard')}
         actions={
-          <select value={days} onChange={e => setDays(Number(e.target.value))}
-            className="text-sm border border-gray-300 rounded-md px-2.5 py-1.5 text-gray-700 focus:outline-none focus:ring-1 focus:ring-blue-500">
-            {[7, 14, 30, 90].map(v => <option key={v} value={v}>{t(`dashboard.period.${v}d`)}</option>)}
-          </select>
+          <PeriodButtons value={periodKey} onChange={setPeriodKey} />
         }
       />
 
@@ -641,7 +646,7 @@ export default function DashboardTab({ userId }) {
       {/* Fila 2: Gráfico (75%) + Temas en tendencia (25%) */}
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4 items-stretch">
         <div className="lg:col-span-3 flex flex-col" style={{ minHeight: 320 }}>
-          <WeeklyChart data={data.weeklyActivity} />
+          <WeeklyChart data={data.weeklyActivity} granularity={granularity} />
         </div>
         <div className="flex flex-col">
           <TrendingTopics topics={data.trendingTopics} />
