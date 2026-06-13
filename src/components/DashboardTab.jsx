@@ -15,7 +15,6 @@ function fmtNum(n) {
   if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}K`;
   return new Intl.NumberFormat('es-ES').format(n);
 }
-function isoDate(d) { return d.toISOString().split('T')[0]; }
 function pctChange(curr, prev) {
   if (!prev) return null;
   return Math.round(((curr - prev) / prev) * 100);
