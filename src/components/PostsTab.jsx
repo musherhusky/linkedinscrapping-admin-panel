@@ -46,8 +46,9 @@ function FilterPanel({
   // Quick period buttons -> prefill the calendar range (local YYYY-MM-DD).
   const fmtLocal = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  const todayStr = fmtLocal(new Date());
-  const periodFromStr = (hours) => fmtLocal(new Date(Date.now() - hours * 60 * 60 * 1000));
+  const nowMs = Date.now();
+  const todayStr = fmtLocal(new Date(nowMs));
+  const periodFromStr = (hours) => fmtLocal(new Date(nowMs - hours * 60 * 60 * 1000));
   const activePeriod =
     PERIODS.find((p) => draftTo === todayStr && draftFrom === periodFromStr(p.hours))?.key || null;
   const applyPeriod = (key) => {
