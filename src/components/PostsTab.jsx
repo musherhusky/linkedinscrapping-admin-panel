@@ -113,7 +113,7 @@ function FilterPanel({
         {/* Periodo rápido */}
         <div className="space-y-2">
           <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('posts.period')}</p>
-          <PeriodButtons value={draftPeriod} onChange={applyPeriod} className="flex-wrap" />
+          <PeriodButtons value={draftPeriod} onChange={applyPeriod} fill />
         </div>
 
         <div className="border-t border-gray-100" />
@@ -461,6 +461,10 @@ export default function PostsTab({ userId }) {
     try { return localStorage.getItem('postsViewMode') === 'cards' ? 'cards' : 'list'; }
     catch { return 'list'; }
   });
+  const [filtersOpen, setFiltersOpen] = useState(() => {
+    try { return localStorage.getItem('postsFiltersOpen') !== 'false'; }
+    catch { return true; }
+  });
 
   const [statusFilter, setStatusFilter]       = useState('all');
   const [repostFilter, setRepostFilter]       = useState('all');
@@ -540,6 +544,14 @@ export default function PostsTab({ userId }) {
     try { localStorage.setItem('postsViewMode', mode); } catch { /* ignore */ }
   };
 
+  const toggleFilters = () => {
+    setFiltersOpen((open) => {
+      const next = !open;
+      try { localStorage.setItem('postsFiltersOpen', String(next)); } catch { /* ignore */ }
+      return next;
+    });
+  };
+
   const handleApply = (df, dt, da, dl, p) => {
     setDateFrom(df); setDateTo(dt); setSelectedAuthors(da); setSelectedListIds(dl);
     setPeriod(p ?? null);
@@ -583,7 +595,7 @@ export default function PostsTab({ userId }) {
   return (
     <div className="flex flex-col md:flex-row gap-5">
 
-      <aside className="md:w-52 md:shrink-0">
+      <aside className={`${filtersOpen ? 'md:w-52' : 'md:w-0'} md:shrink-0`}>
         <div className="md:hidden">
           <button onClick={() => setShowFilters(!showFilters)}
             className={`w-full flex items-center justify-between px-3 py-2 rounded-md border text-sm font-medium transition-colors ${
@@ -601,10 +613,12 @@ export default function PostsTab({ userId }) {
             </div>
           )}
         </div>
-        <div className="hidden md:flex flex-col bg-white rounded-lg border border-gray-200 p-4 sticky top-4"
-          style={{ maxHeight: 'calc(100vh - 6rem)' }}>
-          <FilterPanel {...filterPanelProps} />
-        </div>
+        {filtersOpen && (
+          <div className="hidden md:flex flex-col bg-white rounded-lg border border-gray-200 p-4 sticky top-4"
+            style={{ maxHeight: 'calc(100vh - 6rem)' }}>
+            <FilterPanel {...filterPanelProps} />
+          </div>
+        )}
       </aside>
 
       <div className="flex-1 min-w-0 space-y-3">
@@ -614,6 +628,13 @@ export default function PostsTab({ userId }) {
           meta={!loading ? `${totalCount} posts${hasActiveFilters ? ` · ${t('posts.activeFilters')}` : ''}` : null}
           actions={
             <div className="flex items-center gap-2">
+              <button onClick={toggleFilters} aria-pressed={filtersOpen} title={t('posts.filters')}
+                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-sm font-medium transition-colors ${
+                  filtersOpen ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                }`}>
+                <Icon.Filter />
+                <span className="hidden lg:inline">{t('posts.filters')}</span>
+              </button>
               <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
                 <button onClick={() => changeView('list')} aria-label={t('posts.viewList')} title={t('posts.viewList')}
                   aria-pressed={viewMode === 'list'}
