@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { buildActivitySeries, buildActivityHeatmap } from '../src/lib/activitySeries.js';
+import { buildActivitySeries, buildActivityHeatmap, buildKpiTrends } from '../src/lib/activitySeries.js';
 
 // Reactions accessor matching DashboardTab.totalReactions (likes fallback).
 const reacts = (p) => (Array.isArray(p.reactions)
@@ -77,5 +77,33 @@ assert.equal(hmHour.max, 2, 'hour heatmap max is 2');
 // --- heatmap: bad dates skipped, empty input gives max 0 ---
 const hmEmpty = buildActivityHeatmap([{ fecha_post: 'nope' }], 'day');
 assert.equal(hmEmpty.max, 0, 'invalid dates contribute nothing');
+
+// --- buildKpiTrends: daily buckets across a 7-day window, fixed `now` ---
+const DAY = 86400000;
+const NOW = new Date('2026-06-14T12:00:00Z').getTime();
+const kpi = buildKpiTrends(
+  [
+    { fecha_post: new Date(NOW - 1 * DAY).toISOString(), comments: 2, shares: 1, likes: 5 },
+    { fecha_post: new Date(NOW - 1 * DAY).toISOString(), comments: 3, shares: 0, reactions: [{ count: 4 }, { count: 1 }] },
+    { fecha_post: new Date(NOW - 6 * DAY).toISOString(), comments: 1, shares: 7, likes: 9 },
+    { fecha_post: new Date(NOW - 30 * DAY).toISOString(), comments: 99, shares: 99, likes: 99 },
+    { fecha_post: 'nope', comments: 1 },
+  ],
+  24 * 7,
+  reacts,
+  NOW,
+);
+assert.equal(kpi.posts.length, 7, 'kpi series has 7 daily buckets for 7d');
+assert.equal(kpi.posts[6], 2, 'two posts in the last bucket');
+assert.equal(kpi.posts[1], 1, 'one post in the second bucket (6 days ago, window starts 7 days ago)');
+assert.equal(kpi.comments[6], 5, 'comments summed in last bucket (2+3)');
+assert.equal(kpi.shares[1], 7, 'shares in second bucket (6 days ago)');
+assert.equal(kpi.reactions[6], 10, 'reactions in last bucket (5 likes + 4+1 array)');
+assert.equal(kpi.posts.reduce((a, b) => a + b, 0), 3, 'out-of-window and bad-date posts excluded');
+
+// --- buildKpiTrends: 24h window uses 24 hourly buckets ---
+const kpiHour = buildKpiTrends([], 24, reacts, NOW);
+assert.equal(kpiHour.posts.length, 24, '24h window -> 24 buckets');
+assert.equal(kpiHour.comments.length, 24, 'all metric series present for 24h');
 
 console.log('activitySeries OK');

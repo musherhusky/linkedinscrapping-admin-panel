@@ -70,3 +70,35 @@ export function buildActivityHeatmap(posts, granularity) {
   const max = Math.max(0, ...rows.flatMap((r) => r.cells));
   return { rows, max, nBands, singleRow: false };
 }
+
+// Chronological per-metric series for the KPI sparklines.
+//
+// hours        -> length of the current period (e.g. 24, 24*7, 24*30, 24*90).
+//                 <= 24 produces 24 hourly buckets; otherwise one bucket per day.
+// totalReactions -> accessor (post) => number, injected to keep this pure.
+// now          -> current time in ms (injectable for tests; defaults to Date.now()).
+//
+// Returns { posts:number[], reactions:number[], comments:number[], shares:number[] }
+// in chronological order (oldest bucket first), with empty buckets as 0.
+export function buildKpiTrends(posts, hours, totalReactions, now = Date.now()) {
+  const useHour = hours <= 24;
+  const bucketMs = useHour ? 3600000 : 86400000;
+  const nBuckets = useHour ? 24 : Math.max(1, Math.round(hours / 24));
+  const start = now - nBuckets * bucketMs;
+  const mk = () => Array(nBuckets).fill(0);
+  const series = { posts: mk(), reactions: mk(), comments: mk(), shares: mk() };
+
+  posts.forEach((p) => {
+    const ts = new Date(p.fecha_post || p.created_at).getTime();
+    if (isNaN(ts) || ts < start) return;
+    let idx = Math.floor((ts - start) / bucketMs);
+    if (idx < 0) idx = 0;
+    if (idx >= nBuckets) idx = nBuckets - 1;
+    series.posts[idx] += 1;
+    series.reactions[idx] += totalReactions(p);
+    series.comments[idx] += (p.comments || 0);
+    series.shares[idx] += (p.shares || 0);
+  });
+
+  return series;
+}
