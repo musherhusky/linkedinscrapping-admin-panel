@@ -507,17 +507,7 @@ export default function DashboardTab({ userId }) {
       const currIds = currPosts.map(p => p.id);
       const prevIds = prevPosts.map(p => p.id);
 
-      console.log('[dashboard] currPosts:', currPosts.length, 'ids sample:', currIds.slice(0, 3));
-
       if (currIds.length > 0 || prevIds.length > 0) {
-        // Primero: ver qué hay en las tablas sin filtro (solo 3 filas)
-        const [probeTopics, probeCats] = await Promise.all([
-          supabase.from('post_topics').select('*').limit(3),
-          supabase.from('post_categories').select('*').limit(3),
-        ]);
-        console.log('[probe] post_topics (sin filtro):', probeTopics.data, 'error:', probeTopics.error);
-        console.log('[probe] post_categories (sin filtro):', probeCats.data, 'error:', probeCats.error);
-
         const [ctRes, ptRes, ccRes, pcRes] = await Promise.all([
           currIds.length > 0
             ? supabase.from('post_topics').select('*').in('post_id', currIds.slice(0, 500))
@@ -532,9 +522,6 @@ export default function DashboardTab({ userId }) {
             ? supabase.from('post_categories').select('*').in('post_id', prevIds.slice(0, 500))
             : Promise.resolve({ data: [] }),
         ]);
-
-        console.log('[topics] post_topics sample:', ctRes.data?.slice(0, 3), 'error:', ctRes.error);
-        console.log('[topics] post_categories sample:', ccRes.data?.slice(0, 3), 'error:', ccRes.error);
 
         // Usar la tabla que tenga datos
         const topicsHaveData = !ctRes.error && ctRes.data?.length > 0;
