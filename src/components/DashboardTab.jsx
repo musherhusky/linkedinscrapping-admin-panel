@@ -411,19 +411,23 @@ function computeDashboard(curr, prev, currTopics, prevTopics, granularity, label
     .slice(0, 8)
     .map(p => ({ ...p, _reactions: totalReactions(p) }));
 
-  // Temas en tendencia — agrupa por nombre de topic/category
+  // Temas en tendencia — agrupa por `canonical` (identidad estable entre idiomas)
+  // y muestra la etiqueta localizada `display`. Fallback a esquemas antiguos.
   const countMap = (rows) => {
     const m = {};
     rows.forEach(r => {
-      const name = r.topic || r.category || r.name || r.value;
-      if (name) m[name] = (m[name] || 0) + 1;
+      const key = r.canonical || r.display || r.topic || r.category || r.name || r.value;
+      if (!key) return;
+      const label = r.display || r.canonical || key;
+      if (!m[key]) m[key] = { label, count: 0 };
+      m[key].count++;
     });
     return m;
   };
   const currCounts = countMap(currTopics);
   const prevCounts = countMap(prevTopics);
   const trendingTopics = Object.entries(currCounts)
-    .map(([name, count]) => ({ name, count, delta: count - (prevCounts[name] || 0) }))
+    .map(([key, { label, count }]) => ({ name: label, count, delta: count - (prevCounts[key]?.count || 0) }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 8);
 
