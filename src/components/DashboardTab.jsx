@@ -412,13 +412,15 @@ function computeDashboard(curr, prev, currTopics, prevTopics, granularity, label
     .map(p => ({ ...p, _reactions: totalReactions(p) }));
 
   // Temas en tendencia — agrupa por `canonical` (identidad estable entre idiomas)
-  // y muestra la etiqueta localizada `display`. Fallback a esquemas antiguos.
+  // y muestra el `canonical` para que la etiqueta sea consistente y legible
+  // (los `display` vienen en idiomas mezclados; sin columna de idioma no se
+  // puede elegir uno por interfaz de forma fiable). Fallback a esquemas antiguos.
   const countMap = (rows) => {
     const m = {};
     rows.forEach(r => {
       const key = r.canonical || r.display || r.topic || r.category || r.name || r.value;
       if (!key) return;
-      const label = r.display || r.canonical || key;
+      const label = r.canonical || r.display || key;
       if (!m[key]) m[key] = { label, count: 0 };
       m[key].count++;
     });
