@@ -5,6 +5,7 @@ import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from '.
 import PeriodButtons from './PeriodButtons';
 import { periodHours } from '../lib/periods';
 import ThemeToggle from './ThemeToggle';
+import { normalizeContentTypes } from '../lib/contentType';
 
 const PAGE_SIZE = 20;
 
@@ -313,6 +314,8 @@ function PostCard({ post, formatDate }) {
           </span>
         )}
 
+        <ContentTypeBadges value={post.content_type} />
+
         {post.author_name && (
           <span className="text-xs text-gray-400 truncate max-w-[120px]">{post.author_name}</span>
         )}
@@ -355,6 +358,30 @@ function PostCard({ post, formatDate }) {
   );
 }
 
+// Small per-post tags for posts.content_type. `repost` is intentionally omitted
+// because the cards already render a dedicated Repost badge from is_repost.
+const CONTENT_TYPE_META = {
+  image: { emoji: '🖼️', cls: 'bg-indigo-50 text-indigo-700' },
+  video: { emoji: '🎬', cls: 'bg-pink-50 text-pink-700' },
+  link:  { emoji: '🔗', cls: 'bg-blue-50 text-blue-700' },
+  text:  { emoji: '📝', cls: 'bg-gray-100 text-gray-600' },
+};
+
+function ContentTypeBadges({ value }) {
+  const { t } = useTranslation();
+  const types = normalizeContentTypes(value).filter((ct) => ct !== 'repost');
+  if (types.length === 0) return null;
+  return types.map((ct) => {
+    const meta = CONTENT_TYPE_META[ct] || { emoji: '', cls: 'bg-gray-100 text-gray-600' };
+    return (
+      <span key={ct} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${meta.cls}`}>
+        {meta.emoji && <span>{meta.emoji}</span>}
+        {t(`posts.contentType.${ct}`, ct)}
+      </span>
+    );
+  });
+}
+
 // Compact card used by the grid ("cards") view.
 function PostGridCard({ post, formatDate }) {
   const { t } = useTranslation();
@@ -373,6 +400,7 @@ function PostGridCard({ post, formatDate }) {
             {t('posts.repost')}
           </span>
         )}
+        <ContentTypeBadges value={post.content_type} />
       </div>
 
       {post.author_name && (
