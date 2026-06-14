@@ -262,6 +262,8 @@
     "noResults": "Sin resultados",
     "clearSelection": "Limpiar selección",
     "clearFilters": "Limpiar filtros",
+    "refresh": "Actualizar",
+    "toggleTheme": "Cambiar tema claro/oscuro",
     "retry": "Reintentar",
     "urlLimitReached": "Has alcanzado el límite de {{max}} URLs de tu plan",
     "copyright": "© 2026 BusinessClipping. Todos los derechos reservados."
