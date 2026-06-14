@@ -9,7 +9,7 @@ import PeriodButtons from './PeriodButtons';
 import ThemeToggle from './ThemeToggle';
 import ActivityHeatmap from './ActivityHeatmap';
 import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
-import { buildActivitySeries, buildActivityHeatmap } from '../lib/activitySeries';
+import { buildActivitySeries, buildActivityHeatmap, buildKpiTrends } from '../lib/activitySeries';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function fmtNum(n) {
@@ -67,7 +67,30 @@ function Avatar({ name, size = 'md' }) {
   );
 }
 
-function KpiCard({ icon, label, value, trend, trendSuffix, subtitle }) {
+function Sparkline({ data, color }) {
+  if (!data || data.length < 2 || data.every(v => v === 0)) return null;
+  const w = 100, h = 28;
+  const max = Math.max(...data), min = Math.min(...data);
+  const range = (max - min) || 1;
+  const pts = data.map((v, i) => {
+    const x = (i / (data.length - 1)) * w;
+    const y = h - 1 - ((v - min) / range) * (h - 2);
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="w-full h-7 mt-3" aria-hidden="true">
+      <polyline points={pts} fill="none" stroke={color} strokeWidth={1.5}
+        vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function KpiCard({ icon, label, value, trend, trendSuffix, subtitle, series }) {
+  // Direction: prefer the card's trend %, fall back to the series slope.
+  const dir = trend != null
+    ? Math.sign(trend)
+    : (series && series.length > 1 ? Math.sign(series[series.length - 1] - series[0]) : 0);
+  const stroke = dir > 0 ? '#10b981' : dir < 0 ? '#ef4444' : '#9ca3af';
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-4">
       <div className="flex items-center gap-1.5 mb-3">
@@ -79,6 +102,7 @@ function KpiCard({ icon, label, value, trend, trendSuffix, subtitle }) {
         <TrendBadge value={trend} suffix={trendSuffix} />
         {subtitle && <span className="text-xs text-gray-400">{subtitle}</span>}
       </div>
+      <Sparkline data={series} color={stroke} />
     </div>
   );
 }
@@ -568,6 +592,10 @@ export default function DashboardTab({ userId }) {
     () => buildActivityHeatmap(filteredCurr, granularity),
     [filteredCurr, granularity],
   );
+  const kpiTrends = useMemo(
+    () => buildKpiTrends(filteredCurr, periodHours(periodKey), totalReactions),
+    [filteredCurr, periodKey],
+  );
 
   const hasFilters = selectedAuthors.length > 0 || selectedListIds.length > 0;
 
@@ -629,22 +657,26 @@ export default function DashboardTab({ userId }) {
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/></svg>}
           label={t('dashboard.kpis.posts')} value={fmtNum(kpi.posts_count)}
           trend={kpi.posts_change} subtitle={t('dashboard.vsLastPeriod')}
+          series={kpiTrends.posts}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>}
           label={t('dashboard.kpis.reactions')} value={fmtNum(kpi.reactions_total)}
           trend={kpi.reactions_change} subtitle={t('dashboard.vsLastPeriod')}
+          series={kpiTrends.reactions}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>}
           label={t('dashboard.kpis.comments')} value={fmtNum(kpi.comments_count)}
           trend={kpi.comments_change} subtitle={t('dashboard.vsLastPeriod')}
+          series={kpiTrends.comments}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>}
           label={t('dashboard.kpis.shares')}
           value={fmtNum(kpi.engagement_avg != null ? kpi.engagement_avg : 0)}
           subtitle={t('dashboard.vsLastPeriod')}
+          series={kpiTrends.shares}
         />
       </div>
 
