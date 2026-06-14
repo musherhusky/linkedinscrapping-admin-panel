@@ -593,133 +593,136 @@ export default function PostsTab({ userId }) {
   };
 
   return (
-    <div className="flex flex-col md:flex-row gap-5">
+    <div className="space-y-3">
 
-      <aside className={`${filtersOpen ? 'md:w-60' : 'md:w-0'} md:shrink-0 md:order-last`}>
-        <div className="md:hidden">
-          <button onClick={() => setShowFilters(!showFilters)}
-            className={`w-full flex items-center justify-between px-3 py-2 rounded-md border text-sm font-medium transition-colors ${
-              hasActiveFilters ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-            }`}>
-            <span className="flex items-center gap-1.5">
+      <PageHeader
+        title={t('posts.title')}
+        meta={!loading ? `${totalCount} posts${hasActiveFilters ? ` · ${t('posts.activeFilters')}` : ''}` : null}
+        actions={
+          <div className="flex items-center gap-2">
+            <button onClick={toggleFilters} aria-pressed={filtersOpen} title={t('posts.filters')}
+              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-sm font-medium transition-colors ${
+                filtersOpen ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+              }`}>
               <Icon.Filter />
-              {t('posts.filters')}{hasActiveFilters ? ` (${t('posts.activeFilters')})` : ''}
-            </span>
-            <Icon.ChevronDown />
-          </button>
-          {showFilters && (
-            <div className="bg-white rounded-lg border border-gray-200 p-4 mt-2 flex flex-col" style={{ maxHeight: '70vh' }}>
+              <span className="hidden lg:inline">{t('posts.filters')}</span>
+            </button>
+            <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
+              <button onClick={() => changeView('list')} aria-label={t('posts.viewList')} title={t('posts.viewList')}
+                aria-pressed={viewMode === 'list'}
+                className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+              </button>
+              <button onClick={() => changeView('cards')} aria-label={t('posts.viewCards')} title={t('posts.viewCards')}
+                aria-pressed={viewMode === 'cards'}
+                className={`p-1.5 rounded transition-colors ${viewMode === 'cards' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1V5zM4 14a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1v-5z"/>
+                </svg>
+              </button>
+            </div>
+            <button onClick={loadPosts} className={btn.secondary}>
+              <Icon.Refresh />
+              <span className="hidden sm:inline">{t('posts.refresh')}</span>
+            </button>
+          </div>
+        }
+      />
+
+      <div className="flex flex-col md:flex-row gap-5">
+
+        <aside className={`${filtersOpen ? 'md:w-60' : 'md:w-0'} md:shrink-0 md:order-last`}>
+          <div className="md:hidden">
+            <button onClick={() => setShowFilters(!showFilters)}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-md border text-sm font-medium transition-colors ${
+                hasActiveFilters ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+              }`}>
+              <span className="flex items-center gap-1.5">
+                <Icon.Filter />
+                {t('posts.filters')}{hasActiveFilters ? ` (${t('posts.activeFilters')})` : ''}
+              </span>
+              <Icon.ChevronDown />
+            </button>
+            {showFilters && (
+              <div className="bg-white rounded-lg border border-gray-200 p-4 mt-2 flex flex-col" style={{ maxHeight: '70vh' }}>
+                <FilterPanel {...filterPanelProps} />
+              </div>
+            )}
+          </div>
+          {filtersOpen && (
+            <div className="hidden md:flex flex-col bg-white rounded-lg border border-gray-200 p-4 sticky top-4"
+              style={{ maxHeight: 'calc(100vh - 6rem)' }}>
               <FilterPanel {...filterPanelProps} />
             </div>
           )}
-        </div>
-        {filtersOpen && (
-          <div className="hidden md:flex flex-col bg-white rounded-lg border border-gray-200 p-4 sticky top-4"
-            style={{ maxHeight: 'calc(100vh - 6rem)' }}>
-            <FilterPanel {...filterPanelProps} />
+        </aside>
+
+        <div className="flex-1 min-w-0 space-y-3">
+
+          <div className="relative">
+            <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+              <circle cx="11" cy="11" r="8"/><path strokeLinecap="round" d="m21 21-4.35-4.35"/>
+            </svg>
+            <input type="text" placeholder={t('posts.search')} value={searchTerm}
+              onChange={e => setSearchTerm(e.target.value)}
+              className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
           </div>
-        )}
-      </aside>
 
-      <div className="flex-1 min-w-0 space-y-3">
-
-        <PageHeader
-          title={t('posts.title')}
-          meta={!loading ? `${totalCount} posts${hasActiveFilters ? ` · ${t('posts.activeFilters')}` : ''}` : null}
-          actions={
-            <div className="flex items-center gap-2">
-              <button onClick={toggleFilters} aria-pressed={filtersOpen} title={t('posts.filters')}
-                className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-sm font-medium transition-colors ${
-                  filtersOpen ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                }`}>
-                <Icon.Filter />
-                <span className="hidden lg:inline">{t('posts.filters')}</span>
-              </button>
-              <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
-                <button onClick={() => changeView('list')} aria-label={t('posts.viewList')} title={t('posts.viewList')}
-                  aria-pressed={viewMode === 'list'}
-                  className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-                  </svg>
-                </button>
-                <button onClick={() => changeView('cards')} aria-label={t('posts.viewCards')} title={t('posts.viewCards')}
-                  aria-pressed={viewMode === 'cards'}
-                  className={`p-1.5 rounded transition-colors ${viewMode === 'cards' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1V5zM4 14a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1v-5z"/>
-                  </svg>
-                </button>
-              </div>
-              <button onClick={loadPosts} className={btn.secondary}>
-                <Icon.Refresh />
-                <span className="hidden sm:inline">{t('posts.refresh')}</span>
-              </button>
+          {(selectedAuthors.length > 0 || dateFrom || dateTo || period) && (
+            <div className="flex flex-wrap gap-1.5">
+              {selectedAuthors.map(a => (
+                <span key={a} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                  {a}
+                  <button onClick={() => removeAuthor(a)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
+                </span>
+              ))}
+              {period && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                  {t(`period.${period}`)}
+                  <button onClick={() => setPeriod(null)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
+                </span>
+              )}
+              {(dateFrom || dateTo) && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                  {dateFrom || '…'} → {dateTo || '…'}
+                  <button onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
+                </span>
+              )}
             </div>
-          }
-        />
+          )}
 
-        <div className="relative">
-          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="8"/><path strokeLinecap="round" d="m21 21-4.35-4.35"/>
-          </svg>
-          <input type="text" placeholder={t('posts.search')} value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
+          {loading ? (
+            <div className="flex items-center justify-center py-16"><Spinner /></div>
+          ) : visiblePosts.length === 0 ? (
+            <EmptyState
+              message={t('posts.noResults')}
+              action={hasActiveFilters ? { label: t('common.clearFilters'), onClick: clearFilters } : null}
+            />
+          ) : viewMode === 'cards' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+              {visiblePosts.map(post => (
+                <PostGridCard key={post.id} post={post} formatDate={formatDate} />
+              ))}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {visiblePosts.map(post => (
+                <PostCard key={post.id} post={post} formatDate={formatDate} />
+              ))}
+            </div>
+          )}
+
+          {!loading && totalPages > 1 && (
+            <div className="pt-1">
+              <Pagination page={page} totalPages={totalPages} onPage={setPage} />
+              <p className="text-xs text-gray-400 text-center mt-2">
+                {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} / {totalCount}
+              </p>
+            </div>
+          )}
         </div>
-
-        {(selectedAuthors.length > 0 || dateFrom || dateTo || period) && (
-          <div className="flex flex-wrap gap-1.5">
-            {selectedAuthors.map(a => (
-              <span key={a} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
-                {a}
-                <button onClick={() => removeAuthor(a)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
-              </span>
-            ))}
-            {period && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
-                {t(`period.${period}`)}
-                <button onClick={() => setPeriod(null)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
-              </span>
-            )}
-            {(dateFrom || dateTo) && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
-                {dateFrom || '…'} → {dateTo || '…'}
-                <button onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
-              </span>
-            )}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="flex items-center justify-center py-16"><Spinner /></div>
-        ) : visiblePosts.length === 0 ? (
-          <EmptyState
-            message={t('posts.noResults')}
-            action={hasActiveFilters ? { label: t('common.clearFilters'), onClick: clearFilters } : null}
-          />
-        ) : viewMode === 'cards' ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-            {visiblePosts.map(post => (
-              <PostGridCard key={post.id} post={post} formatDate={formatDate} />
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {visiblePosts.map(post => (
-              <PostCard key={post.id} post={post} formatDate={formatDate} />
-            ))}
-          </div>
-        )}
-
-        {!loading && totalPages > 1 && (
-          <div className="pt-1">
-            <Pagination page={page} totalPages={totalPages} onPage={setPage} />
-            <p className="text-xs text-gray-400 text-center mt-2">
-              {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} / {totalCount}
-            </p>
-          </div>
-        )}
       </div>
     </div>
   );
