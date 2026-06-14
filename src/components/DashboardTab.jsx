@@ -411,11 +411,11 @@ function computeDashboard(curr, prev, currTopics, prevTopics, granularity, label
   const reactTotal    = curr.reduce((s, p) => s + totalReactions(p), 0);
   const commTotal     = curr.reduce((s, p) => s + (p.comments || 0), 0);
   const sharesTotal   = curr.reduce((s, p) => s + (p.shares || 0), 0);
-  const engagementAvg = postsCount > 0 ? ((reactTotal + commTotal + sharesTotal) / postsCount) : 0;
 
   const prevPostsCount = prev.length;
   const prevReactTotal = prev.reduce((s, p) => s + totalReactions(p), 0);
   const prevCommTotal  = prev.reduce((s, p) => s + (p.comments || 0), 0);
+  const prevSharesTotal = prev.reduce((s, p) => s + (p.shares || 0), 0);
 
   // Actividad: por hora cuando el periodo es 24h, si no por día de semana
   const weeklyActivity = buildActivitySeries(curr, granularity, labels, totalReactions);
@@ -466,8 +466,8 @@ function computeDashboard(curr, prev, currTopics, prevTopics, granularity, label
       reactions_change: pctChange(reactTotal, prevReactTotal),
       comments_count:   commTotal,
       comments_change:  pctChange(commTotal, prevCommTotal),
-      engagement_avg:   engagementAvg,
-      engagement_change: null,
+      shares_total:     sharesTotal,
+      shares_change:    pctChange(sharesTotal, prevSharesTotal),
     },
     weeklyActivity,
     topAuthors,
@@ -520,7 +520,7 @@ export default function DashboardTab({ userId }) {
           .select('id, author_name, likes, comments, shares, reactions, fecha_post, created_at, titulo, url')
           .eq('user_id', userId).gte('fecha_post', fromISO),
         supabase.from('posts')
-          .select('id, likes, comments, reactions')
+          .select('id, likes, comments, shares, reactions')
           .eq('user_id', userId).gte('fecha_post', prevISO).lt('fecha_post', fromISO),
       ]);
       if (err) throw new Error(err.message);
@@ -674,7 +674,8 @@ export default function DashboardTab({ userId }) {
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>}
           label={t('dashboard.kpis.shares')}
-          value={fmtNum(kpi.engagement_avg != null ? kpi.engagement_avg : 0)}
+          value={fmtNum(kpi.shares_total)}
+          trend={kpi.shares_change}
           subtitle={t('dashboard.vsLastPeriod')}
           series={kpiTrends.shares}
         />
