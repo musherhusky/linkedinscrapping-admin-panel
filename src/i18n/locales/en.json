@@ -117,6 +117,12 @@
     "repost": "Repost",
     "repostedBy": "Reposted by",
     "noTitle": "(no title)",
+    "contentType": {
+      "text": "Text",
+      "image": "Image",
+      "video": "Video",
+      "link": "Link"
+    },
     "reactions": {
       "LIKE": "Like",
       "PRAISE": "Applause",
