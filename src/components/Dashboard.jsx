@@ -6,17 +6,13 @@ import PostsTab from './PostsTab';
 import DashboardTab from './DashboardTab';
 import ConfigSection from './ConfigSection';
 import LanguageSelector from './LanguageSelector';
+import { Caps, Badge } from './ds';
 
-function Logo() {
+function Logo({ collapsed = false }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
-        <rect width="32" height="32" rx="8" fill="#2563EB"/>
-        <text x="5" y="23" fontFamily="Georgia, serif" fontSize="20" fontWeight="bold" fill="white">B</text>
-        <circle cx="24" cy="10" r="5" fill="#1D4ED8" stroke="white" strokeWidth="1.5"/>
-        <path d="M21 10 L27 10 M24 7 L24 13" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
-      </svg>
-      <span className="font-semibold text-gray-900 text-sm tracking-tight">BusinessClipping</span>
+    <div className="flex items-center gap-2.5 min-w-0">
+      <span className="shrink-0 w-9 h-9 rounded-[11px] bg-acc-fill text-white font-bold text-sm flex items-center justify-center">B</span>
+      {!collapsed && <span className="font-semibold text-ink text-sm tracking-tight truncate">BusinessClipping</span>}
     </div>
   );
 }
@@ -42,80 +38,87 @@ const systemTabs = [
   )},
 ];
 
-function NavItem({ tab, active, onClick }) {
+const PLAN_LABEL = { free: 'Free', basic: 'Basic', pro: 'Pro', corporate: 'Corporate' };
+
+function NavItem({ tab, active, collapsed, onClick }) {
   const { t } = useTranslation();
+  const label = t(tab.labelKey);
   return (
     <button
       onClick={() => onClick(tab.id)}
-      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
+      title={collapsed ? label : undefined}
+      className={`w-full flex items-center gap-2.5 px-[11px] py-[9px] rounded-nav text-[13px] border transition-colors ${collapsed ? 'justify-center' : ''} ${
         active
-          ? 'bg-blue-50 text-blue-700 font-medium'
-          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+          ? 'bg-[color-mix(in_srgb,var(--acc-soft)_55%,transparent)] text-acc-deep font-semibold border-[color-mix(in_srgb,var(--acc)_30%,transparent)]'
+          : 'text-ink2 border-transparent hover:bg-panel2 hover:text-ink'
       }`}
     >
-      <span className={active ? 'text-blue-600' : 'text-gray-400'}>{tab.icon}</span>
-      {t(tab.labelKey)}
+      <span className={active ? 'text-acc' : 'text-mut'}>{tab.icon}</span>
+      {!collapsed && <span className="truncate">{label}</span>}
     </button>
   );
 }
 
-const PLAN_BADGE = {
-  free:      { label: 'Free',      color: 'bg-gray-100 text-gray-600' },
-  basic:     { label: 'Basic',     color: 'bg-blue-100 text-blue-700' },
-  pro:       { label: 'Pro',       color: 'bg-purple-100 text-purple-700' },
-  corporate: { label: 'Corporate', color: 'bg-amber-100 text-amber-700' },
-};
-
-function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
+function Sidebar({ activeTab, onTabChange, email, onLogout, plan, collapsed, onToggleCollapse, showCollapse = true }) {
   const { t } = useTranslation();
   return (
-    <aside className="w-56 shrink-0 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
-      {/* Logo */}
-      <div className="px-4 py-5 border-b border-gray-100">
-        <Logo />
+    <aside className={`shrink-0 bg-panel border-r border-line flex flex-col h-screen sticky top-0 transition-[width] duration-150 ${collapsed ? 'w-[70px]' : 'w-[236px]'}`}>
+      {/* Logo + collapse toggle */}
+      <div className={`px-3 py-4 border-b border-line flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-between'}`}>
+        <Logo collapsed={collapsed} />
+        {showCollapse && !collapsed && (
+          <button onClick={onToggleCollapse} aria-label="Collapse sidebar"
+            className="shrink-0 w-6 h-6 rounded-[7px] flex items-center justify-center text-mut hover:bg-panel2 hover:text-ink transition-colors">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+        )}
       </div>
+      {showCollapse && collapsed && (
+        <button onClick={onToggleCollapse} aria-label="Expand sidebar"
+          className="mx-auto mt-2 w-6 h-6 rounded-[7px] flex items-center justify-center text-mut hover:bg-panel2 hover:text-ink transition-colors">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      )}
 
-      {/* Nav principal */}
+      {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {mainTabs.map((tab) => (
-          <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} onClick={onTabChange} />
+          <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} collapsed={collapsed} onClick={onTabChange} />
         ))}
-
-        <div className="pt-4 mt-2 border-t border-gray-100">
-          <p className="px-3 mb-1.5 text-xs font-medium text-gray-400 uppercase tracking-wider">{t('nav.system')}</p>
+        <div className="pt-4 mt-2 border-t border-line">
+          {!collapsed && <Caps className="px-3 mb-1.5 block">{t('nav.system')}</Caps>}
           {systemTabs.map((tab) => (
-            <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} onClick={onTabChange} />
+            <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} collapsed={collapsed} onClick={onTabChange} />
           ))}
         </div>
       </nav>
 
-      {/* Usuario */}
-      <div className="px-3 py-4 border-t border-gray-100">
-        <div className="px-3 py-2 mb-1">
-          <p className="text-xs text-gray-500 truncate">{email}</p>
-          {plan && (() => {
-            const badge = PLAN_BADGE[plan.plan_id] || { label: plan.plan_id, color: 'bg-gray-100 text-gray-600' };
-            return (
-              <span className={`inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded-full ${badge.color}`}>
-                {badge.label}
-                {plan.status === 'trialing' && ' · Trial'}
-                {plan.status === 'past_due' && ' · ⚠️'}
-              </span>
-            );
-          })()}
-        </div>
-        {/* Selector de idioma */}
-        <div className="px-3 mb-2">
-          <LanguageSelector />
-        </div>
+      {/* User footer */}
+      <div className="px-3 py-4 border-t border-line">
+        {!collapsed && (
+          <>
+            <div className="px-3 py-2 mb-1">
+              <p className="text-xs text-mut truncate">{email}</p>
+              {plan && (
+                <Badge className="mt-1">
+                  {PLAN_LABEL[plan.plan_id] || plan.plan_id}
+                  {plan.status === 'trialing' && ' · Trial'}
+                  {plan.status === 'past_due' && ' · ⚠️'}
+                </Badge>
+              )}
+            </div>
+            <div className="px-3 mb-2"><LanguageSelector /></div>
+          </>
+        )}
         <button
           onClick={onLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+          title={collapsed ? t('nav.logout') : undefined}
+          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-nav text-[13px] text-bad hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] transition-colors ${collapsed ? 'justify-center' : ''}`}
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+          <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
           </svg>
-          {t('nav.logout')}
+          {!collapsed && t('nav.logout')}
         </button>
       </div>
     </aside>
@@ -125,13 +128,25 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan }) {
 export default function Dashboard({ session, timezone }) {
   const [activeTab, setActiveTab] = useState('analytics');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('pc-nav-min') === '1'; }
+    catch { return false; }
+  });
   const { plan } = usePlan(session.user.id);
   const { t } = useTranslation();
 
   const handleLogout = async () => await supabase.auth.signOut();
   const allTabs = [...mainTabs, ...systemTabs];
-  const activeTabDef = allTabs.find(tab => tab.id === activeTab);
+  const activeTabDef = allTabs.find((tab) => tab.id === activeTab);
   const activeLabel = activeTabDef ? t(activeTabDef.labelKey) : '';
+
+  const toggleCollapse = () => {
+    setCollapsed((c) => {
+      const next = !c;
+      try { localStorage.setItem('pc-nav-min', next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   const handleTabChange = (id) => {
     setActiveTab(id);
@@ -139,7 +154,7 @@ export default function Dashboard({ session, timezone }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-screen bg-bg">
 
       {/* Sidebar — desktop */}
       <div className="hidden md:flex">
@@ -149,40 +164,45 @@ export default function Dashboard({ session, timezone }) {
           email={session.user.email}
           onLogout={handleLogout}
           plan={plan}
+          collapsed={collapsed}
+          onToggleCollapse={toggleCollapse}
         />
       </div>
 
-      {/* Drawer — mobile */}
+      {/* Drawer — mobile (always expanded, no collapse) */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute left-0 top-0 bottom-0 w-56 bg-white shadow-xl">
+          <div className="absolute left-0 top-0 bottom-0 shadow-xl">
             <Sidebar
               activeTab={activeTab}
               onTabChange={handleTabChange}
               email={session.user.email}
               onLogout={handleLogout}
               plan={plan}
+              collapsed={false}
+              onToggleCollapse={() => {}}
+              showCollapse={false}
             />
           </div>
         </div>
       )}
 
-      {/* Contenido */}
+      {/* Content */}
       <div className="flex-1 flex flex-col min-w-0">
 
         {/* Top bar — mobile */}
-        <header className="md:hidden sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
+        <header className="md:hidden sticky top-0 z-10 bg-panel border-b border-line px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => setDrawerOpen(true)}
-            className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-md text-ink2 hover:bg-panel2 transition-colors"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
             </svg>
           </button>
           <Logo />
-          <span className="ml-auto text-sm font-medium text-gray-700">{activeLabel}</span>
+          <span className="ml-auto text-sm font-medium text-ink2">{activeLabel}</span>
         </header>
 
         {/* Content */}
@@ -193,8 +213,8 @@ export default function Dashboard({ session, timezone }) {
         </main>
 
         {/* Footer */}
-        <footer className="px-8 py-4 border-t border-gray-100">
-          <p className="text-xs text-gray-400">{t('common.copyright')}</p>
+        <footer className="px-8 py-4 border-t border-line">
+          <p className="text-xs text-mut">{t('common.copyright')}</p>
         </footer>
       </div>
     </div>
