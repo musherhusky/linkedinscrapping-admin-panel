@@ -95,10 +95,10 @@ function ListDetail({ list, userId, onBack }) {
       />
 
       {/* Pestañas */}
-      <div className="flex gap-1 bg-gray-100 p-1 rounded-lg w-fit">
+      <div className="flex gap-1 bg-panel2 p-1 rounded-lg w-fit">
         {[{ id: 'company', label: `${t('nav.companies')} (${companyItems.length})` }, { id: 'person', label: `${t('nav.people')} (${personItems.length})` }].map(tp => (
           <button key={tp.id} onClick={() => setTab(tp.id)}
-            className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${tab === tp.id ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+            className={`px-4 py-1.5 rounded-md text-sm font-medium transition ${tab === tp.id ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
             {tp.label}
           </button>
         ))}
@@ -107,18 +107,18 @@ function ListDetail({ list, userId, onBack }) {
       {loading ? <div className="flex justify-center py-8"><Spinner /></div> : (
         <div className="space-y-2">
           {(tab === 'company' ? companyItems : personItems).length === 0 ? (
-            <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-400 text-sm">
+            <div className="bg-panel rounded-xl border border-line p-8 text-center text-mut text-sm">
               {tab === 'company' ? t('lists.noCompanies') : t('lists.noPeople')}
             </div>
           ) : (
             (tab === 'company' ? companyItems : personItems).map(item => (
-              <div key={item.id} className="bg-white rounded-lg border border-gray-200 px-4 py-3 flex justify-between items-center">
+              <div key={item.id} className="bg-panel rounded-lg border border-line px-4 py-3 flex justify-between items-center">
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-gray-800 truncate">{nameOf(item.url, item.source_type)}</p>
-                  <p className="text-xs text-gray-400 truncate">{item.url}</p>
+                  <p className="text-sm font-medium text-ink truncate">{nameOf(item.url, item.source_type)}</p>
+                  <p className="text-xs text-mut truncate">{item.url}</p>
                 </div>
                 <button onClick={() => handleDeleteItem(item.url)}
-                  className="ml-4 shrink-0 text-xs px-2.5 py-1 rounded bg-red-50 text-red-600 hover:bg-red-100 transition">
+                  className="ml-4 shrink-0 text-xs px-2.5 py-1 rounded bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] text-bad hover:bg-[color-mix(in_srgb,var(--bad)_18%,transparent)] transition">
                   {t('lists.delete')}
                 </button>
               </div>
@@ -130,17 +130,17 @@ function ListDetail({ list, userId, onBack }) {
       {/* Panel añadir URLs */}
       {showAdd && (
         <div className="fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl border border-gray-200 shadow-xl w-full max-w-md flex flex-col" style={{ maxHeight: '80vh' }}>
-            <div className="px-5 py-4 border-b border-gray-100 flex justify-between items-center shrink-0">
-              <span className="font-medium text-gray-900">{t('lists.manageTitle')}</span>
-              <button onClick={() => setShowAdd(false)} className="text-gray-400 hover:text-gray-600">✕</button>
+          <div className="bg-panel rounded-xl border border-line shadow-xl w-full max-w-md flex flex-col" style={{ maxHeight: '80vh' }}>
+            <div className="px-5 py-4 border-b border-line flex justify-between items-center shrink-0">
+              <span className="font-medium text-ink">{t('lists.manageTitle')}</span>
+              <button onClick={() => setShowAdd(false)} className="text-mut hover:text-ink">✕</button>
             </div>
 
             {/* Pestañas */}
-            <div className="px-5 pt-3 flex gap-1 bg-gray-50 shrink-0">
+            <div className="px-5 pt-3 flex gap-1 bg-panel2 shrink-0">
               {[{ id: 'company', label: t('nav.companies') }, { id: 'person', label: t('nav.people') }].map(tp => (
                 <button key={tp.id} onClick={() => setAddTab(tp.id)}
-                  className={`px-3 py-1.5 rounded-t-md text-sm font-medium transition border-b-2 ${addTab === tp.id ? 'border-blue-600 text-blue-700 bg-white' : 'border-transparent text-gray-500 hover:text-gray-700'}`}>
+                  className={`px-3 py-1.5 rounded-t-md text-sm font-medium transition border-b-2 ${addTab === tp.id ? 'border-acc text-acc-deep bg-panel' : 'border-transparent text-mut hover:text-ink'}`}>
                   {tp.label}
                 </button>
               ))}
@@ -148,30 +148,30 @@ function ListDetail({ list, userId, onBack }) {
 
             <div className="flex-1 overflow-y-auto px-5 py-3 space-y-1">
               {(addTab === 'company' ? companies : people).length === 0 ? (
-                <p className="text-sm text-gray-400 py-4 text-center">
+                <p className="text-sm text-mut py-4 text-center">
                   {addTab === 'company' ? t('lists.noActiveCompanies') : t('lists.noActivePeople')}
                 </p>
               ) : (
                 (addTab === 'company' ? companies : people).map(item => (
                   <button key={item.url} onClick={() => toggle(item.url)}
-                    className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-gray-50 transition text-left">
+                    className="w-full flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-panel2 transition text-left">
                     <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                      draftUrls.has(item.url) ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                      draftUrls.has(item.url) ? 'bg-acc border-acc text-white' : 'border-line'
                     }`}>
                       {draftUrls.has(item.url) && (
                         <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 12 12"><path d="M10 3L5 8.5 2 5.5l-.7.7L5 10l5.7-7.3z"/></svg>
                       )}
                     </span>
                     <div className="min-w-0">
-                      <p className="text-sm text-gray-800 font-medium truncate">{item.name}</p>
-                      <p className="text-xs text-gray-400 truncate">{item.url}</p>
+                      <p className="text-sm text-ink font-medium truncate">{item.name}</p>
+                      <p className="text-xs text-mut truncate">{item.url}</p>
                     </div>
                   </button>
                 ))
               )}
             </div>
 
-            <div className="px-5 py-4 border-t border-gray-100 flex gap-2 shrink-0">
+            <div className="px-5 py-4 border-t border-line flex gap-2 shrink-0">
               <button onClick={() => setShowAdd(false)} className={`${btn.secondary} flex-1 justify-center`}>{t('lists.cancel')}</button>
               <button onClick={handleSave} disabled={saving} className={`${btn.primary} flex-1 justify-center`}>
                 {saving ? t('lists.saving') : t('lists.saveChanges')}
@@ -251,10 +251,10 @@ export default function ListasTab({ userId }) {
         }
       />
 
-      {error && <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">{error}</div>}
+      {error && <div className="px-3 py-2.5 rounded-md bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm">{error}</div>}
 
       {showNewForm && (
-        <form onSubmit={handleCreate} className="bg-white rounded-xl border border-gray-200 p-4 flex gap-2">
+        <form onSubmit={handleCreate} className="bg-panel rounded-xl border border-line p-4 flex gap-2">
           <input
             autoFocus
             value={newListName}
@@ -270,7 +270,7 @@ export default function ListasTab({ userId }) {
       {loading ? (
         <div className="flex justify-center py-16"><Spinner /></div>
       ) : lists.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-400 text-sm">
+        <div className="bg-panel rounded-xl border border-line p-8 text-center text-mut text-sm">
           {t('lists.noLists')}
         </div>
       ) : (
@@ -278,7 +278,7 @@ export default function ListasTab({ userId }) {
           {lists.map(list => {
             const count = list.list_items?.[0]?.count ?? 0;
             return (
-              <div key={list.id} className="bg-white rounded-xl border border-gray-200 px-4 py-3 flex items-center gap-3">
+              <div key={list.id} className="bg-panel rounded-xl border border-line px-4 py-3 flex items-center gap-3">
                 {editingId === list.id ? (
                   <input
                     autoFocus
@@ -290,8 +290,8 @@ export default function ListasTab({ userId }) {
                   />
                 ) : (
                   <button onClick={() => setSelectedList(list)} className="flex-1 text-left min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">{list.name}</p>
-                    <p className="text-xs text-gray-400">{count} URL{count !== 1 ? 's' : ''} · {formatDate(list.created_at)}</p>
+                    <p className="text-sm font-medium text-ink truncate">{list.name}</p>
+                    <p className="text-xs text-mut">{count} URL{count !== 1 ? 's' : ''} · {formatDate(list.created_at)}</p>
                   </button>
                 )}
 
@@ -299,7 +299,7 @@ export default function ListasTab({ userId }) {
                   {editingId !== list.id && (
                     <button
                       onClick={() => { setEditingId(list.id); setEditingName(list.name); }}
-                      className="p-1.5 rounded text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition"
+                      className="p-1.5 rounded text-mut hover:text-ink hover:bg-panel2 transition"
                       title="Renombrar"
                     >
                       <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
@@ -309,7 +309,7 @@ export default function ListasTab({ userId }) {
                   )}
                   <button
                     onClick={() => handleDelete(list.id)}
-                    className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition"
+                    className="p-1.5 rounded text-mut hover:text-bad hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] transition"
                     title="Eliminar"
                   >
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">

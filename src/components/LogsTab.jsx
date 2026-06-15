@@ -65,11 +65,11 @@ export default function LogsTab({ userId }) {
       />
       {/* Filtros */}
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
+        <div className="flex bg-panel2 rounded-md p-0.5 gap-0.5">
           {FILTER_DEFS.map(f => (
             <button key={f.value} onClick={() => setFilter(f.value)}
               className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
-                filter === f.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                filter === f.value ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'
               }`}>
               {f.label}
             </button>
@@ -88,7 +88,7 @@ export default function LogsTab({ userId }) {
           {logs.map(log => {
             const s = STATUS[log.status] || STATUS.extracted;
             return (
-              <div key={log.id} className={`bg-white rounded-lg border border-gray-200 border-l-4 ${s.border} p-3 hover:border-gray-300 transition-colors`}>
+              <div key={log.id} className={`bg-panel rounded-lg border border-line border-l-4 ${s.border} p-3 hover:border-line2 transition-colors`}>
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex-1 min-w-0">
                     {/* Badges */}
@@ -98,7 +98,7 @@ export default function LogsTab({ userId }) {
                         {s.label}
                       </span>
                       {log.error_type && (
-                        <span className="px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-500">
+                        <span className="px-2 py-0.5 rounded text-xs bg-panel2 text-mut">
                           {log.error_type}
                         </span>
                       )}
@@ -106,21 +106,21 @@ export default function LogsTab({ userId }) {
 
                     {/* Título / URL */}
                     <a href={log.url} target="_blank" rel="noopener noreferrer"
-                      className="text-sm text-gray-900 hover:text-blue-600 line-clamp-2 break-all transition-colors block mb-1">
+                      className="text-sm text-ink hover:text-acc line-clamp-2 break-all transition-colors block mb-1">
                       {log.titulo || log.url}
                     </a>
 
                     {log.error_message && (
-                      <p className="text-xs text-red-500 break-words mb-1">{log.error_message}</p>
+                      <p className="text-xs text-bad break-words mb-1">{log.error_message}</p>
                     )}
 
-                    <p className="text-xs text-gray-400">{formatDate(log.attempted_at)}</p>
+                    <p className="text-xs text-mut">{formatDate(log.attempted_at)}</p>
                   </div>
 
                   {log.external_id && (
                     <div className="text-right shrink-0">
-                      <p className="text-xs text-gray-400 mb-0.5">ID</p>
-                      <p className="text-xs font-mono text-gray-700">{log.external_id}</p>
+                      <p className="text-xs text-mut mb-0.5">ID</p>
+                      <p className="text-xs font-mono text-ink2">{log.external_id}</p>
                     </div>
                   )}
                 </div>
@@ -136,7 +136,7 @@ export default function LogsTab({ userId }) {
         </div>
       )}
 
-      <p className="text-xs text-gray-400 text-center">{t('logs.autoUpdate')}</p>
+      <p className="text-xs text-mut text-center">{t('logs.autoUpdate')}</p>
     </div>
   );
 }
