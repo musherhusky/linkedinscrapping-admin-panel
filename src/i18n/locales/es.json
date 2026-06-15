@@ -93,7 +93,10 @@
     },
     "loading": "Cargando dashboard...",
     "noData": "Sin datos para este período",
-    "vsLastPeriod": "vs período anterior"
+    "vsLastPeriod": "vs período anterior",
+    "reactions": {
+      "title": "Reparto de reacciones"
+    }
   },
   "posts": {
     "title": "Posts",

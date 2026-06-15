@@ -401,6 +401,49 @@ function FeaturedPosts({ posts }) {
   );
 }
 
+// ── Sección: Reparto de reacciones ────────────────────────────────────────────
+// Tipos de reacción de LinkedIn → variable de color (tokens --rx-*) + emoji.
+const RX_META = {
+  LIKE:          { v: '--rx-recommend', emoji: '👍' },
+  PRAISE:        { v: '--rx-celebrate', emoji: '👏' },
+  APPRECIATION:  { v: '--rx-support',   emoji: '🙏' },
+  EMPATHY:       { v: '--rx-love',      emoji: '❤️' },
+  INTEREST:      { v: '--rx-interest',  emoji: '🤔' },
+  ENTERTAINMENT: { v: '--rx-funny',     emoji: '😄' },
+};
+
+function ReactionBreakdown({ data }) {
+  const { t } = useTranslation();
+  const max = Math.max(...(data || []).map(r => r.count), 1);
+  return (
+    <div className="bg-panel rounded-tile border border-line shadow-tile p-5 h-full flex flex-col">
+      <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
+        <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M14 9V5a3 3 0 00-3-3l-4 9v11h11.28a2 2 0 002-1.7l1.38-9a2 2 0 00-2-2.3zM7 22H4a2 2 0 01-2-2v-7a2 2 0 012-2h3"/>
+        </svg>
+        {t('dashboard.reactions.title')}
+      </h2>
+      {(!data || data.length === 0)
+        ? <p className="text-sm text-mut text-center py-8">{t('dashboard.noData')}</p>
+        : (
+          <div className="space-y-3 flex-1 overflow-y-auto">
+            {data.map(r => (
+              <div key={r.type} className="grid items-center gap-2" style={{ gridTemplateColumns: '16px 90px 1fr 40px' }}>
+                <span className="text-sm leading-none">{r.emoji}</span>
+                <span className="text-xs text-ink2 truncate">{t(`posts.reactions.${r.type}`, r.type)}</span>
+                <div className="h-[7px] rounded-full bg-panel2 overflow-hidden">
+                  <div className="h-full rounded-full transition-all" style={{ width: `${(r.count / max) * 100}%`, backgroundColor: r.color }} />
+                </div>
+                <span className="text-xs text-mut text-right ct-mono">{r.count}</span>
+              </div>
+            ))}
+          </div>
+        )
+      }
+    </div>
+  );
+}
+
 // ── Cómputo de datos ──────────────────────────────────────────────────────────
 const DAY_NAMES_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_NAMES_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -458,6 +501,23 @@ function computeDashboard(curr, prev, currTopics, prevTopics, granularity, label
     .sort((a, b) => b.count - a.count)
     .slice(0, 8);
 
+  // Reparto de reacciones por tipo (solo reacciones tipadas)
+  const rxCounts = {};
+  curr.forEach(p => {
+    if (Array.isArray(p.reactions)) {
+      p.reactions.forEach(r => { if (r?.type && r.count && RX_META[r.type]) rxCounts[r.type] = (rxCounts[r.type] || 0) + r.count; });
+    }
+  });
+  const rxTotal = Object.values(rxCounts).reduce((s, n) => s + n, 0);
+  const reactionBreakdown = Object.entries(rxCounts)
+    .map(([type, count]) => ({
+      type, count,
+      pct: rxTotal ? Math.round((count / rxTotal) * 100) : 0,
+      color: `var(${RX_META[type].v})`,
+      emoji: RX_META[type].emoji,
+    }))
+    .sort((a, b) => b.count - a.count);
+
   return {
     kpis: {
       posts_count:      postsCount,
@@ -473,6 +533,7 @@ function computeDashboard(curr, prev, currTopics, prevTopics, granularity, label
     topAuthors,
     featuredPosts,
     trendingTopics,
+    reactionBreakdown,
   };
 }
 
@@ -690,8 +751,11 @@ export default function DashboardTab({ userId }) {
         </div>
       </div>
 
-      {/* Fila intermedia: Heatmap de actividad por franja */}
-      <ActivityHeatmap data={heatmap} />
+      {/* Fila intermedia: Heatmap + reparto de reacciones */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <ActivityHeatmap data={heatmap} />
+        <ReactionBreakdown data={data.reactionBreakdown} />
+      </div>
 
       {/* Fila 3: Top autores (33%) + Posts destacados (67%) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch">
