@@ -105,39 +105,39 @@ function FilterPanel({
     <>
       <div className="flex-1 overflow-y-auto space-y-4 min-h-0">
         <div className="flex justify-between items-center">
-          <span className="text-sm font-medium text-gray-900">{t('posts.filters')}</span>
+          <span className="text-sm font-medium text-ink">{t('posts.filters')}</span>
           {hasActiveFilters && (
-            <button onClick={onClear} className="text-xs text-gray-500 hover:text-gray-700">{t('posts.clearFilters')}</button>
+            <button onClick={onClear} className="text-xs text-mut hover:text-ink">{t('posts.clearFilters')}</button>
           )}
         </div>
 
         {/* Periodo rápido */}
         <div className="space-y-2">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('posts.period')}</p>
+          <p className="text-xs font-medium text-mut uppercase tracking-wider">{t('posts.period')}</p>
           <PeriodButtons value={draftPeriod} onChange={applyPeriod} fill />
         </div>
 
-        <div className="border-t border-gray-100" />
+        <div className="border-t border-line" />
 
         {/* Calendario de rango */}
         <div className="space-y-2">
-          <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('posts.dateRange')}</p>
+          <p className="text-xs font-medium text-mut uppercase tracking-wider">{t('posts.dateRange')}</p>
           {(draftFrom || draftTo) && (
-            <p className="text-xs text-blue-600">{draftFrom || '…'} → {draftTo || '…'}</p>
+            <p className="text-xs text-acc">{draftFrom || '…'} → {draftTo || '…'}</p>
           )}
           <div className="select-none">
             <div className="flex items-center justify-between mb-2">
-              <button onClick={prevMonth} className="p-1 rounded hover:bg-gray-100">
-                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+              <button onClick={prevMonth} className="p-1 rounded hover:bg-panel2">
+                <svg className="w-3.5 h-3.5 text-mut" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
               </button>
-              <span className="text-xs font-medium text-gray-700">{MONTHS[calMonth]} {calYear}</span>
-              <button onClick={nextMonth} className="p-1 rounded hover:bg-gray-100">
-                <svg className="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              <span className="text-xs font-medium text-ink2">{MONTHS[calMonth]} {calYear}</span>
+              <button onClick={nextMonth} className="p-1 rounded hover:bg-panel2">
+                <svg className="w-3.5 h-3.5 text-mut" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               </button>
             </div>
             <div className="grid grid-cols-7 mb-1">
               {DAY_LETTERS.map((d, i) => (
-                <span key={i} className="text-center text-[10px] text-gray-400 font-medium">{d}</span>
+                <span key={i} className="text-center text-[10px] text-mut font-medium">{d}</span>
               ))}
             </div>
             <div className="grid grid-cols-7 gap-y-0.5">
@@ -150,9 +150,9 @@ function FilterPanel({
                 return (
                   <button key={i} onClick={() => handleDayClick(str)}
                     className={`text-[11px] h-6 w-full rounded transition-colors ${
-                      isFrom || isTo ? 'bg-blue-600 text-white'
-                        : inRange ? 'bg-blue-50 text-blue-700'
-                        : 'text-gray-700 hover:bg-gray-100'
+                      isFrom || isTo ? 'bg-acc text-white'
+                        : inRange ? 'bg-acc-soft text-acc-deep'
+                        : 'text-ink2 hover:bg-panel2'
                     }`}>
                     {d}
                   </button>
@@ -162,16 +162,16 @@ function FilterPanel({
           </div>
         </div>
 
-        <div className="border-t border-gray-100" />
+        <div className="border-t border-line" />
 
         {/* Autor */}
         {authors.length > 0 && (
           <>
             <div>
               <div className="flex justify-between items-center mb-2">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('posts.author')}</p>
+                <p className="text-xs font-medium text-mut uppercase tracking-wider">{t('posts.author')}</p>
                 {draftAuthors.length > 0 && (
-                  <button onClick={() => setDraftAuthors([])} className="text-xs text-gray-500 hover:text-gray-700">
+                  <button onClick={() => setDraftAuthors([])} className="text-xs text-mut hover:text-ink">
                     {t('posts.removeAll')}
                   </button>
                 )}
@@ -180,7 +180,7 @@ function FilterPanel({
                 value={authorSearch}
                 onChange={e => setAuthorSearch(e.target.value)}
                 placeholder={t('posts.searchAuthor')}
-                className="w-full text-xs border border-gray-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full text-xs border border-line rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-acc"
               />
               <div className="space-y-0.5 max-h-40 overflow-y-auto">
                 {filteredAuthors.map(author => {
@@ -188,10 +188,10 @@ function FilterPanel({
                   return (
                     <button key={author} onClick={() => toggleAuthor(author)}
                       className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2 ${
-                        active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+                        active ? 'bg-acc-soft text-acc-deep' : 'text-ink2 hover:bg-panel2'
                       }`}>
                       <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
-                        active ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                        active ? 'bg-acc border-acc text-white' : 'border-line'
                       }`}>
                         {active && <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 12 12"><path d="M10 3L5 8.5 2 5.5l-.7.7L5 10l5.7-7.3z"/></svg>}
                       </span>
@@ -201,7 +201,7 @@ function FilterPanel({
                 })}
               </div>
             </div>
-            <div className="border-t border-gray-100" />
+            <div className="border-t border-line" />
           </>
         )}
 
@@ -210,9 +210,9 @@ function FilterPanel({
           <>
             <div>
               <div className="flex justify-between items-center mb-2">
-                <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('nav.lists')}</p>
+                <p className="text-xs font-medium text-mut uppercase tracking-wider">{t('nav.lists')}</p>
                 {draftListIds.length > 0 && (
-                  <button onClick={() => setDraftListIds([])} className="text-xs text-gray-500 hover:text-gray-700">
+                  <button onClick={() => setDraftListIds([])} className="text-xs text-mut hover:text-ink">
                     {t('posts.removeAll')}
                   </button>
                 )}
@@ -221,7 +221,7 @@ function FilterPanel({
                 value={listSearch}
                 onChange={e => setListSearch(e.target.value)}
                 placeholder={t('posts.searchList')}
-                className="w-full text-xs border border-gray-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="w-full text-xs border border-line rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-acc"
               />
               <div className="space-y-0.5 max-h-40 overflow-y-auto">
                 {filteredLists.map(list => {
@@ -229,10 +229,10 @@ function FilterPanel({
                   return (
                     <button key={list.id} onClick={() => toggleList(list.id)}
                       className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors flex items-center gap-2 ${
-                        active ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+                        active ? 'bg-acc-soft text-acc-deep' : 'text-ink2 hover:bg-panel2'
                       }`}>
                       <span className={`w-3.5 h-3.5 rounded border flex items-center justify-center shrink-0 ${
-                        active ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                        active ? 'bg-acc border-acc text-white' : 'border-line'
                       }`}>
                         {active && <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 12 12"><path d="M10 3L5 8.5 2 5.5l-.7.7L5 10l5.7-7.3z"/></svg>}
                       </span>
@@ -242,7 +242,7 @@ function FilterPanel({
                 })}
               </div>
             </div>
-            <div className="border-t border-gray-100" />
+            <div className="border-t border-line" />
           </>
         )}
 
@@ -250,12 +250,12 @@ function FilterPanel({
         <div>
           <button
             onClick={() => setStatusOpen(o => !o)}
-            className="w-full flex justify-between items-center text-xs font-medium text-gray-500 uppercase tracking-wider mb-1"
+            className="w-full flex justify-between items-center text-xs font-medium text-mut uppercase tracking-wider mb-1"
           >
             <span>{t('posts.status')}</span>
             <span className="flex items-center gap-1">
               {statusFilter !== 'all' && (
-                <span className="text-blue-600 normal-case font-normal">
+                <span className="text-acc normal-case font-normal">
                   {statusOptions.find(s => s.value === statusFilter)?.label}
                 </span>
               )}
@@ -267,7 +267,7 @@ function FilterPanel({
               {statusOptions.map(f => (
                 <button key={f.value} onClick={() => { setStatusFilter(f.value); setStatusOpen(false); }}
                   className={`w-full text-left px-2.5 py-1.5 rounded-md text-sm transition-colors ${
-                    statusFilter === f.value ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-100'
+                    statusFilter === f.value ? 'bg-acc-soft text-acc-deep' : 'text-ink2 hover:bg-panel2'
                   }`}>
                   {f.label}
                 </button>
@@ -277,7 +277,7 @@ function FilterPanel({
         </div>
       </div>
 
-      <div className="pt-3 mt-2 border-t border-gray-100 shrink-0">
+      <div className="pt-3 mt-2 border-t border-line shrink-0">
         <button onClick={handleApply} className={`${btn.primary} w-full justify-center`}>
           {t('posts.applyFilters')}
         </button>
@@ -295,17 +295,17 @@ function PostCard({ post, formatDate }) {
   const isSilentRepost = isRepost && !post.repost_comment?.trim();
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-3 hover:border-gray-300 transition-colors">
+    <div className="bg-panel rounded-lg border border-line p-3 hover:border-line2 transition-colors">
 
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-          post.source_type === 'person' ? 'bg-purple-50 text-purple-700' : 'bg-gray-100 text-gray-600'
+          post.source_type === 'person' ? 'bg-[color-mix(in_srgb,var(--tag-persona)_14%,transparent)] text-[var(--tag-persona)]' : 'bg-panel2 text-ink2'
         }`}>
           {post.source_type === 'person' ? `👤 ${t('posts.sourcePerson')}` : `🏢 ${t('posts.sourceCompany')}`}
         </span>
 
         {isRepost && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] text-warn">
             <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
             </svg>
@@ -316,38 +316,38 @@ function PostCard({ post, formatDate }) {
         <ContentTypeBadges value={post.content_type} />
 
         {post.author_name && (
-          <span className="text-xs text-gray-400 truncate max-w-[120px]">{post.author_name}</span>
+          <span className="text-xs text-mut truncate max-w-[120px]">{post.author_name}</span>
         )}
 
-        <span className="ml-auto text-xs text-gray-400 shrink-0">
+        <span className="ml-auto text-xs text-mut shrink-0">
           {post.fecha_post ? formatDate(post.fecha_post) : formatDate(post.created_at)}
         </span>
       </div>
 
       {hasOwnComment && (
         <div className="flex gap-2 mb-2">
-          <div className="w-0.5 bg-gray-200 shrink-0 rounded-full" />
-          <p className="text-xs text-gray-500 italic line-clamp-2">{post.repost_comment}</p>
+          <div className="w-0.5 bg-line2 shrink-0 rounded-full" />
+          <p className="text-xs text-mut italic line-clamp-2">{post.repost_comment}</p>
         </div>
       )}
 
       {isSilentRepost && post.reposted_by && (
-        <p className="text-xs text-gray-400 mb-1.5">
-          {t('posts.repostedBy')} <span className="font-medium text-gray-600">{post.reposted_by}</span>
+        <p className="text-xs text-mut mb-1.5">
+          {t('posts.repostedBy')} <span className="font-medium text-ink2">{post.reposted_by}</span>
         </p>
       )}
 
-      <p className="text-sm font-medium text-gray-900 line-clamp-2 mb-1">
+      <p className="text-sm font-medium text-ink line-clamp-2 mb-1">
         {post.titulo || t('posts.noTitle')}
       </p>
 
       {post.article_source && (
-        <p className="text-xs text-gray-400 mb-0.5">{post.article_source}</p>
+        <p className="text-xs text-mut mb-0.5">{post.article_source}</p>
       )}
 
       {post.url && (
         <a href={post.url} target="_blank" rel="noopener noreferrer"
-          className="text-xs text-gray-400 hover:text-blue-600 truncate block transition-colors">
+          className="text-xs text-mut hover:text-acc truncate block transition-colors">
           {post.url}
         </a>
       )}
@@ -362,8 +362,8 @@ function PostCard({ post, formatDate }) {
 const CONTENT_TYPE_META = {
   image: { emoji: '🖼️', cls: 'bg-indigo-50 text-indigo-700' },
   video: { emoji: '🎬', cls: 'bg-pink-50 text-pink-700' },
-  link:  { emoji: '🔗', cls: 'bg-blue-50 text-blue-700' },
-  text:  { emoji: '📝', cls: 'bg-gray-100 text-gray-600' },
+  link:  { emoji: '🔗', cls: 'bg-acc-soft text-acc-deep' },
+  text:  { emoji: '📝', cls: 'bg-panel2 text-ink2' },
 };
 
 function ContentTypeBadges({ value }) {
@@ -371,7 +371,7 @@ function ContentTypeBadges({ value }) {
   const types = normalizeContentTypes(value).filter((ct) => ct !== 'repost');
   if (types.length === 0) return null;
   return types.map((ct) => {
-    const meta = CONTENT_TYPE_META[ct] || { emoji: '', cls: 'bg-gray-100 text-gray-600' };
+    const meta = CONTENT_TYPE_META[ct] || { emoji: '', cls: 'bg-panel2 text-ink2' };
     return (
       <span key={ct} className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${meta.cls}`}>
         {meta.emoji && <span>{meta.emoji}</span>}
@@ -387,15 +387,15 @@ function PostGridCard({ post, formatDate }) {
   const isRepost = post.is_repost;
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-3 hover:border-gray-300 transition-colors flex flex-col h-full">
+    <div className="bg-panel rounded-lg border border-line p-3 hover:border-line2 transition-colors flex flex-col h-full">
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-          post.source_type === 'person' ? 'bg-purple-50 text-purple-700' : 'bg-gray-100 text-gray-600'
+          post.source_type === 'person' ? 'bg-[color-mix(in_srgb,var(--tag-persona)_14%,transparent)] text-[var(--tag-persona)]' : 'bg-panel2 text-ink2'
         }`}>
           {post.source_type === 'person' ? `👤 ${t('posts.sourcePerson')}` : `🏢 ${t('posts.sourceCompany')}`}
         </span>
         {isRepost && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] text-warn">
             {t('posts.repost')}
           </span>
         )}
@@ -403,23 +403,23 @@ function PostGridCard({ post, formatDate }) {
       </div>
 
       {post.author_name && (
-        <p className="text-xs text-gray-400 truncate mb-1">{post.author_name}</p>
+        <p className="text-xs text-mut truncate mb-1">{post.author_name}</p>
       )}
 
-      <p className="text-sm font-medium text-gray-900 line-clamp-3 mb-1">
+      <p className="text-sm font-medium text-ink line-clamp-3 mb-1">
         {post.titulo || t('posts.noTitle')}
       </p>
 
       {post.url && (
         <a href={post.url} target="_blank" rel="noopener noreferrer"
-          className="text-xs text-gray-400 hover:text-blue-600 truncate block transition-colors">
+          className="text-xs text-mut hover:text-acc truncate block transition-colors">
           {post.url}
         </a>
       )}
 
       <div className="mt-auto">
         <ReactionsBar reactions={post.reactions} likes={post.likes} comments={post.comments} shares={post.shares} />
-        <p className="text-xs text-gray-400 mt-2">
+        <p className="text-xs text-mut mt-2">
           {post.fecha_post ? formatDate(post.fecha_post) : formatDate(post.created_at)}
         </p>
       </div>
@@ -439,26 +439,26 @@ function ReactionsBar({ reactions, likes, comments, shares }) {
   if (!hasAny) return null;
 
   return (
-    <div className="flex items-center gap-3 mt-2 pt-2 border-t border-gray-100 flex-wrap">
+    <div className="flex items-center gap-3 mt-2 pt-2 border-t border-line flex-wrap">
       {hasReactions
         ? reactions.map(r => {
             const emoji = REACTION_EMOJIS[r.type];
             if (!emoji || !r.count) return null;
             return (
-              <span key={r.type} className="inline-flex items-center gap-1 text-xs text-gray-500" title={t(`posts.reactions.${r.type}`, r.type)}>
+              <span key={r.type} className="inline-flex items-center gap-1 text-xs text-mut" title={t(`posts.reactions.${r.type}`, r.type)}>
                 <span>{emoji}</span>
                 <span>{r.count.toLocaleString()}</span>
               </span>
             );
           })
         : likes > 0 && (
-            <span className="inline-flex items-center gap-1 text-xs text-gray-500">
+            <span className="inline-flex items-center gap-1 text-xs text-mut">
               <span>👍</span><span>{likes.toLocaleString()}</span>
             </span>
           )
       }
       {comments > 0 && (
-        <span className="inline-flex items-center gap-1 text-xs text-gray-500" title={t('dashboard.kpis.comments')}>
+        <span className="inline-flex items-center gap-1 text-xs text-mut" title={t('dashboard.kpis.comments')}>
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
           </svg>
@@ -466,7 +466,7 @@ function ReactionsBar({ reactions, likes, comments, shares }) {
         </span>
       )}
       {shares > 0 && (
-        <span className="inline-flex items-center gap-1 text-xs text-gray-500" title={t('dashboard.kpis.shares')}>
+        <span className="inline-flex items-center gap-1 text-xs text-mut" title={t('dashboard.kpis.shares')}>
           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/>
           </svg>
@@ -630,22 +630,22 @@ export default function PostsTab({ userId }) {
           <div className="flex items-center gap-2">
             <button onClick={toggleFilters} aria-pressed={filtersOpen} title={t('posts.filters')}
               className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-sm font-medium transition-colors ${
-                filtersOpen ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                filtersOpen ? 'border-[color-mix(in_srgb,var(--acc)_30%,transparent)] bg-acc-soft text-acc-deep' : 'border-line bg-panel text-ink2 hover:bg-panel2'
               }`}>
               <Icon.Filter />
               <span className="hidden lg:inline">{t('posts.filters')}</span>
             </button>
-            <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
+            <div className="flex bg-panel2 rounded-md p-0.5 gap-0.5">
               <button onClick={() => changeView('list')} aria-label={t('posts.viewList')} title={t('posts.viewList')}
                 aria-pressed={viewMode === 'list'}
-                className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
                 </svg>
               </button>
               <button onClick={() => changeView('cards')} aria-label={t('posts.viewCards')} title={t('posts.viewCards')}
                 aria-pressed={viewMode === 'cards'}
-                className={`p-1.5 rounded transition-colors ${viewMode === 'cards' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-400 hover:text-gray-600'}`}>
+                className={`p-1.5 rounded transition-colors ${viewMode === 'cards' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1V5zM4 14a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1v-5z"/>
                 </svg>
@@ -665,7 +665,7 @@ export default function PostsTab({ userId }) {
           <div className="md:hidden">
             <button onClick={() => setShowFilters(!showFilters)}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-md border text-sm font-medium transition-colors ${
-                hasActiveFilters ? 'border-blue-200 bg-blue-50 text-blue-700' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                hasActiveFilters ? 'border-[color-mix(in_srgb,var(--acc)_30%,transparent)] bg-acc-soft text-acc-deep' : 'border-line bg-panel text-ink2 hover:bg-panel2'
               }`}>
               <span className="flex items-center gap-1.5">
                 <Icon.Filter />
@@ -674,13 +674,13 @@ export default function PostsTab({ userId }) {
               <Icon.ChevronDown />
             </button>
             {showFilters && (
-              <div className="bg-white rounded-lg border border-gray-200 p-4 mt-2 flex flex-col" style={{ maxHeight: '70vh' }}>
+              <div className="bg-panel rounded-lg border border-line p-4 mt-2 flex flex-col" style={{ maxHeight: '70vh' }}>
                 <FilterPanel {...filterPanelProps} />
               </div>
             )}
           </div>
           {filtersOpen && (
-            <div className="hidden md:flex flex-col bg-white rounded-lg border border-gray-200 p-4 sticky top-4"
+            <div className="hidden md:flex flex-col bg-panel rounded-lg border border-line p-4 sticky top-4"
               style={{ maxHeight: 'calc(100vh - 6rem)' }}>
               <FilterPanel {...filterPanelProps} />
             </div>
@@ -690,32 +690,32 @@ export default function PostsTab({ userId }) {
         <div className="flex-1 min-w-0 space-y-3">
 
           <div className="relative">
-            <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+            <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
               <circle cx="11" cy="11" r="8"/><path strokeLinecap="round" d="m21 21-4.35-4.35"/>
             </svg>
             <input type="text" placeholder={t('posts.search')} value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors" />
+              className="w-full pl-8 pr-3 py-1.5 border border-line rounded-md text-sm placeholder:text-mut focus:outline-none focus:ring-1 focus:ring-acc focus:border-acc transition-colors" />
           </div>
 
           {(selectedAuthors.length > 0 || dateFrom || dateTo || period) && (
             <div className="flex flex-wrap gap-1.5">
               {selectedAuthors.map(a => (
-                <span key={a} className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                <span key={a} className="inline-flex items-center gap-1 px-2 py-0.5 bg-panel2 text-ink2 rounded-md text-xs font-medium">
                   {a}
-                  <button onClick={() => removeAuthor(a)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
+                  <button onClick={() => removeAuthor(a)} className="text-mut hover:text-ink"><Icon.X /></button>
                 </span>
               ))}
               {period && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-panel2 text-ink2 rounded-md text-xs font-medium">
                   {t(`period.${period}`)}
-                  <button onClick={() => setPeriod(null)} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
+                  <button onClick={() => setPeriod(null)} className="text-mut hover:text-ink"><Icon.X /></button>
                 </span>
               )}
               {(dateFrom || dateTo) && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-gray-100 text-gray-700 rounded-md text-xs font-medium">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-panel2 text-ink2 rounded-md text-xs font-medium">
                   {dateFrom || '…'} → {dateTo || '…'}
-                  <button onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-gray-400 hover:text-gray-700"><Icon.X /></button>
+                  <button onClick={() => { setDateFrom(''); setDateTo(''); }} className="text-mut hover:text-ink"><Icon.X /></button>
                 </span>
               )}
             </div>
@@ -745,7 +745,7 @@ export default function PostsTab({ userId }) {
           {!loading && totalPages > 1 && (
             <div className="pt-1">
               <Pagination page={page} totalPages={totalPages} onPage={setPage} />
-              <p className="text-xs text-gray-400 text-center mt-2">
+              <p className="text-xs text-mut text-center mt-2">
                 {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, totalCount)} / {totalCount}
               </p>
             </div>
