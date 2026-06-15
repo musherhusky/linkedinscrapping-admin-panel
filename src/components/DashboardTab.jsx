@@ -108,7 +108,7 @@ function KpiCard({ icon, label, value, trend, trendSuffix, subtitle, series }) {
 }
 
 function Skeleton({ className }) {
-  return <div className={`bg-gray-100 rounded animate-pulse ${className}`} />;
+  return <div className={`bg-panel2 rounded animate-pulse ${className}`} />;
 }
 function LoadingSkeleton() {
   return (
@@ -116,26 +116,26 @@ function LoadingSkeleton() {
       <div className="flex gap-2 mb-1"><Skeleton className="h-8 w-36"/><Skeleton className="h-8 w-36"/></div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-white rounded-lg border border-gray-200 p-4 space-y-3">
+          <div key={i} className="bg-panel rounded-lg border border-line p-4 space-y-3">
             <Skeleton className="h-3 w-24"/><Skeleton className="h-8 w-20"/><Skeleton className="h-3 w-16"/>
           </div>
         ))}
       </div>
       <div className="grid grid-cols-4 gap-4">
-        <div className="col-span-3 bg-white rounded-lg border border-gray-200 p-5">
+        <div className="col-span-3 bg-panel rounded-lg border border-line p-5">
           <Skeleton className="h-4 w-40 mb-4"/><Skeleton className="h-52 w-full"/>
         </div>
-        <div className="bg-white rounded-lg border border-gray-200 p-5 space-y-3">
+        <div className="bg-panel rounded-lg border border-line p-5 space-y-3">
           <Skeleton className="h-4 w-32 mb-2"/>
           {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-8 w-full"/>)}
         </div>
       </div>
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-white rounded-lg border border-gray-200 p-5 space-y-3">
+        <div className="bg-panel rounded-lg border border-line p-5 space-y-3">
           <Skeleton className="h-4 w-32 mb-2"/>
           {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-10 w-full"/>)}
         </div>
-        <div className="col-span-2 bg-white rounded-lg border border-gray-200 p-5 space-y-3">
+        <div className="col-span-2 bg-panel rounded-lg border border-line p-5 space-y-3">
           <Skeleton className="h-4 w-40 mb-2"/>
           {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-14 w-full"/>)}
         </div>
@@ -167,13 +167,13 @@ function FilterDropdown({ label, icon, options, selected, onChange, searchable =
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen(o => !o)}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm transition-colors ${
-          hasActive ? 'bg-blue-50 border-blue-300 text-blue-700 font-medium'
-                    : 'bg-white border-gray-300 text-gray-600 hover:border-gray-400'
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-nav border text-sm transition-colors ${
+          hasActive ? 'bg-acc-soft border-[color-mix(in_srgb,var(--acc)_40%,transparent)] text-acc-deep font-medium'
+                    : 'bg-panel border-line text-ink2 hover:border-line2'
         }`}>
         {icon}{label}
         {hasActive && (
-          <span className="bg-blue-600 text-white text-xs font-semibold rounded-full w-4 h-4 flex items-center justify-center">
+          <span className="bg-acc text-white text-xs font-semibold rounded-full w-4 h-4 flex items-center justify-center">
             {selected.length}
           </span>
         )}
@@ -182,29 +182,29 @@ function FilterDropdown({ label, icon, options, selected, onChange, searchable =
         </svg>
       </button>
       {open && (
-        <div className="absolute top-full left-0 mt-1 z-30 w-60 bg-white border border-gray-200 rounded-lg shadow-lg py-1">
+        <div className="absolute top-full left-0 mt-1 z-30 w-60 bg-panel border border-line rounded-tile shadow-lg py-1">
           {searchable && (
             <div className="px-2 py-1">
               <input autoFocus value={search} onChange={e => setSearch(e.target.value)}
                 placeholder={t('dashboard.filters.search')}
-                className="w-full text-xs border border-gray-200 rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-blue-500"/>
+                className="w-full text-xs bg-panel2 text-ink border border-line rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-acc"/>
             </div>
           )}
           <div className="max-h-56 overflow-y-auto">
             {filtered.length === 0
-              ? <p className="text-xs text-gray-400 px-3 py-2">{t('common.noResults')}</p>
+              ? <p className="text-xs text-mut px-3 py-2">{t('common.noResults')}</p>
               : filtered.map(o => (
-                <label key={o.value} className="flex items-center gap-2 px-3 py-1.5 hover:bg-gray-50 cursor-pointer">
+                <label key={o.value} className="flex items-center gap-2 px-3 py-1.5 hover:bg-panel2 cursor-pointer">
                   <input type="checkbox" checked={selected.includes(o.value)} onChange={() => toggle(o.value)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"/>
-                  <span className="text-sm text-gray-700 truncate">{o.label}</span>
+                    className="rounded border-line accent-acc focus:ring-acc"/>
+                  <span className="text-sm text-ink2 truncate">{o.label}</span>
                 </label>
               ))
             }
           </div>
           {selected.length > 0 && (
-            <div className="border-t border-gray-100 px-3 py-1.5">
-              <button onClick={() => onChange([])} className="text-xs text-red-500 hover:text-red-600">{t('common.clearSelection', 'Clear selection')}</button>
+            <div className="border-t border-line px-3 py-1.5">
+              <button onClick={() => onChange([])} className="text-xs text-bad hover:text-bad">{t('common.clearSelection', 'Clear selection')}</button>
             </div>
           )}
         </div>
@@ -217,8 +217,8 @@ function FilterDropdown({ label, icon, options, selected, onChange, searchable =
 function ChartTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-gray-200 rounded-lg shadow-sm px-3 py-2 text-xs">
-      <p className="font-medium text-gray-700 mb-1">{label}</p>
+    <div className="bg-panel border border-line rounded-lg shadow-sm px-3 py-2 text-xs">
+      <p className="font-medium text-ink2 mb-1">{label}</p>
       {payload.map(p => (
         <p key={p.name} style={{ color: p.color }}>{p.name}: {new Intl.NumberFormat('es-ES').format(p.value)}</p>
       ))}
@@ -230,27 +230,27 @@ function WeeklyChart({ data, granularity = 'day' }) {
   const { t } = useTranslation();
   const title = granularity === 'hour' ? t('dashboard.chart.titleHourly') : t('dashboard.chart.title');
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5 h-full flex flex-col">
-      <h2 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-1.5">
-        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+    <div className="bg-panel rounded-lg border border-line p-5 h-full flex flex-col">
+      <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
+        <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
         </svg>
         {title}
       </h2>
       {data.length === 0
-        ? <p className="text-sm text-gray-400 text-center py-16">{t('dashboard.noData')}</p>
+        ? <p className="text-sm text-mut text-center py-16">{t('dashboard.noData')}</p>
         : (
           <div className="flex-1 min-h-[200px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data} barCategoryGap="30%" barGap={2}>
-                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="#f3f4f6"/>
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={false} tickLine={false}/>
-                <YAxis yAxisId="posts"     orientation="left"  tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} width={24} allowDecimals={false}/>
-                <YAxis yAxisId="reactions" orientation="right" tick={{ fontSize: 10, fill: '#9ca3af' }} axisLine={false} tickLine={false} width={36}/>
-                <Tooltip content={<ChartTooltip />}/>
+                <CartesianGrid vertical={false} strokeDasharray="3 3" stroke="var(--line)"/>
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: 'var(--mut)' }} axisLine={false} tickLine={false}/>
+                <YAxis yAxisId="posts"     orientation="left"  tick={{ fontSize: 10, fill: 'var(--mut)' }} axisLine={false} tickLine={false} width={24} allowDecimals={false}/>
+                <YAxis yAxisId="reactions" orientation="right" tick={{ fontSize: 10, fill: 'var(--mut)' }} axisLine={false} tickLine={false} width={36}/>
+                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'color-mix(in srgb, var(--acc) 8%, transparent)' }}/>
                 <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 11, paddingTop: 8 }}/>
-                <Bar yAxisId="posts"     dataKey="posts"     name={t('dashboard.chart.posts')}     fill="#2563eb" radius={[3,3,0,0]}/>
-                <Bar yAxisId="reactions" dataKey="reactions" name={t('dashboard.chart.reactions')} fill="#bfdbfe" radius={[3,3,0,0]}/>
+                <Bar yAxisId="posts"     dataKey="posts"     name={t('dashboard.chart.posts')}     fill="var(--acc)" radius={[3,3,0,0]}/>
+                <Bar yAxisId="reactions" dataKey="reactions" name={t('dashboard.chart.reactions')} fill="var(--cy)" radius={[3,3,0,0]}/>
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -265,35 +265,35 @@ function TrendingTopics({ topics }) {
   const { t } = useTranslation();
   const max = Math.max(...(topics || []).map(tp => tp.count), 1);
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5 h-full flex flex-col">
-      <h2 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-1.5">
-        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+    <div className="bg-panel rounded-lg border border-line p-5 h-full flex flex-col">
+      <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
+        <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
         </svg>
         {t('dashboard.trending.title')}
       </h2>
       {(!topics || topics.length === 0)
-        ? <p className="text-sm text-gray-400 text-center py-8">{t('dashboard.noData')}</p>
+        ? <p className="text-sm text-mut text-center py-8">{t('dashboard.noData')}</p>
         : (
           <div className="space-y-3 flex-1 overflow-y-auto">
             {topics.map((tp, i) => (
               <div key={i} className="flex items-center gap-2">
-                <span className="text-xs font-medium text-gray-400 w-4 shrink-0">{i + 1}</span>
+                <span className="text-xs font-medium text-mut w-4 shrink-0">{i + 1}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-medium text-gray-800 truncate">{tp.name}</span>
+                    <span className="text-xs font-medium text-ink truncate">{tp.name}</span>
                     <div className="flex items-center gap-1.5 ml-2 shrink-0">
-                      <span className="text-xs text-gray-500">{tp.count}</span>
+                      <span className="text-xs text-mut">{tp.count}</span>
                       {tp.delta !== 0 && (
-                        <span className={`text-xs font-semibold ${tp.delta > 0 ? 'text-green-600' : 'text-red-500'}`}>
+                        <span className={`text-xs font-semibold ${tp.delta > 0 ? 'text-good' : 'text-bad'}`}>
                           {tp.delta > 0 ? `+${tp.delta}` : tp.delta}
                         </span>
                       )}
-                      {tp.delta === 0 && <span className="text-xs text-gray-400">0</span>}
+                      {tp.delta === 0 && <span className="text-xs text-mut">0</span>}
                     </div>
                   </div>
-                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-blue-500 rounded-full transition-all" style={{ width: `${(tp.count / max) * 100}%` }}/>
+                  <div className="h-1.5 bg-panel2 rounded-full overflow-hidden">
+                    <div className="h-full bg-acc rounded-full transition-all" style={{ width: `${(tp.count / max) * 100}%` }}/>
                   </div>
                 </div>
               </div>
@@ -309,27 +309,27 @@ function TrendingTopics({ topics }) {
 function TopAuthors({ authors }) {
   const { t } = useTranslation();
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5 h-full flex flex-col">
-      <h2 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-1.5">
-        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+    <div className="bg-panel rounded-lg border border-line p-5 h-full flex flex-col">
+      <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
+        <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5.916-3.51M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a4 4 0 015.916-3.51M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
         </svg>
         {t('dashboard.topAuthors.title')}
       </h2>
       {authors.length === 0
-        ? <p className="text-sm text-gray-400 text-center py-8">{t('dashboard.noData')}</p>
+        ? <p className="text-sm text-mut text-center py-8">{t('dashboard.noData')}</p>
         : (
           <div className="space-y-3 flex-1 overflow-y-auto">
             {authors.map((a, i) => (
               <div key={i} className="flex items-center gap-3">
-                <span className="text-xs font-medium text-gray-400 w-4 shrink-0">{i + 1}</span>
+                <span className="text-xs font-medium text-mut w-4 shrink-0">{i + 1}</span>
                 <Avatar name={a.author_name}/>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">{a.author_name}</p>
-                  <p className="text-xs text-gray-400">{a.posts} posts</p>
+                  <p className="text-sm font-medium text-ink truncate">{a.author_name}</p>
+                  <p className="text-xs text-mut">{a.posts} posts</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="text-sm font-semibold text-gray-900">{fmtNum(a.engagement)}</p>
+                  <p className="text-sm font-semibold text-ink">{fmtNum(a.engagement)}</p>
                 </div>
               </div>
             ))}
@@ -346,24 +346,24 @@ function FeaturedPosts({ posts }) {
   const locale = i18n.language === 'es' ? 'es-ES' : 'en-US';
   const fmt = (ts) => ts ? new Date(ts).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
   const getBadge = (r) => {
-    if (r >= 500) return { label: '🔥 VIRAL',     color: 'bg-orange-50 text-orange-600 border border-orange-200' };
-    if (r >= 100) return { label: '↑ TRENDING',   color: 'bg-blue-50 text-blue-600 border border-blue-200' };
-    if (r >= 30)  return { label: '↗ RISING',     color: 'bg-green-50 text-green-700 border border-green-200' };
+    if (r >= 500) return { label: '🔥 VIRAL',   color: 'text-[var(--tag-viral)] bg-[color-mix(in_srgb,var(--tag-viral)_14%,transparent)]' };
+    if (r >= 100) return { label: '↑ TRENDING', color: 'text-acc-deep bg-acc-soft' };
+    if (r >= 30)  return { label: '↗ RISING',   color: 'text-good bg-[color-mix(in_srgb,var(--good)_12%,transparent)]' };
     return null;
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5 h-full flex flex-col">
-      <h2 className="text-sm font-medium text-gray-900 mb-4 flex items-center gap-1.5">
-        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+    <div className="bg-panel rounded-lg border border-line p-5 h-full flex flex-col">
+      <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
+        <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
         </svg>
         {t('dashboard.featured.title')}
       </h2>
       {posts.length === 0
-        ? <p className="text-sm text-gray-400 text-center py-8">{t('dashboard.noData')}</p>
+        ? <p className="text-sm text-mut text-center py-8">{t('dashboard.noData')}</p>
         : (
-          <div className="flex-1 overflow-y-auto divide-y divide-gray-50">
+          <div className="flex-1 overflow-y-auto divide-y divide-line">
             {posts.map((p, i) => {
               const badge = getBadge(p._reactions || 0);
               return (
@@ -371,16 +371,16 @@ function FeaturedPosts({ posts }) {
                   <Avatar name={p.author_name} size="sm"/>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 mb-0.5">
-                      <span className="text-sm font-medium text-gray-900 truncate">{p.author_name}</span>
-                      <span className="text-xs text-gray-400 shrink-0 whitespace-nowrap">{fmt(p.fecha_post || p.created_at)}</span>
+                      <span className="text-sm font-medium text-ink truncate">{p.author_name}</span>
+                      <span className="text-xs text-mut shrink-0 whitespace-nowrap">{fmt(p.fecha_post || p.created_at)}</span>
                     </div>
-                    <p className="text-xs text-gray-500 line-clamp-2 mb-2">{p.titulo || '—'}</p>
+                    <p className="text-xs text-mut line-clamp-2 mb-2">{p.titulo || '—'}</p>
                     <div className="flex items-center gap-3">
-                      <span className="flex items-center gap-1 text-xs text-gray-400">
+                      <span className="flex items-center gap-1 text-xs text-mut">
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
                         {fmtNum(p._reactions)}
                       </span>
-                      <span className="flex items-center gap-1 text-xs text-gray-400">
+                      <span className="flex items-center gap-1 text-xs text-mut">
                         <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
                         {fmtNum(p.comments)}
                       </span>
@@ -603,7 +603,7 @@ export default function DashboardTab({ userId }) {
   if (error) return (
     <div className="space-y-4">
       <PageHeader title="Dashboard" />
-      <div className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 text-sm text-red-600 flex items-center justify-between">
+      <div className="bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] rounded-tile px-4 py-3 text-sm text-bad flex items-center justify-between">
         <span>{error}</span>
         <button onClick={loadRaw} className="font-medium underline">{t('common.retry', 'Retry')}</button>
       </div>
@@ -642,10 +642,10 @@ export default function DashboardTab({ userId }) {
         {hasFilters && (
           <>
             <button onClick={() => { setSelectedAuthors([]); setSelectedListIds([]); }}
-              className="text-xs text-red-500 hover:text-red-600 px-2 py-1.5">
+              className="text-xs text-bad hover:text-bad px-2 py-1.5">
               {t('common.clearFilters', 'Clear filters')}
             </button>
-            <span className="text-xs text-gray-400">{filteredCurr.length} / {rawCurr.length} posts</span>
+            <span className="text-xs text-mut">{filteredCurr.length} / {rawCurr.length} posts</span>
           </>
         )}
       </div>
