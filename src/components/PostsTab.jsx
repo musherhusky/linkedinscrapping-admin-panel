@@ -4,7 +4,6 @@ import { supabase } from '../supabaseClient';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import PeriodButtons from './PeriodButtons';
 import { periodHours } from '../lib/periods';
-import ThemeToggle from './ThemeToggle';
 import { normalizeContentTypes } from '../lib/contentType';
 
 const PAGE_SIZE = 20;
@@ -652,7 +651,6 @@ export default function PostsTab({ userId }) {
                 </svg>
               </button>
             </div>
-            <ThemeToggle />
             <button onClick={loadPosts} className={btn.secondary}>
               <Icon.Refresh />
               <span className="hidden sm:inline">{t('posts.refresh')}</span>

@@ -6,7 +6,6 @@ import {
 import { supabase } from '../supabaseClient';
 import { btn, Icon, PageHeader } from './ui.jsx';
 import PeriodButtons from './PeriodButtons';
-import ThemeToggle from './ThemeToggle';
 import ActivityHeatmap from './ActivityHeatmap';
 import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
 import { buildActivitySeries, buildActivityHeatmap, buildKpiTrends } from '../lib/activitySeries';
@@ -619,7 +618,6 @@ export default function DashboardTab({ userId }) {
         actions={
           <div className="flex items-center gap-2">
             <PeriodButtons value={periodKey} onChange={setPeriodKey} />
-            <ThemeToggle />
             <button onClick={loadRaw} className={btn.secondary}>
               <Icon.Refresh />
               <span className="hidden sm:inline">{t('common.refresh')}</span>
