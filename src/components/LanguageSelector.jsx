@@ -15,7 +15,7 @@ export default function LanguageSelector() {
       <select
         value={LANGUAGES.some((l) => l.code === current) ? current : 'en'}
         onChange={(e) => i18n.changeLanguage(e.target.value)}
-        className="w-full appearance-none bg-gray-50 border border-gray-200 rounded-lg pl-3 pr-8 py-2 text-sm text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors cursor-pointer"
+        className="w-full appearance-none bg-panel2 border border-line rounded-lg pl-3 pr-8 py-2 text-sm text-ink2 hover:bg-panel2 focus:outline-none focus:ring-2 focus:ring-acc transition-colors cursor-pointer"
         aria-label="Language"
       >
         {LANGUAGES.map((lang) => (
@@ -25,7 +25,7 @@ export default function LanguageSelector() {
         ))}
       </select>
       <svg
-        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400"
+        className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-mut"
         fill="none"
         stroke="currentColor"
         strokeWidth={2}

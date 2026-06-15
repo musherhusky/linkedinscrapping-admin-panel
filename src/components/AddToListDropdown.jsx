@@ -61,7 +61,7 @@ export default function AddToListDropdown({ userId, url, sourceType }) {
       <button
         onClick={handleOpen}
         title="Añadir a lista"
-        className="p-1.5 rounded text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+        className="p-1.5 rounded text-mut hover:text-acc hover:bg-acc-soft transition-colors"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
@@ -69,29 +69,29 @@ export default function AddToListDropdown({ userId, url, sourceType }) {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-1 w-52 bg-white rounded-lg border border-gray-200 shadow-lg z-20 py-1">
+        <div className="absolute right-0 top-full mt-1 w-52 bg-panel rounded-lg border border-line shadow-lg z-20 py-1">
           {loading ? (
-            <p className="px-3 py-2 text-xs text-gray-400">Cargando...</p>
+            <p className="px-3 py-2 text-xs text-mut">Cargando...</p>
           ) : (
             <>
               {lists.length === 0 && !showNewInput && (
-                <p className="px-3 py-2 text-xs text-gray-400">No hay listas creadas</p>
+                <p className="px-3 py-2 text-xs text-mut">No hay listas creadas</p>
               )}
               {lists.map(list => (
                 <button key={list.id} onClick={() => handleToggleList(list.id)}
-                  className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left hover:bg-gray-50 transition-colors">
+                  className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-left hover:bg-panel2 transition-colors">
                   <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                    inLists.has(list.id) ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                    inLists.has(list.id) ? 'bg-acc border-acc text-white' : 'border-line'
                   }`}>
                     {inLists.has(list.id) && (
                       <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 12 12"><path d="M10 3L5 8.5 2 5.5l-.7.7L5 10l5.7-7.3z"/></svg>
                     )}
                   </span>
-                  <span className="truncate text-gray-700">{list.name}</span>
+                  <span className="truncate text-ink2">{list.name}</span>
                 </button>
               ))}
 
-              <div className="border-t border-gray-100 mt-1 pt-1">
+              <div className="border-t border-line mt-1 pt-1">
                 {showNewInput ? (
                   <div className="px-2 py-1.5 flex gap-1">
                     <input
@@ -100,15 +100,15 @@ export default function AddToListDropdown({ userId, url, sourceType }) {
                       onChange={e => setNewListName(e.target.value)}
                       onKeyDown={e => { if (e.key === 'Enter') handleCreateAndAdd(); if (e.key === 'Escape') setShowNewInput(false); }}
                       placeholder="Nombre de la lista"
-                      className="flex-1 text-xs border border-gray-200 rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                      className="flex-1 text-xs border border-line rounded px-2 py-1 focus:outline-none focus:ring-1 focus:ring-acc"
                     />
-                    <button onClick={handleCreateAndAdd} className="text-xs text-blue-600 font-medium hover:text-blue-700 px-1">
+                    <button onClick={handleCreateAndAdd} className="text-xs text-acc font-medium hover:text-acc-deep px-1">
                       OK
                     </button>
                   </div>
                 ) : (
                   <button onClick={() => setShowNewInput(true)}
-                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-blue-600 hover:bg-blue-50 transition-colors">
+                    className="w-full flex items-center gap-2 px-3 py-1.5 text-sm text-acc hover:bg-acc-soft transition-colors">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4"/>
                     </svg>
