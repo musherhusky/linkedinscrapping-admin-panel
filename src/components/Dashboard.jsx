@@ -7,6 +7,7 @@ import DashboardTab from './DashboardTab';
 import ConfigSection from './ConfigSection';
 import LanguageSelector from './LanguageSelector';
 import { Caps, Badge } from './ds';
+import ThemeToggle from './ThemeToggle';
 
 function Logo({ collapsed = false }) {
   return (
@@ -125,6 +126,16 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan, collapsed, onT
   );
 }
 
+function LiveIndicator() {
+  const { t } = useTranslation();
+  return (
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider text-good">
+      <span className="w-1.5 h-1.5 rounded-full bg-good shadow-[0_0_8px_var(--good)] animate-pulse" />
+      {t('common.live')}
+    </span>
+  );
+}
+
 export default function Dashboard({ session, timezone }) {
   const [activeTab, setActiveTab] = useState('analytics');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -191,6 +202,12 @@ export default function Dashboard({ session, timezone }) {
       {/* Content */}
       <div className="flex-1 flex flex-col min-w-0">
 
+        {/* Topbar — desktop */}
+        <header className="hidden md:flex sticky top-0 z-10 h-[60px] items-center justify-end gap-3 bg-panel border-b border-line px-7">
+          <LiveIndicator />
+          <ThemeToggle />
+        </header>
+
         {/* Top bar — mobile */}
         <header className="md:hidden sticky top-0 z-10 bg-panel border-b border-line px-4 py-3 flex items-center gap-3">
           <button
@@ -203,6 +220,7 @@ export default function Dashboard({ session, timezone }) {
           </button>
           <Logo />
           <span className="ml-auto text-sm font-medium text-ink2">{activeLabel}</span>
+          <ThemeToggle />
         </header>
 
         {/* Content */}
