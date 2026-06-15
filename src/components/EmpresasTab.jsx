@@ -262,7 +262,7 @@ export default function EmpresasTab({ userId, plan }) {
               {showForm ? t('companies.cancel') : t('companies.add')}
             </button>
             {atLimit && !showForm && (
-              <div className="absolute right-0 top-full mt-1 w-56 bg-gray-900 text-white text-xs rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+              <div className="absolute right-0 top-full mt-1 w-56 bg-ink text-bg text-xs rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
                 {t('companies.showingOf', { from: maxUrls, to: maxUrls, total: maxUrls })}
               </div>
             )}
@@ -271,19 +271,19 @@ export default function EmpresasTab({ userId, plan }) {
       />
 
       {error && (
-        <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">
+        <div className="px-3 py-2.5 rounded-md bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm">
           {error}
         </div>
       )}
 
       {showForm && (
-        <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
+        <div className="bg-panel p-6 rounded-xl border border-line space-y-4">
           {/* Selector de modo */}
-          <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border-b-0 pb-0 mb-4">
+          <div className="flex gap-1 bg-panel2 p-1 rounded-lg border-b-0 pb-0 mb-4">
             <button
               onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                formMode === 'single' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                formMode === 'single' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'
               }`}
             >
               {t('companies.single')}
@@ -291,7 +291,7 @@ export default function EmpresasTab({ userId, plan }) {
             <button
               onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
               className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                formMode === 'bulk' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                formMode === 'bulk' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'
               }`}
             >
               {t('companies.bulk')}
@@ -301,7 +301,7 @@ export default function EmpresasTab({ userId, plan }) {
           {formMode === 'single' ? (
             <form onSubmit={handleAddCompany} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">{t('companies.nameLabel')}</label>
+                <label className="block text-sm font-medium text-ink2 mb-2">{t('companies.nameLabel')}</label>
                 <input
                   type="text"
                   value={newCompany.name}
@@ -312,7 +312,7 @@ export default function EmpresasTab({ userId, plan }) {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">{t('companies.urlLabel')}</label>
+                <label className="block text-sm font-medium text-ink2 mb-2">{t('companies.urlLabel')}</label>
                 <input
                   type="url"
                   value={newCompany.url}
@@ -329,10 +329,10 @@ export default function EmpresasTab({ userId, plan }) {
           ) : (
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label className="block text-sm font-medium text-ink2 mb-1">
                   {t('companies.urlsLabel')}
                 </label>
-                <p className="text-xs text-gray-500 mb-2">
+                <p className="text-xs text-mut mb-2">
                   {t('companies.urlsHelp')}
                 </p>
                 <textarea
@@ -342,7 +342,7 @@ export default function EmpresasTab({ userId, plan }) {
                   className={`${input} font-mono`}
                   placeholder={`https://www.linkedin.com/company/microsoft/\nhttps://www.linkedin.com/company/google/\nhttps://www.linkedin.com/company/apple/`}
                 />
-                <p className="text-xs text-gray-400 mt-1">
+                <p className="text-xs text-mut mt-1">
                   Formato válido: <code>https://www.linkedin.com/company/nombre-empresa/</code>
                 </p>
               </div>
@@ -382,8 +382,8 @@ export default function EmpresasTab({ userId, plan }) {
 
       {/* Lista paginada */}
       {filteredCompanies.length === 0 ? (
-        <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
-          <p className="text-gray-500">
+        <div className="bg-panel p-8 rounded-xl border border-line text-center">
+          <p className="text-mut">
             {companies.length === 0 ? t('companies.noAdded') : t('companies.noSearch')}
           </p>
         </div>
@@ -391,11 +391,11 @@ export default function EmpresasTab({ userId, plan }) {
         <>
           <div className="grid gap-3">
             {pagedCompanies.map((company) => (
-              <div key={company.id} className="bg-white p-4 rounded-xl border border-gray-200 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 relative">
+              <div key={company.id} className="bg-panel p-4 rounded-xl border border-line flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 relative">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-gray-800 truncate">{company.name}</h3>
-                  <p className="text-sm text-gray-500 truncate">{company.url}</p>
-                  <p className="text-xs text-gray-400 mt-1">
+                  <h3 className="font-semibold text-ink truncate">{company.name}</h3>
+                  <p className="text-sm text-mut truncate">{company.url}</p>
+                  <p className="text-xs text-mut mt-1">
                     {company.active ? `● ${t('companies.active')}` : `○ ${t('companies.inactive')}`}
                   </p>
                 </div>
@@ -405,8 +405,8 @@ export default function EmpresasTab({ userId, plan }) {
                     onClick={() => handleToggleActive(company.id, company.active)}
                     className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${
                       company.active
-                        ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        ? 'bg-[color-mix(in_srgb,var(--good)_18%,transparent)] text-good hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]'
+                        : 'bg-panel2 text-ink2 hover:bg-line2'
                     }`}
                   >
                     {company.active ? t('companies.active') : t('companies.inactive')}
@@ -425,15 +425,15 @@ export default function EmpresasTab({ userId, plan }) {
           {/* Paginación */}
           {totalPages > 1 && (
             <div className="flex justify-center items-center gap-2 flex-wrap">
-              <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">«</button>
-              <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">{t('companies.prev')}</button>
-              <span className="text-sm text-gray-600 px-2">{t('companies.page', { page: page + 1, total: totalPages })}</span>
-              <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">{t('companies.next')}</button>
-              <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors">»</button>
+              <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">«</button>
+              <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">{t('companies.prev')}</button>
+              <span className="text-sm text-ink2 px-2">{t('companies.page', { page: page + 1, total: totalPages })}</span>
+              <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">{t('companies.next')}</button>
+              <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">»</button>
             </div>
           )}
 
-          <div className="text-xs text-gray-400 text-center">
+          <div className="text-xs text-mut text-center">
             {t('companies.showingOf', { from: page * PAGE_SIZE + 1, to: Math.min((page + 1) * PAGE_SIZE, filteredCompanies.length), total: filteredCompanies.length })}
           </div>
         </>
@@ -446,21 +446,21 @@ function BulkPreview({ analysis }) {
   const { t } = useTranslation();
   const { lines, toInsert, invalid, duplicatesInInput, alreadyInDb } = analysis;
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden text-sm">
-      <div className="bg-gray-50 px-4 py-2 font-medium text-gray-700 border-b border-gray-200">
+    <div className="border border-line rounded-lg overflow-hidden text-sm">
+      <div className="bg-panel2 px-4 py-2 font-medium text-ink2 border-b border-line">
         {t('companies.preview')}
       </div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">
-          <span className="text-gray-600">{t('companies.detected')} <strong>{lines.length}</strong></span>
-          <span className="text-green-700">{t('companies.toInsert')} <strong>{toInsert.length}</strong></span>
-          {invalid.length > 0 && <span className="text-red-600">{t('companies.invalid')} <strong>{invalid.length}</strong></span>}
-          {duplicatesInInput.length > 0 && <span className="text-orange-600">{t('companies.duplicates')} <strong>{duplicatesInInput.length}</strong></span>}
-          {alreadyInDb.length > 0 && <span className="text-orange-600">{t('companies.alreadyInDb')} <strong>{alreadyInDb.length}</strong></span>}
+          <span className="text-ink2">{t('companies.detected')} <strong>{lines.length}</strong></span>
+          <span className="text-good">{t('companies.toInsert')} <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-bad">{t('companies.invalid')} <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-warn">{t('companies.duplicates')} <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-warn">{t('companies.alreadyInDb')} <strong>{alreadyInDb.length}</strong></span>}
         </div>
-        {invalid.length > 0 && <UrlList title={`${t('companies.invalid')} URLs`} urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
-        {duplicatesInInput.length > 0 && <UrlList title={t('companies.duplicates')} urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
-        {alreadyInDb.length > 0 && <UrlList title={t('companies.alreadyInDb')} urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {invalid.length > 0 && <UrlList title={`${t('companies.invalid')} URLs`} urls={invalid} colorClass="text-bad bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border-[color-mix(in_srgb,var(--bad)_30%,transparent)]" />}
+        {duplicatesInInput.length > 0 && <UrlList title={t('companies.duplicates')} urls={duplicatesInInput} colorClass="text-warn bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] border-[color-mix(in_srgb,var(--warn)_30%,transparent)]" />}
+        {alreadyInDb.length > 0 && <UrlList title={t('companies.alreadyInDb')} urls={alreadyInDb} colorClass="text-warn bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] border-[color-mix(in_srgb,var(--warn)_30%,transparent)]" />}
       </div>
     </div>
   );
@@ -470,20 +470,20 @@ function BulkResultPanel({ result }) {
   const { t } = useTranslation();
   const { toInsert, invalid, duplicatesInInput, alreadyInDb } = result;
   return (
-    <div className="border border-green-200 rounded-lg overflow-hidden text-sm">
-      <div className="bg-green-50 px-4 py-2 font-medium text-green-800 border-b border-green-200">
+    <div className="border border-[color-mix(in_srgb,var(--good)_30%,transparent)] rounded-lg overflow-hidden text-sm">
+      <div className="bg-[color-mix(in_srgb,var(--good)_10%,transparent)] px-4 py-2 font-medium text-good border-b border-[color-mix(in_srgb,var(--good)_30%,transparent)]">
         {t('companies.importDone')}
       </div>
       <div className="p-4 space-y-3">
         <div className="flex gap-6 flex-wrap">
-          <span className="text-green-700">{t('companies.toInsert')} <strong>{toInsert.length}</strong></span>
-          {invalid.length > 0 && <span className="text-red-600">{t('companies.invalid')} <strong>{invalid.length}</strong></span>}
-          {duplicatesInInput.length > 0 && <span className="text-orange-600">{t('companies.duplicates')} <strong>{duplicatesInInput.length}</strong></span>}
-          {alreadyInDb.length > 0 && <span className="text-orange-600">{t('companies.alreadyInDb')} <strong>{alreadyInDb.length}</strong></span>}
+          <span className="text-good">{t('companies.toInsert')} <strong>{toInsert.length}</strong></span>
+          {invalid.length > 0 && <span className="text-bad">{t('companies.invalid')} <strong>{invalid.length}</strong></span>}
+          {duplicatesInInput.length > 0 && <span className="text-warn">{t('companies.duplicates')} <strong>{duplicatesInInput.length}</strong></span>}
+          {alreadyInDb.length > 0 && <span className="text-warn">{t('companies.alreadyInDb')} <strong>{alreadyInDb.length}</strong></span>}
         </div>
-        {invalid.length > 0 && <UrlList title={`${t('companies.invalid')} URLs`} urls={invalid} colorClass="text-red-700 bg-red-50 border-red-200" />}
-        {duplicatesInInput.length > 0 && <UrlList title={t('companies.duplicates')} urls={duplicatesInInput} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
-        {alreadyInDb.length > 0 && <UrlList title={t('companies.alreadyInDb')} urls={alreadyInDb} colorClass="text-orange-700 bg-orange-50 border-orange-200" />}
+        {invalid.length > 0 && <UrlList title={`${t('companies.invalid')} URLs`} urls={invalid} colorClass="text-bad bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border-[color-mix(in_srgb,var(--bad)_30%,transparent)]" />}
+        {duplicatesInInput.length > 0 && <UrlList title={t('companies.duplicates')} urls={duplicatesInInput} colorClass="text-warn bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] border-[color-mix(in_srgb,var(--warn)_30%,transparent)]" />}
+        {alreadyInDb.length > 0 && <UrlList title={t('companies.alreadyInDb')} urls={alreadyInDb} colorClass="text-warn bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] border-[color-mix(in_srgb,var(--warn)_30%,transparent)]" />}
       </div>
     </div>
   );
