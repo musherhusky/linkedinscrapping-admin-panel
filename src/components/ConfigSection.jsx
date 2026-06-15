@@ -39,7 +39,7 @@ const LogsIcon = (
   </svg>
 );
 
-export default function ConfigSection({ userId, plan, timezone }) {
+export default function ConfigSection({ userId, plan, timezone, counts = {} }) {
   const { t } = useTranslation();
   const [subTab, setSubTab] = useState('settings');
 

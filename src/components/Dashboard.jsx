@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { usePlan } from '../hooks/usePlan';
+import { useCounts } from '../hooks/useCounts';
 import PostsTab from './PostsTab';
 import DashboardTab from './DashboardTab';
 import ConfigSection from './ConfigSection';
@@ -45,7 +46,7 @@ function userInitials(email) {
   return (email || '?').split('@')[0].slice(0, 2).toUpperCase();
 }
 
-function NavItem({ tab, active, collapsed, onClick }) {
+function NavItem({ tab, active, collapsed, count, onClick }) {
   const { t } = useTranslation();
   const label = t(tab.labelKey);
   return (
@@ -60,11 +61,14 @@ function NavItem({ tab, active, collapsed, onClick }) {
     >
       <span className={active ? 'text-acc' : 'text-mut'}>{tab.icon}</span>
       {!collapsed && <span className="truncate">{label}</span>}
+      {!collapsed && count != null && (
+        <span className={`ml-auto font-mono text-[10.5px] ${active ? 'text-acc-deep' : 'text-mut'}`}>{count}</span>
+      )}
     </button>
   );
 }
 
-function Sidebar({ activeTab, onTabChange, email, onLogout, plan, collapsed, onToggleCollapse, showCollapse = true }) {
+function Sidebar({ activeTab, onTabChange, email, onLogout, plan, counts = {}, collapsed, onToggleCollapse, showCollapse = true }) {
   const { t } = useTranslation();
   return (
     <aside className={`shrink-0 bg-panel border-r border-line flex flex-col h-screen sticky top-0 transition-[width] duration-150 ${collapsed ? 'w-[70px]' : 'w-[236px]'}`}>
@@ -88,7 +92,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan, collapsed, onT
       {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {mainTabs.map((tab) => (
-          <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} collapsed={collapsed} onClick={onTabChange} />
+          <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} collapsed={collapsed} count={counts[tab.id]} onClick={onTabChange} />
         ))}
         <div className="pt-4 mt-2 border-t border-line">
           {!collapsed && <Caps className="px-3 mb-1.5 block">{t('nav.system')}</Caps>}
@@ -151,6 +155,7 @@ export default function Dashboard({ session, timezone }) {
     catch { return false; }
   });
   const { plan } = usePlan(session.user.id);
+  const counts = useCounts(session.user.id);
   const { t } = useTranslation();
 
   const handleLogout = async () => await supabase.auth.signOut();
@@ -182,6 +187,7 @@ export default function Dashboard({ session, timezone }) {
           email={session.user.email}
           onLogout={handleLogout}
           plan={plan}
+          counts={counts}
           collapsed={collapsed}
           onToggleCollapse={toggleCollapse}
         />
@@ -198,6 +204,7 @@ export default function Dashboard({ session, timezone }) {
               email={session.user.email}
               onLogout={handleLogout}
               plan={plan}
+              counts={counts}
               collapsed={false}
               onToggleCollapse={() => {}}
               showCollapse={false}
@@ -234,7 +241,7 @@ export default function Dashboard({ session, timezone }) {
         <main className="flex-1 px-4 md:px-8 py-6 md:pt-8">
           {activeTab === 'analytics' && <DashboardTab userId={session.user.id} />}
           {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
-          {activeTab === 'config'   && <ConfigSection userId={session.user.id} plan={plan} timezone={timezone} />}
+          {activeTab === 'config'   && <ConfigSection userId={session.user.id} plan={plan} timezone={timezone} counts={counts} />}
         </main>
 
         {/* Footer */}
