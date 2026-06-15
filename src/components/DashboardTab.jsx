@@ -9,6 +9,7 @@ import PeriodButtons from './PeriodButtons';
 import ActivityHeatmap from './ActivityHeatmap';
 import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
 import { buildActivitySeries, buildActivityHeatmap, buildKpiTrends } from '../lib/activitySeries';
+import { Caps } from './ds';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function fmtNum(n) {
@@ -42,18 +43,18 @@ function TrendBadge({ value, suffix = '%' }) {
   if (value == null) return null;
   const abs = Math.abs(value);
   if (value > 0) return (
-    <span className="inline-flex items-center gap-0.5 text-xs font-medium text-green-600">
+    <span className="inline-flex items-center gap-0.5 text-[11.5px] font-semibold text-good">
       <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7"/></svg>
       +{abs}{suffix}
     </span>
   );
   if (value < 0) return (
-    <span className="inline-flex items-center gap-0.5 text-xs font-medium text-red-500">
+    <span className="inline-flex items-center gap-0.5 text-[11.5px] font-semibold text-bad">
       <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth={2.5} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7"/></svg>
       {abs}{suffix}
     </span>
   );
-  return <span className="text-xs font-medium text-gray-400">→ 0</span>;
+  return <span className="text-[11.5px] font-medium text-mut">→ 0</span>;
 }
 
 function Avatar({ name, size = 'md' }) {
@@ -89,17 +90,17 @@ function KpiCard({ icon, label, value, trend, trendSuffix, subtitle, series }) {
   const dir = trend != null
     ? Math.sign(trend)
     : (series && series.length > 1 ? Math.sign(series[series.length - 1] - series[0]) : 0);
-  const stroke = dir > 0 ? '#10b981' : dir < 0 ? '#ef4444' : '#9ca3af';
+  const stroke = dir > 0 ? 'var(--good)' : dir < 0 ? 'var(--bad)' : 'var(--mut)';
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-4">
+    <div className="bg-panel border border-line rounded-tile shadow-tile px-[22px] py-5">
       <div className="flex items-center gap-1.5 mb-3">
-        <span className="text-gray-400">{icon}</span>
-        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{label}</p>
+        <span className="text-mut">{icon}</span>
+        <Caps>{label}</Caps>
       </div>
-      <p className="text-3xl font-semibold text-gray-900 leading-none mb-2">{value}</p>
+      <p className="font-mono ct-mono text-[32px] font-semibold text-ink leading-none mb-2">{value}</p>
       <div className="flex items-center gap-2">
         <TrendBadge value={trend} suffix={trendSuffix} />
-        {subtitle && <span className="text-xs text-gray-400">{subtitle}</span>}
+        {subtitle && <span className="text-[11px] text-mut">{subtitle}</span>}
       </div>
       <Sparkline data={series} color={stroke} />
     </div>
