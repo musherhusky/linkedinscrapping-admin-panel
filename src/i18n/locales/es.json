@@ -75,9 +75,15 @@
       "posts": "Posts",
       "reactions": "Reacciones"
     },
-    "heatmap": { "title": "Actividad por franja" },
-    "trending": { "title": "Temas en Tendencia" },
-    "topAuthors": { "title": "Top Autores" },
+    "heatmap": {
+      "title": "Actividad por franja"
+    },
+    "trending": {
+      "title": "Temas en Tendencia"
+    },
+    "topAuthors": {
+      "title": "Top Autores"
+    },
     "featured": {
       "title": "Posts Destacados",
       "viewPost": "Ver post",
@@ -273,7 +279,12 @@
     "live": "En vivo",
     "retry": "Reintentar",
     "urlLimitReached": "Has alcanzado el límite de {{max}} URLs de tu plan",
-    "copyright": "© 2026 BusinessClipping. Todos los derechos reservados."
+    "copyright": "© 2026 BusinessClipping. Todos los derechos reservados.",
+    "status": {
+      "sent": "Enviado",
+      "extracted": "Extraído",
+      "failed": "Error"
+    }
   },
   "language": {
     "label": "Idioma",

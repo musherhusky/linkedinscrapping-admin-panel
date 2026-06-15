@@ -75,9 +75,15 @@
       "posts": "Posts",
       "reactions": "Reactions"
     },
-    "heatmap": { "title": "Activity by time slot" },
-    "trending": { "title": "Trending Topics" },
-    "topAuthors": { "title": "Top Authors" },
+    "heatmap": {
+      "title": "Activity by time slot"
+    },
+    "trending": {
+      "title": "Trending Topics"
+    },
+    "topAuthors": {
+      "title": "Top Authors"
+    },
     "featured": {
       "title": "Featured Posts",
       "viewPost": "View post",
@@ -273,7 +279,12 @@
     "live": "Live",
     "retry": "Retry",
     "urlLimitReached": "You've reached your plan's limit of {{max}} URLs",
-    "copyright": "© 2026 BusinessClipping. All rights reserved."
+    "copyright": "© 2026 BusinessClipping. All rights reserved.",
+    "status": {
+      "sent": "Sent",
+      "extracted": "Extracted",
+      "failed": "Failed"
+    }
   },
   "language": {
     "label": "Language",

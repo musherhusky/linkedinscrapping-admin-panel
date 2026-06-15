@@ -1,4 +1,5 @@
 // ── Shared primitives (design-system tokens) ─────────────────────────────────
+import { useTranslation } from 'react-i18next';
 
 export function PageHeader({ title, meta, actions }) {
   return (
@@ -65,11 +66,13 @@ export function Spinner() {
 }
 
 export function StatusBadge({ status }) {
-  const s = STATUS[status] || STATUS.extracted;
+  const { t } = useTranslation();
+  const key = STATUS[status] ? status : 'extracted';
+  const s = STATUS[key];
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${s.badge}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-      {s.label}
+      {t(`common.status.${key}`)}
     </span>
   );
 }

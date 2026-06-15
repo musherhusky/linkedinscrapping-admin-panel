@@ -86,7 +86,8 @@ export default function LogsTab({ userId }) {
       ) : (
         <div className="space-y-2">
           {logs.map(log => {
-            const s = STATUS[log.status] || STATUS.extracted;
+            const sk = STATUS[log.status] ? log.status : 'extracted';
+            const s = STATUS[sk];
             return (
               <div key={log.id} className={`bg-panel rounded-lg border border-line border-l-4 ${s.border} p-3 hover:border-line2 transition-colors`}>
                 <div className="flex justify-between items-start gap-4">
@@ -95,7 +96,7 @@ export default function LogsTab({ userId }) {
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${s.badge}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-                        {s.label}
+                        {t(`common.status.${sk}`)}
                       </span>
                       {log.error_type && (
                         <span className="px-2 py-0.5 rounded text-xs bg-panel2 text-mut">

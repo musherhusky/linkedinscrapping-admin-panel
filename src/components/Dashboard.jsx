@@ -41,6 +41,10 @@ const systemTabs = [
 
 const PLAN_LABEL = { free: 'Free', basic: 'Basic', pro: 'Pro', corporate: 'Corporate' };
 
+function userInitials(email) {
+  return (email || '?').split('@')[0].slice(0, 2).toUpperCase();
+}
+
 function NavItem({ tab, active, collapsed, onClick }) {
   const { t } = useTranslation();
   const label = t(tab.labelKey);
@@ -96,9 +100,12 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan, collapsed, onT
 
       {/* User footer */}
       <div className="px-3 py-4 border-t border-line">
-        {!collapsed && (
-          <>
-            <div className="px-3 py-2 mb-1">
+        <div className={`flex items-center gap-2.5 mb-2 ${collapsed ? 'justify-center' : 'px-1'}`}>
+          <span className="shrink-0 w-[33px] h-[33px] rounded-[10px] bg-[#7C3AED] text-white text-xs font-semibold flex items-center justify-center" aria-hidden="true">
+            {userInitials(email)}
+          </span>
+          {!collapsed && (
+            <div className="min-w-0">
               <p className="text-xs text-mut truncate">{email}</p>
               {plan && (
                 <Badge className="mt-1">
@@ -108,9 +115,9 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan, collapsed, onT
                 </Badge>
               )}
             </div>
-            <div className="px-3 mb-2"><LanguageSelector /></div>
-          </>
-        )}
+          )}
+        </div>
+        {!collapsed && <div className="px-1 mb-2"><LanguageSelector /></div>}
         <button
           onClick={onLogout}
           title={collapsed ? t('nav.logout') : undefined}
