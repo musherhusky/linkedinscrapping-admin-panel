@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import PeriodButtons from './PeriodButtons';
+import ThemeToggle from './ThemeToggle';
+import { useTopbarSlot } from './TopbarSlot';
 import { periodHours } from '../lib/periods';
 import { normalizeContentTypes } from '../lib/contentType';
 
@@ -620,44 +622,55 @@ export default function PostsTab({ userId }) {
     hasActiveFilters, onApply: handleApply, onClear: clearFilters,
   };
 
+  const postControls = (
+    <>
+      <button onClick={toggleFilters} aria-pressed={filtersOpen} title={t('posts.filters')}
+        className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-sm font-medium transition-colors ${
+          filtersOpen ? 'border-[color-mix(in_srgb,var(--acc)_30%,transparent)] bg-acc-soft text-acc-deep' : 'border-line bg-panel text-ink2 hover:bg-panel2'
+        }`}>
+        <Icon.Filter />
+        <span className="hidden lg:inline">{t('posts.filters')}</span>
+      </button>
+      <div className="flex bg-panel2 rounded-md p-0.5 gap-0.5">
+        <button onClick={() => changeView('list')} aria-label={t('posts.viewList')} title={t('posts.viewList')}
+          aria-pressed={viewMode === 'list'}
+          className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <button onClick={() => changeView('cards')} aria-label={t('posts.viewCards')} title={t('posts.viewCards')}
+          aria-pressed={viewMode === 'cards'}
+          className={`p-1.5 rounded transition-colors ${viewMode === 'cards' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1V5zM4 14a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1v-5z"/>
+          </svg>
+        </button>
+      </div>
+    </>
+  );
+  const refreshBtn = (
+    <button onClick={loadPosts} className={btn.secondary}>
+      <Icon.Refresh />
+      <span className="hidden sm:inline">{t('posts.refresh')}</span>
+    </button>
+  );
+
+  useTopbarSlot(() => ({
+    title: t('posts.title'),
+    actions: <div className="flex items-center gap-2">{postControls}<ThemeToggle />{refreshBtn}</div>,
+  }), [filtersOpen, viewMode]);
+
   return (
     <div className="space-y-3">
 
-      <PageHeader
-        title={t('posts.title')}
-        meta={!loading ? `${totalCount} posts${hasActiveFilters ? ` · ${t('posts.activeFilters')}` : ''}` : null}
-        actions={
-          <div className="flex items-center gap-2">
-            <button onClick={toggleFilters} aria-pressed={filtersOpen} title={t('posts.filters')}
-              className={`hidden md:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-sm font-medium transition-colors ${
-                filtersOpen ? 'border-[color-mix(in_srgb,var(--acc)_30%,transparent)] bg-acc-soft text-acc-deep' : 'border-line bg-panel text-ink2 hover:bg-panel2'
-              }`}>
-              <Icon.Filter />
-              <span className="hidden lg:inline">{t('posts.filters')}</span>
-            </button>
-            <div className="flex bg-panel2 rounded-md p-0.5 gap-0.5">
-              <button onClick={() => changeView('list')} aria-label={t('posts.viewList')} title={t('posts.viewList')}
-                aria-pressed={viewMode === 'list'}
-                className={`p-1.5 rounded transition-colors ${viewMode === 'list' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-              </button>
-              <button onClick={() => changeView('cards')} aria-label={t('posts.viewCards')} title={t('posts.viewCards')}
-                aria-pressed={viewMode === 'cards'}
-                className={`p-1.5 rounded transition-colors ${viewMode === 'cards' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1V5zM4 14a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1v-5zm9 0a1 1 0 011-1h5a1 1 0 011 1v5a1 1 0 01-1 1h-5a1 1 0 01-1-1v-5z"/>
-                </svg>
-              </button>
-            </div>
-            <button onClick={loadPosts} className={btn.secondary}>
-              <Icon.Refresh />
-              <span className="hidden sm:inline">{t('posts.refresh')}</span>
-            </button>
-          </div>
-        }
-      />
+      <div className="md:hidden">
+        <PageHeader
+          title={t('posts.title')}
+          meta={!loading ? `${totalCount} posts${hasActiveFilters ? ` · ${t('posts.activeFilters')}` : ''}` : null}
+          actions={<div className="flex items-center gap-2">{postControls}{refreshBtn}</div>}
+        />
+      </div>
 
       <div className="flex flex-col md:flex-row gap-5">
 

@@ -210,7 +210,7 @@ export default function ConfigTab({ userId, plan, timezone }) {
   if (!config) return null;
 
   return (
-    <div className="max-w-lg space-y-4">
+    <div className="space-y-4">
       <PageHeader
         title={t('config.title')}
         actions={

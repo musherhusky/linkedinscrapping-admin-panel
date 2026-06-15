@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import ConfigTab from './ConfigTab';
+import { useTopbarSlot } from './TopbarSlot';
 import EmpresasTab from './EmpresasTab';
 import PersonasTab from './PersonasTab';
 import ListasTab from './ListasTab';
@@ -51,6 +52,9 @@ export default function ConfigSection({ userId, plan, timezone, counts = {} }) {
     { id: 'stats',    titleKey: 'nav.stats',     subKey: 'configSection.statsSub',     icon: StatsIcon },
     { id: 'logs',     titleKey: 'nav.logs',      subKey: 'configSection.logsSub',      icon: LogsIcon },
   ];
+
+  const activeItem = items.find((i) => i.id === subTab) || items[0];
+  useTopbarSlot(() => ({ title: t(activeItem.titleKey) }), [subTab]);
 
   const renderPanel = () => {
     switch (subTab) {

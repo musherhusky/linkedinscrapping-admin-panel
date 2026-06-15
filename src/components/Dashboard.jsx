@@ -9,6 +9,7 @@ import ConfigSection from './ConfigSection';
 import LanguageSelector from './LanguageSelector';
 import { Caps, Badge } from './ds';
 import ThemeToggle from './ThemeToggle';
+import { TopbarProvider } from './TopbarSlot';
 
 function Logo({ collapsed = false }) {
   return (
@@ -73,7 +74,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan, counts = {}, c
   return (
     <aside className={`shrink-0 bg-panel border-r border-line flex flex-col h-screen sticky top-0 transition-[width] duration-150 ${collapsed ? 'w-[70px]' : 'w-[236px]'}`}>
       {/* Logo + collapse toggle */}
-      <div className={`px-3 py-4 border-b border-line flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-between'}`}>
+      <div className={`px-3 h-[60px] shrink-0 border-b border-line flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-between'}`}>
         <Logo collapsed={collapsed} />
         {showCollapse && !collapsed && (
           <button onClick={onToggleCollapse} aria-label="Collapse sidebar"
@@ -137,16 +138,6 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan, counts = {}, c
   );
 }
 
-function LiveIndicator() {
-  const { t } = useTranslation();
-  return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider text-good">
-      <span className="w-1.5 h-1.5 rounded-full bg-good shadow-[0_0_8px_var(--good)] animate-pulse" />
-      {t('common.live')}
-    </span>
-  );
-}
-
 export default function Dashboard({ session, timezone }) {
   const [activeTab, setActiveTab] = useState('analytics');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -154,6 +145,7 @@ export default function Dashboard({ session, timezone }) {
     try { return localStorage.getItem('pc-nav-min') === '1'; }
     catch { return false; }
   });
+  const [slot, setSlot] = useState(null);
   const { plan } = usePlan(session.user.id);
   const counts = useCounts(session.user.id);
   const { t } = useTranslation();
@@ -217,9 +209,11 @@ export default function Dashboard({ session, timezone }) {
       <div className="flex-1 flex flex-col min-w-0">
 
         {/* Topbar — desktop */}
-        <header className="hidden md:flex sticky top-0 z-10 h-[60px] items-center justify-end gap-3 bg-panel border-b border-line px-7">
-          <LiveIndicator />
-          <ThemeToggle />
+        <header className="hidden md:flex sticky top-0 z-10 h-[60px] items-center justify-between gap-3 bg-panel border-b border-line px-7">
+          <h1 className="text-base font-semibold text-ink tracking-tight truncate">{slot?.title}</h1>
+          <div className="flex items-center gap-2 shrink-0">
+            {slot?.actions ?? <ThemeToggle />}
+          </div>
         </header>
 
         {/* Top bar — mobile */}
@@ -239,9 +233,11 @@ export default function Dashboard({ session, timezone }) {
 
         {/* Content */}
         <main className="flex-1 px-4 md:px-8 py-6 md:pt-8">
-          {activeTab === 'analytics' && <DashboardTab userId={session.user.id} />}
-          {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
-          {activeTab === 'config'   && <ConfigSection userId={session.user.id} plan={plan} timezone={timezone} counts={counts} />}
+          <TopbarProvider value={setSlot}>
+            {activeTab === 'analytics' && <DashboardTab userId={session.user.id} />}
+            {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
+            {activeTab === 'config'   && <ConfigSection userId={session.user.id} plan={plan} timezone={timezone} counts={counts} />}
+          </TopbarProvider>
         </main>
 
         {/* Footer */}

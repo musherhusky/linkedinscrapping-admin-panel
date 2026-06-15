@@ -6,6 +6,8 @@ import {
 import { supabase } from '../supabaseClient';
 import { btn, Icon, PageHeader } from './ui.jsx';
 import PeriodButtons from './PeriodButtons';
+import ThemeToggle from './ThemeToggle';
+import { useTopbarSlot } from './TopbarSlot';
 import ActivityHeatmap from './ActivityHeatmap';
 import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
 import { buildActivitySeries, buildActivityHeatmap, buildKpiTrends } from '../lib/activitySeries';
@@ -660,6 +662,18 @@ export default function DashboardTab({ userId }) {
 
   const hasFilters = selectedAuthors.length > 0 || selectedListIds.length > 0;
 
+  const periodCtl = <PeriodButtons value={periodKey} onChange={setPeriodKey} />;
+  const refreshBtn = (
+    <button onClick={loadRaw} className={btn.secondary}>
+      <Icon.Refresh />
+      <span className="hidden sm:inline">{t('common.refresh')}</span>
+    </button>
+  );
+  useTopbarSlot(() => ({
+    title: t('nav.dashboard'),
+    actions: <div className="flex items-center gap-2">{periodCtl}<ThemeToggle />{refreshBtn}</div>,
+  }), [periodKey]);
+
   if (loading) return <LoadingSkeleton />;
   if (error) return (
     <div className="space-y-4">
@@ -675,18 +689,12 @@ export default function DashboardTab({ userId }) {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title={t('nav.dashboard')}
-        actions={
-          <div className="flex items-center gap-2">
-            <PeriodButtons value={periodKey} onChange={setPeriodKey} />
-            <button onClick={loadRaw} className={btn.secondary}>
-              <Icon.Refresh />
-              <span className="hidden sm:inline">{t('common.refresh')}</span>
-            </button>
-          </div>
-        }
-      />
+      <div className="md:hidden">
+        <PageHeader
+          title={t('nav.dashboard')}
+          actions={<div className="flex items-center gap-2">{periodCtl}{refreshBtn}</div>}
+        />
+      </div>
 
       {/* Filtros */}
       <div className="flex items-center gap-2 flex-wrap">
