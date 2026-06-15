@@ -7,9 +7,9 @@ function Toggle({ checked, onChange, disabled = false }) {
   return (
     <button type="button" onClick={() => !disabled && onChange(!checked)}
       className={`relative inline-flex h-5 w-9 shrink-0 rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none ${
-        disabled ? 'opacity-40 cursor-not-allowed' : 'focus:ring-2 focus:ring-blue-500 focus:ring-offset-2'
-      } ${checked && !disabled ? 'bg-blue-600' : 'bg-gray-200'}`}>
-      <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ${checked && !disabled ? 'translate-x-4' : 'translate-x-0'}`} />
+        disabled ? 'opacity-40 cursor-not-allowed' : 'focus:ring-2 focus:ring-acc focus:ring-offset-2'
+      } ${checked && !disabled ? 'bg-acc' : 'bg-line2'}`}>
+      <span className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-panel shadow transition duration-200 ${checked && !disabled ? 'translate-x-4' : 'translate-x-0'}`} />
     </button>
   );
 }
@@ -18,8 +18,8 @@ function SettingRow({ label, description, checked, onChange }) {
   return (
     <div className="flex items-start justify-between gap-6 py-4">
       <div>
-        <p className="text-sm font-medium text-gray-900">{label}</p>
-        <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">{description}</p>
+        <p className="text-sm font-medium text-ink">{label}</p>
+        <p className="text-xs text-mut mt-0.5 leading-relaxed">{description}</p>
       </div>
       <Toggle checked={checked} onChange={onChange} />
     </div>
@@ -39,24 +39,24 @@ function PlanStatus({ plan }) {
   const { status, trial_end_date, plans: planInfo } = plan;
 
   let message = '';
-  let colorClass = 'bg-blue-50 border-blue-200 text-blue-800';
+  let colorClass = 'bg-[color-mix(in_srgb,var(--acc)_8%,transparent)] border-[color-mix(in_srgb,var(--acc)_30%,transparent)] text-acc-deep';
 
   if (status === 'trialing') {
     const daysLeft = Math.max(0, Math.ceil((new Date(trial_end_date) - new Date()) / (1000 * 60 * 60 * 24)));
     message = t('config.planTrial', { days: daysLeft, s: daysLeft !== 1 ? 's' : '' });
-    colorClass = 'bg-blue-50 border-blue-200 text-blue-800';
+    colorClass = 'bg-[color-mix(in_srgb,var(--acc)_8%,transparent)] border-[color-mix(in_srgb,var(--acc)_30%,transparent)] text-acc-deep';
   } else if (status === 'active') {
     message = t('config.planActive', { name: planInfo?.name || plan.plan_id });
-    colorClass = 'bg-green-50 border-green-200 text-green-800';
+    colorClass = 'bg-[color-mix(in_srgb,var(--good)_10%,transparent)] border-[color-mix(in_srgb,var(--good)_30%,transparent)] text-good';
   } else if (status === 'past_due') {
     message = t('config.planPastDue');
-    colorClass = 'bg-amber-50 border-amber-200 text-amber-800';
+    colorClass = 'bg-[color-mix(in_srgb,var(--warn)_10%,transparent)] border-[color-mix(in_srgb,var(--warn)_30%,transparent)] text-warn';
   } else if (status === 'cancelled') {
     message = t('config.planCancelled');
-    colorClass = 'bg-gray-50 border-gray-200 text-gray-600';
+    colorClass = 'bg-panel2 border-line text-ink2';
   } else if (status === 'expired') {
     message = t('config.planExpired');
-    colorClass = 'bg-red-50 border-red-200 text-red-700';
+    colorClass = 'bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad';
   }
 
   return (
@@ -121,14 +121,14 @@ function SyncHoursSection({ userId, plan, timezone }) {
   if (syncsPerDay >= 24) {
     return (
       <div className="space-y-2">
-        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">{t('config.syncHours')}</p>
-        <p className="text-sm text-gray-600">{t('config.syncAllDay')}</p>
+        <p className="text-xs font-medium text-mut uppercase tracking-wider">{t('config.syncHours')}</p>
+        <p className="text-sm text-ink2">{t('config.syncAllDay')}</p>
       </div>
     );
   }
 
   if (loadingHours) {
-    return <div className="flex items-center gap-2 text-sm text-gray-500"><Spinner /> {t('config.loadingHours')}</div>;
+    return <div className="flex items-center gap-2 text-sm text-mut"><Spinner /> {t('config.loadingHours')}</div>;
   }
 
   const hours = Array.from({ length: syncsPerDay }, (_, i) => syncHours[i]?.hour_utc ?? 7);
@@ -136,18 +136,18 @@ function SyncHoursSection({ userId, plan, timezone }) {
   return (
     <div className="space-y-3">
       <div>
-        <p className="text-xs font-medium text-gray-500 uppercase tracking-wider mb-0.5">{t('config.syncHours')}</p>
-        <p className="text-xs text-gray-400">{t('config.syncHoursSubtitle', { tz })}</p>
+        <p className="text-xs font-medium text-mut uppercase tracking-wider mb-0.5">{t('config.syncHours')}</p>
+        <p className="text-xs text-mut">{t('config.syncHoursSubtitle', { tz })}</p>
       </div>
 
       {hourError && (
-        <p className="text-xs text-red-600">{hourError}</p>
+        <p className="text-xs text-bad">{hourError}</p>
       )}
 
       <div className="space-y-2">
         {hours.map((hourUtc, index) => (
           <div key={index} className="flex items-center gap-3">
-            <label className="text-xs text-gray-500 w-16 shrink-0">
+            <label className="text-xs text-mut w-16 shrink-0">
               {t('config.syncLabel', { n: syncsPerDay > 1 ? index + 1 : '' })}
             </label>
             <select
@@ -219,14 +219,14 @@ export default function ConfigTab({ userId, plan, timezone }) {
           </button>
         }
       />
-      {error   && <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">{error}</div>}
-      {success && <div className="px-3 py-2.5 rounded-md bg-green-50 border border-green-200 text-green-700 text-sm">{success}</div>}
+      {error   && <div className="px-3 py-2.5 rounded-md bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm">{error}</div>}
+      {success && <div className="px-3 py-2.5 rounded-md bg-[color-mix(in_srgb,var(--good)_10%,transparent)] border border-[color-mix(in_srgb,var(--good)_30%,transparent)] text-good text-sm">{success}</div>}
 
       {/* Estado del plan */}
       <PlanStatus plan={plan} />
 
       {/* Toggles */}
-      <div className="bg-white rounded-lg border border-gray-200 px-4 divide-y divide-gray-100">
+      <div className="bg-panel rounded-lg border border-line px-4 divide-y divide-line">
         <SettingRow
           label={t('config.sendToPlatform')}
           description={t('config.sendToPlatformDesc')}
@@ -239,16 +239,16 @@ export default function ConfigTab({ userId, plan, timezone }) {
           return (
             <div className="flex items-start justify-between gap-6 py-4">
               <div>
-                <p className="text-sm font-medium text-gray-900 flex items-center gap-1.5">
+                <p className="text-sm font-medium text-ink flex items-center gap-1.5">
                   {t('config.aiAnalysis')}
                   {!canUseAI && (
-                    <svg className="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <svg className="w-3.5 h-3.5 text-mut" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m0 0v2m0-2h2m-2 0H10m2-6V7a4 4 0 00-8 0v4"/>
                       <rect x="3" y="11" width="18" height="11" rx="2" strokeLinecap="round" strokeLinejoin="round"/>
                     </svg>
                   )}
                 </p>
-                <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+                <p className="text-xs text-mut mt-0.5 leading-relaxed">
                   {canUseAI ? t('config.aiAnalysisActive') : t('config.aiAnalysisLocked')}
                 </p>
               </div>
@@ -263,7 +263,7 @@ export default function ConfigTab({ userId, plan, timezone }) {
       </div>
 
       {/* Horas de sincronización */}
-      <div className="bg-white rounded-lg border border-gray-200 px-4 py-4">
+      <div className="bg-panel rounded-lg border border-line px-4 py-4">
         <SyncHoursSection userId={userId} plan={plan} timezone={timezone || config.timezone || 'UTC'} />
       </div>
     </div>
