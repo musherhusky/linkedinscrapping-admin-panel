@@ -9,6 +9,7 @@ import PeriodButtons from './PeriodButtons';
 import ThemeToggle from './ThemeToggle';
 import { useTopbarSlot } from './TopbarSlot';
 import ActivityHeatmap from './ActivityHeatmap';
+import AiAssistant from './AiAssistant';
 import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
 import { buildActivitySeries, buildActivityHeatmap, buildKpiTrends } from '../lib/activitySeries';
 import { Caps } from './ds';
@@ -695,6 +696,9 @@ export default function DashboardTab({ userId }) {
           actions={<div className="flex items-center gap-2">{periodCtl}{refreshBtn}</div>}
         />
       </div>
+
+      {/* Asistente IA */}
+      <AiAssistant />
 
       {/* Filtros */}
       <div className="flex items-center gap-2 flex-wrap">
