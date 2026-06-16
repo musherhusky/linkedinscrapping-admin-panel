@@ -51,9 +51,13 @@ function FilterPanel({
 
   // Quick period buttons -> exact rolling window (same semantics as the Dashboard).
   // A period and a manual calendar range are mutually exclusive.
+  // Toggling a period applies immediately (no "Apply filters" needed), keeping the
+  // panel open so other filters can still be adjusted.
   const applyPeriod = (key) => {
-    setDraftPeriod(key);
+    const next = draftPeriod === key ? null : key;
+    setDraftPeriod(next);
     setDraftFrom(''); setDraftTo('');
+    onApply('', '', draftAuthors, draftListIds, next, true);
   };
 
   const filteredAuthors = authorSearch
@@ -182,7 +186,7 @@ function FilterPanel({
                 value={authorSearch}
                 onChange={e => setAuthorSearch(e.target.value)}
                 placeholder={t('posts.searchAuthor')}
-                className="w-full text-xs border border-line rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-acc"
+                className="w-full text-xs bg-panel2 text-ink border border-line rounded px-2 py-1 mb-1.5 placeholder:text-mut focus:outline-none focus:ring-1 focus:ring-acc"
               />
               <div className="space-y-0.5 max-h-40 overflow-y-auto">
                 {filteredAuthors.map(author => {
@@ -223,7 +227,7 @@ function FilterPanel({
                 value={listSearch}
                 onChange={e => setListSearch(e.target.value)}
                 placeholder={t('posts.searchList')}
-                className="w-full text-xs border border-line rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-acc"
+                className="w-full text-xs bg-panel2 text-ink border border-line rounded px-2 py-1 mb-1.5 placeholder:text-mut focus:outline-none focus:ring-1 focus:ring-acc"
               />
               <div className="space-y-0.5 max-h-40 overflow-y-auto">
                 {filteredLists.map(list => {
@@ -582,10 +586,10 @@ export default function PostsTab({ userId }) {
     });
   };
 
-  const handleApply = (df, dt, da, dl, p) => {
+  const handleApply = (df, dt, da, dl, p, keepOpen = false) => {
     setDateFrom(df); setDateTo(dt); setSelectedAuthors(da); setSelectedListIds(dl);
     setPeriod(p ?? null);
-    setShowFilters(false);
+    if (!keepOpen) setShowFilters(false);
   };
 
   const clearFilters = () => {
@@ -708,7 +712,7 @@ export default function PostsTab({ userId }) {
             </svg>
             <input type="text" placeholder={t('posts.search')} value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
-              className="w-full pl-8 pr-3 py-1.5 border border-line rounded-md text-sm placeholder:text-mut focus:outline-none focus:ring-1 focus:ring-acc focus:border-acc transition-colors" />
+              className="w-full pl-8 pr-3 py-1.5 bg-panel2 text-ink border border-line rounded-md text-sm placeholder:text-mut focus:outline-none focus:ring-1 focus:ring-acc focus:border-acc transition-colors" />
           </div>
 
           {(selectedAuthors.length > 0 || dateFrom || dateTo || period) && (

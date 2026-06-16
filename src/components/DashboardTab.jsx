@@ -88,14 +88,15 @@ function Sparkline({ data, color }) {
   );
 }
 
-function KpiCard({ icon, label, value, trend, trendSuffix, subtitle, series }) {
+function KpiCard({ icon, label, value, trend, trendSuffix, subtitle, series, index = 0 }) {
   // Direction: prefer the card's trend %, fall back to the series slope.
   const dir = trend != null
     ? Math.sign(trend)
     : (series && series.length > 1 ? Math.sign(series[series.length - 1] - series[0]) : 0);
   const stroke = dir > 0 ? 'var(--good)' : dir < 0 ? 'var(--bad)' : 'var(--mut)';
   return (
-    <div className="bg-panel border border-line rounded-tile shadow-tile px-[22px] py-5">
+    <div className="bg-panel border border-line rounded-tile shadow-tile px-[22px] py-5 animate-kpi-in"
+      style={{ animationDelay: `${index * 50}ms` }}>
       <div className="flex items-center gap-1.5 mb-3">
         <span className="text-mut">{icon}</span>
         <Caps>{label}</Caps>
@@ -119,26 +120,26 @@ function LoadingSkeleton() {
       <div className="flex gap-2 mb-1"><Skeleton className="h-8 w-36"/><Skeleton className="h-8 w-36"/></div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-panel rounded-lg border border-line p-4 space-y-3">
+          <div key={i} className="bg-panel rounded-tile border border-line p-4 space-y-3">
             <Skeleton className="h-3 w-24"/><Skeleton className="h-8 w-20"/><Skeleton className="h-3 w-16"/>
           </div>
         ))}
       </div>
       <div className="grid grid-cols-4 gap-4">
-        <div className="col-span-3 bg-panel rounded-lg border border-line p-5">
+        <div className="col-span-3 bg-panel rounded-tile border border-line p-5">
           <Skeleton className="h-4 w-40 mb-4"/><Skeleton className="h-52 w-full"/>
         </div>
-        <div className="bg-panel rounded-lg border border-line p-5 space-y-3">
+        <div className="bg-panel rounded-tile border border-line p-5 space-y-3">
           <Skeleton className="h-4 w-32 mb-2"/>
           {[...Array(6)].map((_, i) => <Skeleton key={i} className="h-8 w-full"/>)}
         </div>
       </div>
       <div className="grid grid-cols-3 gap-4">
-        <div className="bg-panel rounded-lg border border-line p-5 space-y-3">
+        <div className="bg-panel rounded-tile border border-line p-5 space-y-3">
           <Skeleton className="h-4 w-32 mb-2"/>
           {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-10 w-full"/>)}
         </div>
-        <div className="col-span-2 bg-panel rounded-lg border border-line p-5 space-y-3">
+        <div className="col-span-2 bg-panel rounded-tile border border-line p-5 space-y-3">
           <Skeleton className="h-4 w-40 mb-2"/>
           {[...Array(5)].map((_, i) => <Skeleton key={i} className="h-14 w-full"/>)}
         </div>
@@ -170,7 +171,7 @@ function FilterDropdown({ label, icon, options, selected, onChange, searchable =
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen(o => !o)}
-        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-nav border text-sm transition-colors ${
+        className={`press-active inline-flex items-center gap-1.5 px-3 py-1.5 rounded-nav border text-sm transition-[transform,background-color,color,border-color] duration-150 ease-out active:scale-[0.97] ${
           hasActive ? 'bg-acc-soft border-[color-mix(in_srgb,var(--acc)_40%,transparent)] text-acc-deep font-medium'
                     : 'bg-panel border-line text-ink2 hover:border-line2'
         }`}>
@@ -185,7 +186,7 @@ function FilterDropdown({ label, icon, options, selected, onChange, searchable =
         </svg>
       </button>
       {open && (
-        <div className="absolute top-full left-0 mt-1 z-30 w-60 bg-panel border border-line rounded-tile shadow-lg py-1">
+        <div className="absolute top-full left-0 mt-1 z-30 w-60 bg-panel border border-line rounded-tile shadow-lg py-1 origin-top-left animate-popover-in">
           {searchable && (
             <div className="px-2 py-1">
               <input autoFocus value={search} onChange={e => setSearch(e.target.value)}
@@ -233,7 +234,7 @@ function WeeklyChart({ data, granularity = 'day' }) {
   const { t } = useTranslation();
   const title = granularity === 'hour' ? t('dashboard.chart.titleHourly') : t('dashboard.chart.title');
   return (
-    <div className="bg-panel rounded-lg border border-line p-5 h-full flex flex-col">
+    <div className="bg-panel rounded-tile shadow-tile border border-line p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
         <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
@@ -268,7 +269,7 @@ function TrendingTopics({ topics }) {
   const { t } = useTranslation();
   const max = Math.max(...(topics || []).map(tp => tp.count), 1);
   return (
-    <div className="bg-panel rounded-lg border border-line p-5 h-full flex flex-col">
+    <div className="bg-panel rounded-tile shadow-tile border border-line p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
         <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 4h13M3 8h9m-9 4h6m4 0l4-4m0 0l4 4m-4-4v12"/>
@@ -296,7 +297,8 @@ function TrendingTopics({ topics }) {
                     </div>
                   </div>
                   <div className="h-1.5 bg-panel2 rounded-full overflow-hidden">
-                    <div className="h-full bg-acc rounded-full transition-all" style={{ width: `${(tp.count / max) * 100}%` }}/>
+                    <div className="h-full w-full bg-acc rounded-full origin-left transition-transform duration-300 ease-out"
+                      style={{ transform: `scaleX(${tp.count / max})` }}/>
                   </div>
                 </div>
               </div>
@@ -312,7 +314,7 @@ function TrendingTopics({ topics }) {
 function TopAuthors({ authors }) {
   const { t } = useTranslation();
   return (
-    <div className="bg-panel rounded-lg border border-line p-5 h-full flex flex-col">
+    <div className="bg-panel rounded-tile shadow-tile border border-line p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
         <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5.916-3.51M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a4 4 0 015.916-3.51M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -356,7 +358,7 @@ function FeaturedPosts({ posts }) {
   };
 
   return (
-    <div className="bg-panel rounded-lg border border-line p-5 h-full flex flex-col">
+    <div className="bg-panel rounded-tile shadow-tile border border-line p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
         <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
@@ -435,7 +437,8 @@ function ReactionBreakdown({ data }) {
                 <span className="text-sm leading-none">{r.emoji}</span>
                 <span className="text-xs text-ink2 truncate">{t(`posts.reactions.${r.type}`, r.type)}</span>
                 <div className="h-[7px] rounded-full bg-panel2 overflow-hidden">
-                  <div className="h-full rounded-full transition-all" style={{ width: `${(r.count / max) * 100}%`, backgroundColor: r.color }} />
+                  <div className="h-full w-full rounded-full origin-left transition-transform duration-300 ease-out"
+                    style={{ transform: `scaleX(${r.count / max})`, backgroundColor: r.color }} />
                 </div>
                 <span className="text-xs text-mut text-right ct-mono">{r.count}</span>
               </div>
@@ -729,19 +732,19 @@ export default function DashboardTab({ userId }) {
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/></svg>}
           label={t('dashboard.kpis.posts')} value={fmtNum(kpi.posts_count)}
           trend={kpi.posts_change} subtitle={t('dashboard.vsLastPeriod')}
-          series={kpiTrends.posts}
+          series={kpiTrends.posts} index={0}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>}
           label={t('dashboard.kpis.reactions')} value={fmtNum(kpi.reactions_total)}
           trend={kpi.reactions_change} subtitle={t('dashboard.vsLastPeriod')}
-          series={kpiTrends.reactions}
+          series={kpiTrends.reactions} index={1}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>}
           label={t('dashboard.kpis.comments')} value={fmtNum(kpi.comments_count)}
           trend={kpi.comments_change} subtitle={t('dashboard.vsLastPeriod')}
-          series={kpiTrends.comments}
+          series={kpiTrends.comments} index={2}
         />
         <KpiCard
           icon={<svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>}
@@ -749,7 +752,7 @@ export default function DashboardTab({ userId }) {
           value={fmtNum(kpi.shares_total)}
           trend={kpi.shares_change}
           subtitle={t('dashboard.vsLastPeriod')}
-          series={kpiTrends.shares}
+          series={kpiTrends.shares} index={3}
         />
       </div>
 

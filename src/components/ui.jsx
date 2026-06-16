@@ -13,12 +13,13 @@ export function PageHeader({ title, meta, actions }) {
   );
 }
 
+const btnBase = 'press-active transition-[transform,background-color,color,border-color] duration-150 ease-out active:scale-[0.97] disabled:active:scale-100';
 export const btn = {
-  primary:   'inline-flex items-center gap-1.5 px-3 py-1.5 bg-acc-fill text-white text-sm font-medium rounded-btn hover:bg-acc-fill-h transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
-  secondary: 'inline-flex items-center gap-1.5 px-3 py-1.5 border border-line bg-panel text-ink2 text-sm font-medium rounded-btn hover:border-line2 hover:text-ink transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
-  ghost:     'inline-flex items-center gap-1.5 px-3 py-1.5 text-ink2 text-sm font-medium rounded-btn hover:bg-panel2 transition-colors',
-  danger:    'inline-flex items-center gap-1.5 px-3 py-1.5 text-bad text-sm font-medium rounded-btn hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] transition-colors',
-  icon:      'p-1.5 rounded-btn text-mut hover:text-ink hover:bg-panel2 transition-colors',
+  primary:   `${btnBase} inline-flex items-center gap-1.5 px-3 py-1.5 bg-acc-fill text-white text-sm font-medium rounded-btn hover:bg-acc-fill-h disabled:opacity-50 disabled:cursor-not-allowed`,
+  secondary: `${btnBase} inline-flex items-center gap-1.5 px-3 py-1.5 border border-line bg-panel text-ink2 text-sm font-medium rounded-btn hover:border-line2 hover:text-ink disabled:opacity-50 disabled:cursor-not-allowed`,
+  ghost:     `${btnBase} inline-flex items-center gap-1.5 px-3 py-1.5 text-ink2 text-sm font-medium rounded-btn hover:bg-panel2`,
+  danger:    `${btnBase} inline-flex items-center gap-1.5 px-3 py-1.5 text-bad text-sm font-medium rounded-btn hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)]`,
+  icon:      `${btnBase} p-1.5 rounded-btn text-mut hover:text-ink hover:bg-panel2`,
 };
 
 export const input =

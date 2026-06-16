@@ -41,6 +41,25 @@ export default {
       boxShadow: {
         tile: 'var(--tile-sh)',
       },
+      transitionTimingFunction: {
+        // Strong custom curves — the built-in CSS easings lack punch.
+        out: 'cubic-bezier(0.23, 1, 0.32, 1)',
+        'in-out': 'cubic-bezier(0.77, 0, 0.175, 1)',
+      },
+      keyframes: {
+        'popover-in': {
+          from: { opacity: '0', transform: 'scale(0.96)' },
+          to:   { opacity: '1', transform: 'scale(1)' },
+        },
+        'kpi-in': {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to:   { opacity: '1', transform: 'translateY(0)' },
+        },
+      },
+      animation: {
+        'popover-in': 'popover-in 160ms cubic-bezier(0.23, 1, 0.32, 1)',
+        'kpi-in': 'kpi-in 300ms cubic-bezier(0.23, 1, 0.32, 1) both',
+      },
     },
   },
   plugins: [],

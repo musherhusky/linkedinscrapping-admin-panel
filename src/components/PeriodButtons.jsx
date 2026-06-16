@@ -9,7 +9,7 @@ export default function PeriodButtons({ value, onChange, className = '', fill = 
         <button
           key={p.key}
           onClick={() => onChange(p.key)}
-          className={`rounded-md text-sm font-medium transition-colors ${fill ? 'flex-1 text-center py-1.5' : 'px-2.5 py-1'} ${
+          className={`press-active rounded-md text-sm font-medium transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.97] ${fill ? 'flex-1 text-center py-1.5' : 'px-2.5 py-1'} ${
             value === p.key
               ? 'bg-panel text-ink shadow-sm'
               : 'text-mut hover:text-ink'

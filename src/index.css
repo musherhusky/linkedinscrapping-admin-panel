@@ -83,6 +83,14 @@ body {
 
 .ct-mono { font-variant-numeric: tabular-nums; }
 
+/* Reduced motion: keep fades, drop movement/scale. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-popover-in,
+  .animate-kpi-in { animation: none; }
+  .animate-kpi-in { opacity: 1; }
+  .press-active:active { transform: none; }
+}
+
 /* custom scrollbar */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 6px; }

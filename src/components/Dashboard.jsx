@@ -54,7 +54,7 @@ function NavItem({ tab, active, collapsed, count, onClick }) {
     <button
       onClick={() => onClick(tab.id)}
       title={collapsed ? label : undefined}
-      className={`w-full flex items-center gap-2.5 px-[11px] py-[9px] rounded-nav text-[13px] border transition-colors ${collapsed ? 'justify-center' : ''} ${
+      className={`press-active w-full flex items-center gap-2.5 px-[11px] py-[9px] rounded-nav text-[13px] border transition-[transform,background-color,color,border-color] duration-150 ease-out active:scale-[0.98] ${collapsed ? 'justify-center' : ''} ${
         active
           ? 'bg-[color-mix(in_srgb,var(--acc-soft)_55%,transparent)] text-acc-deep font-semibold border-[color-mix(in_srgb,var(--acc)_30%,transparent)]'
           : 'text-ink2 border-transparent hover:bg-panel2 hover:text-ink'
@@ -126,7 +126,7 @@ function Sidebar({ activeTab, onTabChange, email, onLogout, plan, counts = {}, c
         <button
           onClick={onLogout}
           title={collapsed ? t('nav.logout') : undefined}
-          className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-nav text-[13px] text-bad hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] transition-colors ${collapsed ? 'justify-center' : ''}`}
+          className={`press-active w-full flex items-center gap-2.5 px-3 py-2 rounded-nav text-[13px] text-bad hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.98] ${collapsed ? 'justify-center' : ''}`}
         >
           <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
