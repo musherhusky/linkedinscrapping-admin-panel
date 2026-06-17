@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>BusinessClipping · Inteligencia competitiva QSR</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css" />
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --ct-rad:14px;
+  --bg:#EEF1F6; --panel:#FFFFFF; --panel2:#F3F6FA; --line:#E2E7EF; --line2:#D4DBE6;
+  --ink:#0F1522; --ink2:#46505F; --mut:#8A93A3;
+  --acc:#4A80C4; --acc-soft:#C8DDF4; --acc-deep:#1A4D8F; --acc-fill:#4A80C4;
+  --good:#0E9F6E; --bad:#DC2626; --warn:#D97706;
+  --tile-sh:0 1px 3px rgba(15,21,34,.05);
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+}
+.dark{
+  --bg:#0D1117; --panel:#151B24; --panel2:#10151D; --line:#222B38; --line2:#33405366;
+  --ink:#E8EDF4; --ink2:#B7C2D0; --mut:#7E8A9B;
+  --acc:#7AAAD8; --acc-soft:color-mix(in srgb,#4A80C4 24%,transparent); --acc-deep:#C8DFF4; --acc-fill:#1A4D8F;
+  --good:#34D399; --bad:#F87171;
+  --tile-sh:none;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--ink);line-height:1.5;}
+.wrap{max-width:880px;margin:0 auto;padding:40px 20px 80px;}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--ct-rad);box-shadow:var(--tile-sh);padding:20px 22px;margin-bottom:18px;}
+.card.accent{border:2px solid color-mix(in srgb,var(--acc) 45%,transparent);}
+h1{font-size:24px;font-weight:600;letter-spacing:-.02em;}
+.sec-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.sec-head .ti{font-size:18px;color:var(--ink2);}
+.sec-title{font-size:15px;font-weight:600;}
+.sub{font-size:12px;color:var(--mut);margin:2px 0 14px;}
+.caps{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);}
+.row{display:grid;align-items:center;gap:10px;padding:9px 0;}
+.row+.row{border-top:1px solid var(--line);}
+.rk{font-size:13px;color:var(--mut);}
+.nm{font-size:14px;font-weight:500;}
+.bartrack{height:8px;border-radius:6px;background:var(--panel2);overflow:hidden;}
+.barfill{height:100%;border-radius:6px;background:var(--acc);transition:width .4s var(--ease-out);}
+.rt{font-size:13px;text-align:right;color:var(--ink2);}
+.chip-up{font-size:11px;color:var(--good);margin-left:6px;}
+.chip-dn{font-size:11px;color:var(--bad);margin-left:6px;}
+.chip-eq{font-size:11px;color:var(--mut);margin-left:6px;}
+.seg{display:inline-flex;gap:4px;background:var(--panel2);padding:3px;border-radius:10px;}
+.seg button{border:none;background:transparent;color:var(--ink2);font-family:inherit;font-size:13px;padding:5px 13px;border-radius:7px;cursor:pointer;transition:transform .14s var(--ease-out),background-color .14s,color .14s;}
+.seg button:active{transform:scale(.97);}
+.seg button.on{background:var(--panel);color:var(--ink);font-weight:500;box-shadow:0 1px 2px rgba(15,21,34,.06);}
+.ctrls{display:flex;flex-wrap:wrap;gap:18px;align-items:center;margin-bottom:16px;}
+.ctrls .lbl{font-size:12px;color:var(--mut);margin-right:8px;}
+.banner{display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:10px;font-size:12px;}
+.banner.info{background:var(--panel2);color:var(--ink2);}
+.banner .ti{font-size:16px;margin-top:1px;}
+.themebtn{position:absolute;top:0;right:0;background:var(--panel);border:1px solid var(--line);color:var(--ink2);width:36px;height:36px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .14s var(--ease-out);}
+.themebtn:active{transform:scale(.95);}
+.themebtn .ti{font-size:18px;}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--acc-fill);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;}
+.head-row{display:flex;align-items:center;gap:12px;position:relative;margin-bottom:8px;}
+.foot{font-size:12px;color:var(--mut);margin-top:8px;}
+.foot strong{color:var(--ink2);font-weight:600;}
+text{font-family:'Space Grotesk',sans-serif;}
+
+.ai-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.ai-ic{width:36px;height:36px;border-radius:10px;background:var(--acc-soft);color:var(--acc-deep);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ai-ic .ti{font-size:20px;}
+.badge{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--acc-soft);color:var(--acc-deep);white-space:nowrap;}
+.ai-input{flex:1;height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-family:inherit;font-size:13px;}
+.ai-input::placeholder{color:var(--mut);}
+.ai-ask{display:inline-flex;align-items:center;gap:6px;padding:0 15px;border-radius:9px;border:none;background:var(--acc-fill);color:#fff;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:transform .14s var(--ease-out);}
+.ai-ask:active{transform:scale(.97);}
+.chip{padding:6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);font-family:inherit;font-size:12px;cursor:pointer;transition:transform .14s var(--ease-out),border-color .14s,color .14s;}
+.chip:hover{border-color:var(--line2);color:var(--ink);}
+.chip:active{transform:scale(.98);}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;}
+.kpi .l{font-size:11px;color:var(--mut);margin-bottom:5px;}
+.kpi .v{font-size:22px;font-weight:600;line-height:1;}
+.barlabel{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head-row">
+    <span class="logo">B</span>
+    <div>
+      <h1>Inteligencia competitiva · QSR</h1>
+      <p style="font-size:13px;color:var(--ink2);">BusinessClipping · cartera de restauración · datos reales de LinkedIn</p>
+    </div>
+    <button class="themebtn" id="themeBtn" aria-label="Cambiar tema"><i class="ti ti-moon"></i></button>
+  </div>
+  <p class="sub" style="margin-bottom:24px;">12 marcas vigiladas · engagement = reacciones + comentarios + compartidos.</p>
+
+  <!-- ASISTENTE IA -->
+  <div class="card">
+    <div class="ai-head">
+      <span class="ai-ic"><i class="ti ti-sparkles" aria-hidden="true"></i></span>
+      <div style="min-width:0;">
+        <div style="font-size:15px;font-weight:600;">Asistente IA · BusinessClipping</div>
+        <div style="font-size:12px;color:var(--mut);">Pregunta sobre tu actividad de LinkedIn en lenguaje natural</div>
+      </div>
+      <span class="badge" style="margin-left:auto;">Datos reales</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;">
+      <input id="q-input" class="ai-input" type="text" readonly placeholder="Escribe o elige una pregunta…" aria-label="Pregunta a la IA" />
+      <button id="ask-btn" class="ai-ask"><i class="ti ti-arrow-right" style="font-size:16px;vertical-align:-2px;" aria-hidden="true"></i> Preguntar</button>
+    </div>
+    <div id="chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+    <div id="thinking" style="display:none;align-items:center;gap:8px;font-size:14px;color:var(--mut);padding-top:14px;"><i class="ti ti-loader-2" aria-hidden="true"></i> La IA está consultando tu base de datos…</div>
+    <div id="ai-result" style="margin-top:16px;"></div>
+  </div>
+
+  <!-- RANKING -->
+  <div class="card accent">
+    <div class="sec-head"><i class="ti ti-target"></i><span class="sec-title">Ranking · absoluto vs. normalizado</span></div>
+    <p class="sub">Cambia periodo y métrica — el ranking se reordena. El Δ marca el cambio de puesto entre ambas lecturas.</p>
+    <div class="ctrls">
+      <div><span class="lbl">Periodo</span><span class="seg" id="periodSel"></span></div>
+      <div><span class="lbl">Métrica</span><span class="seg" id="metricSel"></span></div>
+    </div>
+    <p class="sub" id="rankSub" style="margin:0 0 10px;"></p>
+    <div id="rankList"></div>
+  </div>
+
+  <!-- CUADRANTE -->
+  <div class="card">
+    <div class="sec-head"><i class="ti ti-chart-dots"></i><span class="sec-title">Tamaño × eficiencia</span></div>
+    <p class="sub">Seguidores reales (escala log) frente a engagement rate · 90 días.</p>
+    <svg id="quad" viewBox="0 0 640 300" style="width:100%;height:auto;" role="img" aria-label="Dispersión seguidores vs engagement rate"></svg>
+  </div>
+
+  <!-- PERSONAS vs ÁLVARO -->
+  <div class="card accent">
+    <div class="sec-head"><i class="ti ti-users"></i><span class="sec-title">Personas · vs. Álvaro</span></div>
+    <p class="sub">Referencia: Álvaro = índice 100 · engagement sin normalizar (las personas no tienen seguidores capturados).</p>
+    <div class="ctrls"><div><span class="lbl">Métrica</span><span class="seg" id="pMetric"></span></div></div>
+    <div id="pRows"></div>
+  </div>
+
+  <div class="card">
+    <div class="sec-head"><i class="ti ti-chart-dots"></i><span class="sec-title">Volumen × resonancia · personas</span></div>
+    <p class="sub">Nº de publicaciones frente a engagement por post · Álvaro destacado.</p>
+    <svg id="pQuad" viewBox="0 0 640 300" style="width:100%;height:auto;" role="img" aria-label="Publicaciones vs engagement por post"></svg>
+  </div>
+
+  <div class="banner info">
+    <i class="ti ti-info-circle"></i>
+    <span>No disponibles para esta cartera todavía: <strong>dominio de temas</strong> (sus posts no tienen categorías enriquecidas) y <strong>crecimiento + atribución</strong> (solo hay 1 captura de seguidores, 17-jun). Quedan fuera del ranking 5 marcas que se siguen pero no publicaron en el periodo o postean con un handle distinto al de la página seguida (p. ej. Popeyes, Goiko, Starbucks, Pizza Hut).</span>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  function cv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+
+  // ════ ASISTENTE IA (datos reales del usuario) ════
+  var S={
+    q1:{ q:'¿Qué autores publicaron más esta semana?',
+      summary:'Tu cartera generó 14 posts esta semana, un 22% menos que la previa (18). BURGER KING IBERIA lidera con 3 publicaciones, el 21% de toda la actividad monitorizada.',
+      kpis:[{l:'Posts (7 días)',v:'14',c:'--acc-deep'},{l:'vs. semana previa',v:'−22%',c:'--bad'},{l:'Autor top',v:'Burger King',c:'--ink'}],
+      type:'barh', legend:'Posts por autor',
+      data:[{l:'BURGER KING IBERIA',v:3},{l:'100 Montaditos',v:2},{l:'KFC España y Portugal',v:2},{l:'Grupo Restalia',v:1},{l:'Javier Pejito',v:1},{l:'Food Delivery Brands',v:1}] },
+    q2:{ q:'¿Cómo evolucionó la actividad estos 7 días?',
+      summary:'Media de 2 posts al día, con pico de 4 el miércoles 17. El fin de semana queda plano: sábado 13 y domingo 14 sin ninguna publicación.',
+      kpis:[{l:'Media diaria',v:'2',c:'--acc-deep'},{l:'Día pico',v:'4 posts',c:'--warn'},{l:'Fin de semana',v:'0 posts',c:'--ink'}],
+      type:'line', legend:'Posts por día',
+      data:[{l:'jue 11',v:2},{l:'vie 12',v:2},{l:'sáb 13',v:0},{l:'dom 14',v:0},{l:'lun 15',v:3},{l:'mar 16',v:3},{l:'mié 17',v:4}] },
+    q3:{ q:'¿Qué contenido genera más engagement?',
+      summary:'El formato imagen domina con 263 de engagement medio por post (36 posts), ~53× más que el texto (5). El vídeo queda segundo con 119. El contenido visual rinde mucho mejor.',
+      kpis:[{l:'Formato top',v:'Imagen',c:'--acc-deep'},{l:'Engagement medio',v:'263',c:'--ink'},{l:'vs. texto',v:'53×',c:'--good'}],
+      type:'barh', legend:'Engagement medio por post',
+      data:[{l:'Imagen',v:263},{l:'Vídeo',v:119},{l:'Documento',v:114},{l:'Repost',v:80},{l:'Enlace',v:6},{l:'Texto',v:5}] }
+  };
+  var cur=null, typing=null;
+  var input=document.getElementById('q-input'), chips=document.getElementById('chips'),
+      think=document.getElementById('thinking'), out=document.getElementById('ai-result'), askBtn=document.getElementById('ask-btn');
+  Object.keys(S).forEach(function(k){
+    var b=document.createElement('button'); b.className='chip'; b.textContent=S[k].q;
+    b.onclick=function(){ typeInto(k); }; chips.appendChild(b);
+  });
+  function typeInto(k){
+    cur=k; out.innerHTML=''; think.style.display='none';
+    clearInterval(typing); input.value=''; var txt=S[k].q, i=0;
+    typing=setInterval(function(){ i++; input.value=txt.slice(0,i); if(i>=txt.length) clearInterval(typing); },18);
+  }
+  function aiBarh(s){
+    var max=Math.max.apply(null,s.data.map(function(d){return d.v;}))||1;
+    return '<div style="display:flex;flex-direction:column;gap:9px;">'+s.data.map(function(d){
+      var w=Math.round(d.v/max*100);
+      return '<div style="display:grid;grid-template-columns:130px 1fr 38px;align-items:center;gap:10px;">'+
+        '<span class="barlabel">'+d.l+'</span>'+
+        '<div class="bartrack"><div class="barfill" style="width:'+w+'%;"></div></div>'+
+        '<span class="rt mono">'+d.v+'</span></div>';
+    }).join('')+'</div>';
+  }
+  function aiLine(s){
+    var W=600,H=190,x0=34,x1=586,y0=16,y1=150,max=Math.max.apply(null,s.data.map(function(d){return d.v;}))||1,n=s.data.length;
+    function px(i){return x0+i/(n-1)*(x1-x0);} function py(v){return y1-v/max*(y1-y0);}
+    var pts=s.data.map(function(d,i){return px(i)+','+py(d.v);}).join(' ');
+    var dots=s.data.map(function(d,i){return '<circle cx="'+px(i)+'" cy="'+py(d.v)+'" r="3.5" fill="'+cv('--acc')+'"/>';}).join('');
+    var labs=s.data.map(function(d,i){return '<text x="'+px(i)+'" y="'+(H-6)+'" font-size="11" fill="'+cv('--mut')+'" text-anchor="middle">'+d.l+'</text>';}).join('');
+    var vals=s.data.map(function(d,i){return d.v>0?'<text x="'+px(i)+'" y="'+(py(d.v)-8)+'" font-size="11" fill="'+cv('--ink2')+'" text-anchor="middle">'+d.v+'</text>':'';}).join('');
+    return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;" role="img" aria-label="Posts por día"><polyline points="'+pts+'" fill="none" stroke="'+cv('--acc')+'" stroke-width="2" stroke-linejoin="round"/>'+dots+vals+labs+'</svg>';
+  }
+  function aiRender(){
+    var s=S[cur];
+    var kpis=s.kpis.map(function(k){return '<div class="kpi"><div class="l">'+k.l+'</div><div class="v mono" style="color:var('+k.c+');">'+k.v+'</div></div>';}).join('');
+    out.innerHTML='<div style="background:var(--panel2);border:1px solid var(--line);border-radius:var(--ct-rad);padding:16px;">'+
+      '<p style="font-size:14px;color:var(--ink2);line-height:1.6;margin:0 0 14px;">'+s.summary+'</p>'+
+      '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px;">'+kpis+'</div>'+
+      '<div style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);margin-bottom:10px;"><span style="width:10px;height:10px;border-radius:3px;background:var(--acc);"></span>'+s.legend+'</div>'+
+      (s.type==='line'?aiLine(s):aiBarh(s))+
+      '<p style="font-size:11px;color:var(--mut);margin:14px 0 0;">Calculado desde Supabase · ventana de 7 y 30 días</p></div>';
+  }
+  askBtn.onclick=function(){
+    if(!cur){ input.placeholder='Elige una pregunta primero…'; return; }
+    clearInterval(typing); input.value=S[cur].q; out.innerHTML=''; think.style.display='flex';
+    setTimeout(function(){ think.style.display='none'; aiRender(); },700);
+  };
+
+  // ════ RANKING + CUADRANTE (datos reales) ════
+  var D={
+    "McDonald's":{foll:2294664,w:{"30":{p:3,e:2760},"90":{p:11,e:8878}}},
+    "Burger King":{foll:59180,w:{"30":{p:7,e:256},"90":{p:17,e:972}}},
+    "100 Montaditos":{foll:53727,w:{"30":{p:4,e:87},"90":{p:13,e:351}}},
+    "Food Delivery Brands":{foll:29462,w:{"30":{p:2,e:113},"90":{p:3,e:222}}},
+    "KFC":{foll:8659,w:{"30":{p:6,e:811},"90":{p:13,e:1338}}},
+    "Five Guys":{foll:6167,w:{"30":{p:0,e:0},"90":{p:2,e:226}}},
+    "Subway":{foll:2336,w:{"30":{p:4,e:73},"90":{p:17,e:444}}}
+  };
+  var names=Object.keys(D);
+  var state={period:"90",metric:"norm"};
+  function fmtFoll(f){return f>=1e6?(f/1e6).toFixed(1)+"M":Math.round(f/1000)+"K";}
+  function rankBy(metric){
+    var rows=names.map(function(n){var w=D[n].w[state.period];var val=metric==="abs"?w.e:(w.p?w.e/w.p/D[n].foll*100:0);return {n:n,val:val};}).sort(function(a,b){return b.val-a.val;});
+    var r={};rows.forEach(function(x,i){r[x.n]=i+1;});return {rows:rows,rank:r};
+  }
+  function chip(dlt){
+    if(dlt>0)return '<span class="chip-up"><i class="ti ti-arrow-up" style="font-size:12px;vertical-align:-1px;"></i>'+dlt+'</span>';
+    if(dlt<0)return '<span class="chip-dn"><i class="ti ti-arrow-down" style="font-size:12px;vertical-align:-1px;"></i>'+Math.abs(dlt)+'</span>';
+    return '<span class="chip-eq">=</span>';
+  }
+  function renderRank(){
+    var other=state.metric==="abs"?"norm":"abs";
+    var c=rankBy(state.metric),o=rankBy(other);
+    var totalE=names.reduce(function(s,n){return s+D[n].w[state.period].e;},0);
+    var max=c.rows[0].val||1;
+    document.getElementById('rankSub').textContent=state.metric==="abs"
+      ?"Engagement total · share dentro de la lista · Δ vs. normalizado"
+      :"Engagement por post ÷ seguidores (%) · Δ vs. absoluto";
+    document.getElementById('rankList').innerHTML=c.rows.map(function(x,i){
+      var w=Math.round(x.val/max*100),foll=D[x.n].foll;
+      var right=state.metric==="abs"?(totalE?Math.round(x.val/totalE*100):0)+"% · "+fmtFoll(foll):x.val.toFixed(3)+"% · "+fmtFoll(foll);
+      return '<div class="row" style="grid-template-columns:16px 168px 1fr 108px;">'+
+        '<span class="rk mono">'+(i+1)+'</span>'+
+        '<span class="nm">'+x.n+chip(o.rank[x.n]-(i+1))+'</span>'+
+        '<div class="bartrack"><div class="barfill" style="width:'+w+'%;"></div></div>'+
+        '<span class="rt mono">'+right+'</span></div>';
+    }).join('');
+  }
+  function seg(id,opts,get,set){
+    var c=document.getElementById(id);
+    c.innerHTML=opts.map(function(o){return '<button data-v="'+o.v+'" class="'+(get()===o.v?'on':'')+'">'+o.l+'</button>';}).join('');
+    Array.prototype.forEach.call(c.querySelectorAll('button'),function(b){b.onclick=function(){set(b.getAttribute('data-v'));drawControls();renderRank();};});
+  }
+  function drawControls(){
+    seg('periodSel',[{v:"30",l:"30d"},{v:"90",l:"90d"}],function(){return state.period;},function(v){state.period=v;});
+    seg('metricSel',[{v:"norm",l:"Normalizado"},{v:"abs",l:"Absoluto"}],function(){return state.metric;},function(v){state.metric=v;});
+  }
+  function drawQuad(){
+    var svg=document.getElementById('quad');svg.innerHTML="";var NS="http://www.w3.org/2000/svg";
+    function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+    var d=names.map(function(n){var w=D[n].w["90"];return {n:n,foll:D[n].foll,rate:w.p?w.e/w.p/D[n].foll*100:0};});
+    var x0=70,x1=580,y0=30,y1=240,minX=3.2,maxX=6.5,maxY=2.05;
+    function px(f){return x0+(Math.log10(f)-minX)/(maxX-minX)*(x1-x0);}
+    function py(r){return y1-(r/maxY)*(y1-y0);}
+    var medF=Math.pow(10,4.3),medR=0.5;
+    svg.appendChild(el('line',{x1:px(medF),y1:y0,x2:px(medF),y2:y1,stroke:cv('--line'),'stroke-dasharray':'4 4'}));
+    svg.appendChild(el('line',{x1:x0,y1:py(medR),x2:x1,y2:py(medR),stroke:cv('--line'),'stroke-dasharray':'4 4'}));
+    function txt(x,y,s,col,anc,sz){var t=el('text',{x:x,y:y,fill:col,'font-size':sz||11,'text-anchor':anc||'start'});t.textContent=s;svg.appendChild(t);}
+    txt(px(medF)-8,y0+14,'eficientes',cv('--mut'),'end');
+    txt(px(medF)+8,y1-6,'gigantes dormidos',cv('--mut'),'start');
+    txt((x0+x1)/2,285,'Seguidores (log) →',cv('--ink2'),'middle');
+    var ay=el('text',{x:16,y:(y0+y1)/2,fill:cv('--ink2'),'font-size':11,'text-anchor':'middle',transform:'rotate(-90 16 '+(y0+y1)/2+')'});ay.textContent='Engagement rate %';svg.appendChild(ay);
+    var dyMap={"100 Montaditos":18,"Burger King":-12,"Food Delivery Brands":-12};
+    d.forEach(function(x){var cx=px(x.foll),cy=py(x.rate),anc=cx>470?'end':'start',ox=cx>470?-10:10,dy=(dyMap[x.n]||4);svg.appendChild(el('circle',{cx:cx,cy:cy,r:6,fill:cv('--acc')}));txt(cx+ox,cy+dy,x.n,cv('--ink'),anc,12);});
+  }
+
+  // ════ PERSONAS vs ÁLVARO (datos reales) ════
+  var P=[
+    {n:"Javier Pejito", posts:12, eng:5088},
+    {n:"Rafael Fdez. de Alarcón", posts:17, eng:3474},
+    {n:"Gonzalo Saiz", posts:10, eng:2654},
+    {n:"Jesús Cubero", posts:12, eng:1861},
+    {n:"Álvaro Miguel", posts:3, eng:586, me:true},
+    {n:"Beatriz Faustino", posts:7, eng:698},
+    {n:"Aitor Goyenechea", posts:4, eng:502}
+  ];
+  var pstate="total";
+  function pval(p){return pstate==="total"?p.eng:p.eng/p.posts;}
+  function pfmt(v){return pstate==="total"?Math.round(v).toLocaleString('es-ES'):Math.round(v);}
+  function pSeg(){
+    var c=document.getElementById('pMetric');
+    c.innerHTML=[{v:"total",l:"Engagement total"},{v:"post",l:"Por post"}].map(function(o){return '<button data-v="'+o.v+'" class="'+(pstate===o.v?'on':'')+'">'+o.l+'</button>';}).join('');
+    Array.prototype.forEach.call(c.querySelectorAll('button'),function(b){b.onclick=function(){pstate=b.getAttribute('data-v');pSeg();renderPeopleRank();};});
+  }
+  function renderPeopleRank(){
+    var alv=P.find(function(x){return x.me;}), base=pval(alv);
+    var rows=P.slice().sort(function(a,b){return pval(b)-pval(a);}), max=pval(rows[0]);
+    document.getElementById('pRows').innerHTML=rows.map(function(p,i){
+      var v=pval(p),w=Math.round(v/max*100),idx=Math.round(v/base*100),hi=p.me;
+      var idxCol=hi?'var(--mut)':(idx>100?'var(--good)':idx<100?'var(--bad)':'var(--mut)');
+      var idxTxt=hi?'100':idx;
+      return '<div class="row" style="grid-template-columns:16px 1fr 150px 96px;'+(hi?'background:var(--acc-soft);border-radius:8px;padding-left:8px;padding-right:8px;':'')+'">'+
+        '<span class="rk mono">'+(i+1)+'</span>'+
+        '<span class="nm"'+(hi?' style="color:var(--acc-deep);"':'')+'>'+p.n+(hi?' <span style="font-size:11px;padding:1px 6px;border-radius:999px;background:var(--acc-fill);color:#fff;">referencia</span>':'')+'</span>'+
+        '<div class="bartrack"><div class="barfill" style="width:'+w+'%;"></div></div>'+
+        '<span class="rt mono"><span style="color:'+idxCol+';">'+idxTxt+'</span> · '+pfmt(v)+'</span>'+
+      '</div>';
+    }).join('');
+  }
+  function drawPeopleQuad(){
+    var svg=document.getElementById('pQuad');svg.innerHTML="";var NS="http://www.w3.org/2000/svg";
+    function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+    var x0=60,x1=560,y0=34,y1=234,xmax=18,ymax=460;
+    function px(v){return x0+v/xmax*(x1-x0);} function py(v){return y1-v/ymax*(y1-y0);}
+    svg.appendChild(el('line',{x1:px(10),y1:y0,x2:px(10),y2:y1,stroke:cv('--line'),'stroke-dasharray':'4 4'}));
+    svg.appendChild(el('line',{x1:x0,y1:py(195),x2:x1,y2:py(195),stroke:cv('--line'),'stroke-dasharray':'4 4'}));
+    function txt(x,y,s,col,anc,sz,w){var t=el('text',{x:x,y:y,fill:col,'font-size':sz||11,'text-anchor':anc||'start'});if(w)t.setAttribute('font-weight',w);t.textContent=s;svg.appendChild(t);}
+    txt(x0+4,y0+12,'más resonancia ↑',cv('--mut'),'start');
+    txt(x0+4,y1-6,'publica poco',cv('--mut'),'start');
+    txt(x1-4,y1-6,'alta frecuencia',cv('--mut'),'end');
+    txt((x0+x1)/2,288,'Nº de publicaciones (90 d) →',cv('--ink2'),'middle');
+    var ay=el('text',{x:16,y:(y0+y1)/2,fill:cv('--ink2'),'font-size':11,'text-anchor':'middle',transform:'rotate(-90 16 '+(y0+y1)/2+')'});ay.textContent='Engagement por post';svg.appendChild(ay);
+    var dyy={"Álvaro Miguel":-12,"Aitor Goyenechea":16,"Jesús Cubero":16};
+    P.forEach(function(p){
+      var cx=px(p.posts),cy=py(p.eng/p.posts),anc=cx>460?'end':'start',ox=cx>460?-10:12,d=(dyy[p.n]||4);
+      if(p.me){
+        svg.appendChild(el('circle',{cx:cx,cy:cy,r:11,fill:'none',stroke:cv('--acc'),'stroke-width':2,opacity:0.5}));
+        svg.appendChild(el('circle',{cx:cx,cy:cy,r:7,fill:cv('--acc')}));
+        txt(cx+ox,cy+d,p.n,cv('--acc-deep'),anc,12.5,'500');
+      } else {
+        svg.appendChild(el('circle',{cx:cx,cy:cy,r:6,fill:cv('--mut')}));
+        txt(cx+ox,cy+d,p.n,cv('--ink'),anc,12);
+      }
+    });
+  }
+  function renderPeople(){pSeg();renderPeopleRank();drawPeopleQuad();}
+
+  function renderAll(){drawControls();renderRank();drawQuad();renderPeople();}
+
+  var btn=document.getElementById('themeBtn');
+  function applyTheme(dark){document.documentElement.classList.toggle('dark',dark);btn.innerHTML='<i class="ti ti-'+(dark?'sun':'moon')+'"></i>';renderAll();if(cur)aiRender();}
+  applyTheme(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  btn.onclick=function(){applyTheme(!document.documentElement.classList.contains('dark'));};
+})();
+</script>
+</body>
+</html>
