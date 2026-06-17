@@ -265,7 +265,7 @@ function WeeklyChart({ data, granularity = 'day' }) {
 }
 
 // ── Sección: Temas en tendencia ───────────────────────────────────────────────
-function TrendingTopics({ topics }) {
+function TrendingTopics({ topics, onSelect }) {
   const { t } = useTranslation();
   const max = Math.max(...(topics || []).map(tp => tp.count), 1);
   return (
@@ -281,7 +281,9 @@ function TrendingTopics({ topics }) {
         : (
           <div className="space-y-3 flex-1 overflow-y-auto">
             {topics.map((tp, i) => (
-              <div key={i} className="flex items-center gap-2">
+              <button key={i} type="button" onClick={() => onSelect?.(tp)}
+                title={t('dashboard.trending.viewPosts', 'Ver posts de este tema')}
+                className="press-active w-full flex items-center gap-2 text-left -mx-1 px-1 py-1 rounded-nav hover:bg-panel2 transition-colors active:scale-[0.99]">
                 <span className="text-xs font-medium text-mut w-4 shrink-0">{i + 1}</span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between mb-1">
@@ -301,7 +303,7 @@ function TrendingTopics({ topics }) {
                       style={{ transform: `scaleX(${tp.count / max})` }}/>
                   </div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
         )
@@ -346,17 +348,56 @@ function TopAuthors({ authors }) {
 }
 
 // ── Sección: Posts destacados ─────────────────────────────────────────────────
-function FeaturedPosts({ posts }) {
-  const { t, i18n } = useTranslation();
+function postBadge(r) {
+  if (r >= 500) return { label: '🔥 VIRAL',   color: 'text-[var(--tag-viral)] bg-[color-mix(in_srgb,var(--tag-viral)_14%,transparent)]' };
+  if (r >= 100) return { label: '↑ TRENDING', color: 'text-acc-deep bg-acc-soft' };
+  if (r >= 30)  return { label: '↗ RISING',   color: 'text-good bg-[color-mix(in_srgb,var(--good)_12%,transparent)]' };
+  return null;
+}
+
+// Fila de post reutilizable (Posts destacados + drawer de tema).
+function PostListItem({ p }) {
+  const { i18n } = useTranslation();
   const locale = i18n.language === 'es' ? 'es-ES' : 'en-US';
   const fmt = (ts) => ts ? new Date(ts).toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }) : '';
-  const getBadge = (r) => {
-    if (r >= 500) return { label: '🔥 VIRAL',   color: 'text-[var(--tag-viral)] bg-[color-mix(in_srgb,var(--tag-viral)_14%,transparent)]' };
-    if (r >= 100) return { label: '↑ TRENDING', color: 'text-acc-deep bg-acc-soft' };
-    if (r >= 30)  return { label: '↗ RISING',   color: 'text-good bg-[color-mix(in_srgb,var(--good)_12%,transparent)]' };
-    return null;
-  };
+  const badge = postBadge(p._reactions || 0);
+  return (
+    <div className="flex gap-3 py-3 first:pt-0">
+      <Avatar name={p.author_name} size="sm"/>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-2 mb-0.5">
+          <span className="text-sm font-medium text-ink truncate">{p.author_name}</span>
+          <span className="text-xs text-mut shrink-0 whitespace-nowrap">{fmt(p.fecha_post || p.created_at)}</span>
+        </div>
+        <p className="text-xs text-mut line-clamp-2 mb-2">{p.titulo || '—'}</p>
+        <div className="flex items-center gap-3">
+          <span className="flex items-center gap-1 text-xs text-mut">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+            {fmtNum(p._reactions)}
+          </span>
+          <span className="flex items-center gap-1 text-xs text-mut">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
+            {fmtNum(p.comments)}
+          </span>
+          {p.url && (
+            <a href={p.url} target="_blank" rel="noopener noreferrer"
+               className="flex items-center gap-1 text-xs text-mut hover:text-acc transition-colors">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+            </a>
+          )}
+          {badge && (
+            <span className={`ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded ${badge.color}`}>
+              {badge.label}
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
 
+function FeaturedPosts({ posts }) {
+  const { t } = useTranslation();
   return (
     <div className="bg-panel rounded-tile shadow-tile border border-line p-5 h-full flex flex-col">
       <h2 className="text-sm font-medium text-ink mb-4 flex items-center gap-1.5">
@@ -369,39 +410,49 @@ function FeaturedPosts({ posts }) {
         ? <p className="text-sm text-mut text-center py-8">{t('dashboard.noData')}</p>
         : (
           <div className="flex-1 overflow-y-auto divide-y divide-line">
-            {posts.map((p, i) => {
-              const badge = getBadge(p._reactions || 0);
-              return (
-                <div key={i} className="flex gap-3 py-3 first:pt-0">
-                  <Avatar name={p.author_name} size="sm"/>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-0.5">
-                      <span className="text-sm font-medium text-ink truncate">{p.author_name}</span>
-                      <span className="text-xs text-mut shrink-0 whitespace-nowrap">{fmt(p.fecha_post || p.created_at)}</span>
-                    </div>
-                    <p className="text-xs text-mut line-clamp-2 mb-2">{p.titulo || '—'}</p>
-                    <div className="flex items-center gap-3">
-                      <span className="flex items-center gap-1 text-xs text-mut">
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
-                        {fmtNum(p._reactions)}
-                      </span>
-                      <span className="flex items-center gap-1 text-xs text-mut">
-                        <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/></svg>
-                        {fmtNum(p.comments)}
-                      </span>
-                      {badge && (
-                        <span className={`ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded ${badge.color}`}>
-                          {badge.label}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
+            {posts.map((p, i) => <PostListItem key={i} p={p} />)}
           </div>
         )
       }
+    </div>
+  );
+}
+
+// ── Drawer: posts de un tema en tendencia ─────────────────────────────────────
+function TopicDrawer({ topic, posts, onClose }) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setShown(true));
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener('keydown', onKey); };
+  }, [onClose]);
+
+  return (
+    <div className="fixed inset-0 z-50">
+      <div className={`absolute inset-0 bg-black/30 backdrop-blur-sm transition-opacity duration-300 ${shown ? 'opacity-100' : 'opacity-0'}`} onClick={onClose} />
+      <div className={`absolute right-0 top-0 bottom-0 w-[440px] max-w-full bg-panel border-l border-line shadow-xl flex flex-col transition-transform duration-300 ease-out ${shown ? 'translate-x-0' : 'translate-x-full'}`}>
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-line shrink-0">
+          <div className="min-w-0">
+            <Caps>{t('dashboard.trending.title')}</Caps>
+            <h2 className="text-base font-semibold text-ink truncate mt-0.5">{topic.name}</h2>
+            <p className="text-xs text-mut mt-0.5">
+              {posts.length} {t('dashboard.trending.drawerCount', 'posts · respeta los filtros activos')}
+            </p>
+          </div>
+          <button onClick={onClose} aria-label={t('common.close', 'Close')}
+            className="press-active shrink-0 w-8 h-8 rounded-nav flex items-center justify-center text-mut hover:bg-panel2 hover:text-ink transition-colors active:scale-95">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-5 pt-3 pb-4">
+          {posts.length === 0
+            ? <p className="text-sm text-mut text-center py-12">{t('dashboard.noData')}</p>
+            : <div className="divide-y divide-line">{posts.map((p, i) => <PostListItem key={i} p={p} />)}</div>
+          }
+        </div>
+      </div>
     </div>
   );
 }
@@ -500,10 +551,13 @@ function computeDashboard(curr, prev, currTopics, prevTopics, granularity, label
     });
     return m;
   };
-  const currCounts = countMap(currTopics);
+  // La lista de tendencias respeta los filtros activos: solo cuenta temas de
+  // posts presentes en `curr` (= filteredCurr, ya filtrado por autor/lista).
+  const currIds = new Set(curr.map(p => p.id));
+  const currCounts = countMap(currTopics.filter(r => currIds.has(r.post_id)));
   const prevCounts = countMap(prevTopics);
   const trendingTopics = Object.entries(currCounts)
-    .map(([key, { label, count }]) => ({ name: label, count, delta: count - (prevCounts[key]?.count || 0) }))
+    .map(([key, { label, count }]) => ({ key, name: label, count, delta: count - (prevCounts[key]?.count || 0) }))
     .sort((a, b) => b.count - a.count)
     .slice(0, 8);
 
@@ -558,6 +612,7 @@ export default function DashboardTab({ userId }) {
   const [listItems, setListItems]       = useState([]);
   const [selectedAuthors, setSelectedAuthors] = useState([]);
   const [selectedListIds, setSelectedListIds] = useState([]);
+  const [topicDrawer, setTopicDrawer]   = useState(null);
 
   useEffect(() => {
     supabase.from('lists').select('id, name').eq('user_id', userId).order('name')
@@ -664,6 +719,22 @@ export default function DashboardTab({ userId }) {
     [filteredCurr, periodKey],
   );
 
+  // Posts del tema seleccionado: cruza en memoria los post_id de esa categoría
+  // (misma fuente que la lista de tendencias) con filteredCurr, que ya respeta
+  // los filtros activos de autores/listas/periodo.
+  const topicPosts = useMemo(() => {
+    if (!topicDrawer) return [];
+    const ids = new Set();
+    currTopics.forEach(r => {
+      const k = r.canonical || r.display || r.topic || r.category || r.name;
+      if (k === topicDrawer.key) ids.add(r.post_id);
+    });
+    return filteredCurr
+      .filter(p => ids.has(p.id))
+      .map(p => ({ ...p, _reactions: totalReactions(p) }))
+      .sort((a, b) => (b._reactions + (b.comments || 0)) - (a._reactions + (a.comments || 0)));
+  }, [topicDrawer, currTopics, filteredCurr]);
+
   const hasFilters = selectedAuthors.length > 0 || selectedListIds.length > 0;
 
   const periodCtl = <PeriodButtons value={periodKey} onChange={setPeriodKey} />;
@@ -762,7 +833,7 @@ export default function DashboardTab({ userId }) {
           <WeeklyChart data={data.weeklyActivity} granularity={granularity} />
         </div>
         <div className="flex flex-col">
-          <TrendingTopics topics={data.trendingTopics} />
+          <TrendingTopics topics={data.trendingTopics} onSelect={setTopicDrawer} />
         </div>
       </div>
 
@@ -781,6 +852,10 @@ export default function DashboardTab({ userId }) {
           <FeaturedPosts posts={data.featuredPosts} />
         </div>
       </div>
+
+      {topicDrawer && (
+        <TopicDrawer topic={topicDrawer} posts={topicPosts} onClose={() => setTopicDrawer(null)} />
+      )}
     </div>
   );
 }
