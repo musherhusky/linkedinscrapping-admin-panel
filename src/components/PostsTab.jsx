@@ -82,7 +82,8 @@ function FilterPanel({
     const first = new Date(calYear, calMonth, 1);
     const last  = new Date(calYear, calMonth + 1, 0);
     const days  = [];
-    for (let i = 0; i < first.getDay(); i++) days.push(null);
+    const startOffset = (first.getDay() + 6) % 7; // semana empieza en lunes
+    for (let i = 0; i < startOffset; i++) days.push(null);
     for (let d = 1; d <= last.getDate(); d++) days.push(d);
     return days;
   };
@@ -93,8 +94,8 @@ function FilterPanel({
   const MONTHS_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const MONTHS_ES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   const MONTHS = i18n.language === 'es' ? MONTHS_ES : MONTHS_EN;
-  const DAY_LETTERS_EN = ['S','M','T','W','T','F','S'];
-  const DAY_LETTERS_ES = ['D','L','M','X','J','V','S'];
+  const DAY_LETTERS_EN = ['M','T','W','T','F','S','S'];
+  const DAY_LETTERS_ES = ['L','M','X','J','V','S','D'];
   const DAY_LETTERS = i18n.language === 'es' ? DAY_LETTERS_ES : DAY_LETTERS_EN;
 
   const prevMonth = () => { if (calMonth === 0) { setCalMonth(11); setCalYear(y => y - 1); } else setCalMonth(m => m - 1); };
