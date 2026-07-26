@@ -45,7 +45,8 @@ function FilterPanel({
     const first = new Date(calYear, calMonth, 1);
     const last  = new Date(calYear, calMonth + 1, 0);
     const days  = [];
-    for (let i = 0; i < first.getDay(); i++) days.push(null);
+    const startOffset = (first.getDay() + 6) % 7; // semana empieza en lunes
+    for (let i = 0; i < startOffset; i++) days.push(null);
     for (let d = 1; d <= last.getDate(); d++) days.push(d);
     return days;
   };
@@ -87,7 +88,7 @@ function FilterPanel({
             </div>
             {/* Días semana */}
             <div className="grid grid-cols-7 mb-1">
-              {['D','L','M','X','J','V','S'].map(d => (
+              {['L','M','X','J','V','S','D'].map(d => (
                 <span key={d} className="text-center text-[10px] text-gray-400 font-medium">{d}</span>
               ))}
             </div>
