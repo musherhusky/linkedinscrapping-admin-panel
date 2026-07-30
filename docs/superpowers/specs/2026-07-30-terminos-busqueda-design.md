@@ -16,8 +16,10 @@ El repo mantiene dos líneas de código activas:
 
 Flujo:
 1. Implementar la feature completa en `develop` (tabla, RLS, componente, entrada de nav).
-2. Cherry-pick de esos commits a `v2`. Conflicto esperado en `Dashboard.jsx` (reestructurado en v2) — se resuelve a mano insertando la misma entrada de tab.
-3. Migración adicional **solo en `v2`**, sin equivalente en `develop`: extender el trigger de límite de plan (`check_user_url_limit`) para que cuente también los términos de búsqueda activos.
+2. Portar a `v2`. Al inspeccionar el código real de `v2` se confirmó que la divergencia es mayor a la esperada: usa `react-i18next` (sin texto hardcodeado), design tokens CSS (`bg-panel`, `text-ink`, `var(--good)`, etc.) y Empresas/Personas ya no son tabs de sidebar sino sub-tabs dentro de `ConfigSection.jsx`. Por eso:
+   - La **migración SQL** (tabla + RLS) sí se hace cherry-pick literal — es portable sin cambios.
+   - El **componente UI** se reescribe siguiendo las convenciones de `v2` (claves i18n nuevas, tokens, integrado como sub-tab de `ConfigSection`) en vez de cherry-pickearse tal cual.
+3. Migración adicional **solo en `v2`**, sin equivalente en `develop`: extender el trigger de límite de plan (`check_user_url_limit`) para que cuente también los términos de búsqueda activos. Esto exige además actualizar el conteo cliente-side ya existente en `EmpresasTab.jsx`/`PersonasTab.jsx` (ambos ya suman URLs activas para mostrar `X/max_urls`), para que incluyan `target_search_terms` y no queden desincronizados con el trigger.
 
 ## Esquema de datos
 
