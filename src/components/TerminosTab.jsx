@@ -1,0 +1,250 @@
+import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
+import { btn, input, Spinner, PageHeader } from './ui.jsx';
+import { supabase } from '../supabaseClient';
+
+const PAGE_SIZE = 20;
+
+function normalizeTerm(term) {
+  return term.trim().toLowerCase();
+}
+
+export default function TerminosTab({ userId, plan }) {
+  const { t } = useTranslation();
+  const [terms, setTerms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
+  const [newTerm, setNewTerm] = useState('');
+  const [error, setError] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(0);
+  const [totalUrlsCount, setTotalUrlsCount] = useState(0);
+
+  const maxUrls = plan?.plans?.max_urls ?? null;
+  const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
+
+  const friendlyError = (err) => {
+    const msg = err?.message || '';
+    if (msg.includes('URL_LIMIT_REACHED')) {
+      const m = msg.match(/allows (\d+)/);
+      return t('common.urlLimitReached', { max: m ? m[1] : (maxUrls ?? '') });
+    }
+    return msg;
+  };
+
+  useEffect(() => {
+    loadTerms();
+  }, [userId]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [searchTerm]);
+
+  const loadTotalUrlsCount = async () => {
+    const [{ count: companiesCount }, { count: peopleCount }, { count: termsCount }] = await Promise.all([
+      supabase.from('target_companies').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
+      supabase.from('target_people').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
+      supabase.from('target_search_terms').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
+    ]);
+    setTotalUrlsCount((companiesCount || 0) + (peopleCount || 0) + (termsCount || 0));
+  };
+
+  const loadTerms = async () => {
+    try {
+      setLoading(true);
+      const { data, error } = await supabase
+        .from('target_search_terms')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setTerms(data || []);
+      await loadTotalUrlsCount();
+    } catch (err) {
+      setError(friendlyError(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddTerm = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    const trimmed = newTerm.trim();
+    if (!trimmed) {
+      setError(t('terms.empty'));
+      return;
+    }
+    const alreadyExists = terms.some((tRow) => normalizeTerm(tRow.term) === normalizeTerm(trimmed));
+    if (alreadyExists) {
+      setError(t('terms.alreadyExists'));
+      return;
+    }
+    if (atLimit) {
+      setError(t('common.urlLimitReached', { max: maxUrls }));
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('target_search_terms')
+        .insert({ user_id: userId, term: trimmed, active: true });
+
+      if (error) throw error;
+      setNewTerm('');
+      setShowForm(false);
+      loadTerms();
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  };
+
+  const handleDeleteTerm = async (id) => {
+    if (!confirm(t('terms.confirmDelete'))) return;
+    try {
+      const { error } = await supabase.from('target_search_terms').delete().eq('id', id);
+      if (error) throw error;
+      loadTerms();
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  };
+
+  const handleToggleActive = async (id, currentActive) => {
+    try {
+      const { error } = await supabase
+        .from('target_search_terms')
+        .update({ active: !currentActive })
+        .eq('id', id);
+      if (error) throw error;
+      loadTerms();
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+  };
+
+  const filteredTerms = terms.filter((tRow) =>
+    tRow.term.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const totalPages = Math.ceil(filteredTerms.length / PAGE_SIZE);
+  const pagedTerms = filteredTerms.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-16"><Spinner /></div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={t('terms.title')}
+        meta={`${terms.length} · ${terms.filter(tRow => tRow.active).length} ${t('terms.active').toLowerCase()}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
+        actions={
+          <button
+            onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); } }}
+            disabled={atLimit && !showForm}
+            className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            {showForm ? t('terms.cancel') : t('terms.add')}
+          </button>
+        }
+      />
+
+      {error && (
+        <div className="px-3 py-2.5 rounded-md bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm">
+          {error}
+        </div>
+      )}
+
+      {showForm && (
+        <div className="bg-panel p-6 rounded-xl border border-line space-y-4">
+          <form onSubmit={handleAddTerm} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-ink2 mb-2">{t('terms.termLabel')}</label>
+              <input
+                type="text"
+                value={newTerm}
+                onChange={(e) => setNewTerm(e.target.value)}
+                className={input}
+                placeholder="Ej: inteligencia artificial"
+                required
+              />
+            </div>
+            <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
+              {t('terms.addBtn')}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {terms.length > 0 && (
+        <input
+          type="text"
+          placeholder={t('terms.searchPlaceholder')}
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className={input}
+        />
+      )}
+
+      {filteredTerms.length === 0 ? (
+        <div className="bg-panel p-8 rounded-xl border border-line text-center">
+          <p className="text-mut">
+            {terms.length === 0 ? t('terms.noAdded') : t('terms.noSearch')}
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-3">
+            {pagedTerms.map((termRow) => (
+              <div key={termRow.id} className="bg-panel p-4 rounded-xl border border-line flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-semibold text-ink truncate">{termRow.term}</h3>
+                  <p className="text-xs text-mut mt-1">
+                    {termRow.active ? `● ${t('terms.active')}` : `○ ${t('terms.inactive')}`}
+                  </p>
+                </div>
+                <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
+                  <button
+                    onClick={() => handleToggleActive(termRow.id, termRow.active)}
+                    className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${
+                      termRow.active
+                        ? 'bg-[color-mix(in_srgb,var(--good)_18%,transparent)] text-good hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]'
+                        : 'bg-panel2 text-ink2 hover:bg-line2'
+                    }`}
+                  >
+                    {termRow.active ? t('terms.active') : t('terms.inactive')}
+                  </button>
+                  <button
+                    onClick={() => handleDeleteTerm(termRow.id)}
+                    className={btn.danger}
+                  >
+                    {t('terms.delete')}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center gap-2 flex-wrap">
+              <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">«</button>
+              <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">{t('terms.prev')}</button>
+              <span className="text-sm text-ink2 px-2">{t('terms.page', { page: page + 1, total: totalPages })}</span>
+              <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">{t('terms.next')}</button>
+              <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">»</button>
+            </div>
+          )}
+
+          <div className="text-xs text-mut text-center">
+            {t('terms.showingOf', { from: page * PAGE_SIZE + 1, to: Math.min((page + 1) * PAGE_SIZE, filteredTerms.length), total: filteredTerms.length })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

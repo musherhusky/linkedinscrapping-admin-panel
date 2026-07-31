@@ -4,6 +4,7 @@ import ConfigTab from './ConfigTab';
 import { useTopbarSlot } from './TopbarSlot';
 import EmpresasTab from './EmpresasTab';
 import PersonasTab from './PersonasTab';
+import TerminosTab from './TerminosTab';
 import ListasTab from './ListasTab';
 import StatsTab from './StatsTab';
 import LogsTab from './LogsTab';
@@ -22,6 +23,11 @@ const CompanyIcon = (
 const PeopleIcon = (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5.916-3.51M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a4 4 0 015.916-3.51M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+  </svg>
+);
+const TermsIcon = (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.35-5.65a7 7 0 11-14 0 7 7 0 0114 0z"/>
   </svg>
 );
 const ListIcon = (
@@ -48,6 +54,7 @@ export default function ConfigSection({ userId, plan, timezone, counts = {} }) {
     { id: 'settings', titleKey: 'nav.config',    subKey: 'configSection.settingsSub',  icon: GearIcon },
     { id: 'empresas', titleKey: 'nav.companies', subKey: 'configSection.companiesSub', icon: CompanyIcon },
     { id: 'personas', titleKey: 'nav.people',    subKey: 'configSection.peopleSub',    icon: PeopleIcon },
+    { id: 'terminos', titleKey: 'nav.terms',     subKey: 'configSection.termsSub',     icon: TermsIcon },
     { id: 'listas',   titleKey: 'nav.lists',     subKey: 'configSection.listsSub',     icon: ListIcon },
     { id: 'stats',    titleKey: 'nav.stats',     subKey: 'configSection.statsSub',     icon: StatsIcon },
     { id: 'logs',     titleKey: 'nav.logs',      subKey: 'configSection.logsSub',      icon: LogsIcon },
@@ -60,6 +67,7 @@ export default function ConfigSection({ userId, plan, timezone, counts = {} }) {
     switch (subTab) {
       case 'empresas': return <EmpresasTab userId={userId} plan={plan} />;
       case 'personas': return <PersonasTab userId={userId} plan={plan} />;
+      case 'terminos': return <TerminosTab userId={userId} plan={plan} />;
       case 'listas':   return <ListasTab   userId={userId} />;
       case 'stats':    return <StatsTab    userId={userId} />;
       case 'logs':     return <LogsTab     userId={userId} />;
