@@ -215,11 +215,15 @@ function PostCard({ post, formatDate }) {
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <StatusBadge status={post.status} />
 
-        {/* Fuente: empresa o persona */}
+        {/* Fuente: empresa, persona o término de búsqueda */}
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-          post.source_type === 'person' ? 'bg-purple-50 text-purple-700' : 'bg-gray-100 text-gray-600'
+          post.source_type === 'person' ? 'bg-purple-50 text-purple-700' :
+          post.source_type === 'term' ? 'bg-teal-50 text-teal-700' :
+          'bg-gray-100 text-gray-600'
         }`}>
-          {post.source_type === 'person' ? '👤 Persona' : '🏢 Empresa'}
+          {post.source_type === 'person' ? '👤 Persona' :
+           post.source_type === 'term' ? `🔍 Término: ${post.search_term}` :
+           '🏢 Empresa'}
         </span>
 
         {/* Badge repost */}
