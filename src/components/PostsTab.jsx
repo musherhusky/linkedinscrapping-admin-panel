@@ -306,9 +306,13 @@ function PostCard({ post, formatDate }) {
 
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-          post.source_type === 'person' ? 'bg-[color-mix(in_srgb,var(--tag-persona)_14%,transparent)] text-[var(--tag-persona)]' : 'bg-panel2 text-ink2'
+          post.source_type === 'person' ? 'bg-[color-mix(in_srgb,var(--tag-persona)_14%,transparent)] text-[var(--tag-persona)]' :
+          post.source_type === 'term' ? 'bg-[color-mix(in_srgb,var(--tag-termino)_14%,transparent)] text-[var(--tag-termino)]' :
+          'bg-panel2 text-ink2'
         }`}>
-          {post.source_type === 'person' ? `👤 ${t('posts.sourcePerson')}` : `🏢 ${t('posts.sourceCompany')}`}
+          {post.source_type === 'person' ? `👤 ${t('posts.sourcePerson')}` :
+           post.source_type === 'term' ? `🔍 ${t('posts.sourceTerm', { term: post.search_term })}` :
+           `🏢 ${t('posts.sourceCompany')}`}
         </span>
 
         {isRepost && (
@@ -397,9 +401,13 @@ function PostGridCard({ post, formatDate }) {
     <div className="bg-panel rounded-lg border border-line p-3 hover:border-line2 transition-colors flex flex-col h-full">
       <div className="flex items-center gap-2 flex-wrap mb-2">
         <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
-          post.source_type === 'person' ? 'bg-[color-mix(in_srgb,var(--tag-persona)_14%,transparent)] text-[var(--tag-persona)]' : 'bg-panel2 text-ink2'
+          post.source_type === 'person' ? 'bg-[color-mix(in_srgb,var(--tag-persona)_14%,transparent)] text-[var(--tag-persona)]' :
+          post.source_type === 'term' ? 'bg-[color-mix(in_srgb,var(--tag-termino)_14%,transparent)] text-[var(--tag-termino)]' :
+          'bg-panel2 text-ink2'
         }`}>
-          {post.source_type === 'person' ? `👤 ${t('posts.sourcePerson')}` : `🏢 ${t('posts.sourceCompany')}`}
+          {post.source_type === 'person' ? `👤 ${t('posts.sourcePerson')}` :
+           post.source_type === 'term' ? `🔍 ${t('posts.sourceTerm', { term: post.search_term })}` :
+           `🏢 ${t('posts.sourceCompany')}`}
         </span>
         {isRepost && (
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] text-warn">

@@ -125,6 +125,7 @@
     "statusFailed": "Errores",
     "sourcePerson": "Persona",
     "sourceCompany": "Empresa",
+    "sourceTerm": "Término: {{term}}",
     "repost": "Repost",
     "repostedBy": "Reposteado por",
     "noTitle": "(sin título)",
