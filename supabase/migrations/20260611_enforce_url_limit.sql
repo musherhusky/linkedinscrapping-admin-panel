@@ -21,6 +21,11 @@
 --   2. If the user has NO such row, fall back to the 'free' plan limit.
 --   3. max_urls IS NULL on the resolved plan -> unlimited (allowed).
 
+-- ⚠️  SUPERSEDED (partially): if you ever re-run this file standalone, the
+-- check_user_url_limit() function below reverts to counting only
+-- target_companies + target_people. Also re-run 20260730_extend_url_limit_search_terms.sql
+-- afterwards to restore the target_search_terms branch of the count.
+
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 0. Supporting indexes (cheap COUNT on active rows per user)
 -- ─────────────────────────────────────────────────────────────────────────────
