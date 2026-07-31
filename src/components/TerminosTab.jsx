@@ -144,13 +144,20 @@ export default function TerminosTab({ userId, plan }) {
         title={t('terms.title')}
         meta={`${terms.length} · ${terms.filter(tRow => tRow.active).length} ${t('terms.active').toLowerCase()}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
         actions={
-          <button
-            onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); } }}
-            disabled={atLimit && !showForm}
-            className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
-          >
-            {showForm ? t('terms.cancel') : t('terms.add')}
-          </button>
+          <div className="relative group">
+            <button
+              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); } }}
+              disabled={atLimit && !showForm}
+              className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              {showForm ? t('terms.cancel') : t('terms.add')}
+            </button>
+            {atLimit && !showForm && (
+              <div className="absolute right-0 top-full mt-1 w-56 bg-ink text-bg text-xs rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+                {t('common.urlLimitReached', { max: maxUrls })}
+              </div>
+            )}
+          </div>
         }
       />
 
