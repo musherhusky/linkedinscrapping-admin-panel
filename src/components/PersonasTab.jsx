@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 import AddToListDropdown from './AddToListDropdown';
+import CategoryMultiSelect from './CategoryMultiSelect';
 
 const LINKEDIN_PERSON_RE = /^https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+\/?$/;
 const PAGE_SIZE = 20;
@@ -65,6 +66,8 @@ export default function PersonasTab({ userId, plan }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage]           = useState(0);
   const [totalUrlsCount, setTotalUrlsCount] = useState(0);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+  const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
 
   const maxUrls = plan?.plans?.max_urls ?? null;
   const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
@@ -102,11 +105,29 @@ export default function PersonasTab({ userId, plan }) {
       if (error) throw error;
       setPeople(data || []);
       await loadTotalUrlsCount();
+      await loadCategoryNames((data || []).map((p) => p.id));
     } catch (err) {
       setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadCategoryNames = async (personIds) => {
+    if (personIds.length === 0) { setCategoryNamesByItem({}); return; }
+    const { data } = await supabase
+      .from('category_items')
+      .select('item_id, categories(name)')
+      .eq('user_id', userId)
+      .eq('item_type', 'person')
+      .in('item_id', personIds);
+    const map = {};
+    (data || []).forEach((row) => {
+      if (!row.categories) return;
+      if (!map[row.item_id]) map[row.item_id] = [];
+      map[row.item_id].push(row.categories.name);
+    });
+    setCategoryNamesByItem(map);
   };
 
   const handleAddPerson = async (e) => {
@@ -126,11 +147,23 @@ export default function PersonasTab({ userId, plan }) {
       return;
     }
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('target_people')
-        .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true });
+        .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true })
+        .select()
+        .single();
       if (error) throw error;
+
+      if (selectedCategoryIds.length > 0) {
+        const rows = selectedCategoryIds.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'person', item_id: data.id,
+        }));
+        const { error: catError } = await supabase.from('category_items').insert(rows);
+        if (catError) throw catError;
+      }
+
       setNewPerson({ url: '', name: '' });
+      setSelectedCategoryIds([]);
       setShowForm(false);
       loadPeople();
     } catch (err) { setError(friendlyError(err)); }
@@ -250,6 +283,10 @@ export default function PersonasTab({ userId, plan }) {
                   className={input}
                   placeholder="https://www.linkedin.com/in/johndoe/" required />
               </div>
+              <div>
+                <label className="block text-sm font-medium text-ink2 mb-2">{t('categories.fieldLabel')}</label>
+                <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
+              </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
                 {t('people.addBtn')}
               </button>
@@ -302,6 +339,15 @@ export default function PersonasTab({ userId, plan }) {
                   <h3 className="font-semibold text-ink">{person.name}</h3>
                   <p className="text-sm text-mut truncate">{person.url}</p>
                   <p className="text-xs text-mut mt-1">{person.active ? `● ${t('people.active')}` : `○ ${t('people.inactive')}`}</p>
+                  {categoryNamesByItem[person.id]?.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {categoryNamesByItem[person.id].map((name) => (
+                        <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-panel2 text-ink2">
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-2 shrink-0 items-center">
                   <AddToListDropdown userId={userId} url={person.url} sourceType="person" />
