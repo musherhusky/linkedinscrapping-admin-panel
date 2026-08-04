@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 import AddToListDropdown from './AddToListDropdown';
+import CategoryMultiSelect from './CategoryMultiSelect';
 
 const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[^\s/?#]+\/?$/;
 const PAGE_SIZE = 20;
@@ -78,6 +79,8 @@ export default function EmpresasTab({ userId, plan }) {
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
   const [totalUrlsCount, setTotalUrlsCount] = useState(0);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+  const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
 
   const maxUrls = plan?.plans?.max_urls ?? null; // null = ilimitado
   const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
@@ -122,11 +125,29 @@ export default function EmpresasTab({ userId, plan }) {
       if (error) throw error;
       setCompanies(data || []);
       await loadTotalUrlsCount();
+      await loadCategoryNames((data || []).map((c) => c.id));
     } catch (err) {
       setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadCategoryNames = async (companyIds) => {
+    if (companyIds.length === 0) { setCategoryNamesByItem({}); return; }
+    const { data } = await supabase
+      .from('category_items')
+      .select('item_id, categories(name)')
+      .eq('user_id', userId)
+      .eq('item_type', 'company')
+      .in('item_id', companyIds);
+    const map = {};
+    (data || []).forEach((row) => {
+      if (!row.categories) return;
+      if (!map[row.item_id]) map[row.item_id] = [];
+      map[row.item_id].push(row.categories.name);
+    });
+    setCategoryNamesByItem(map);
   };
 
   const handleAddCompany = async (e) => {
@@ -152,12 +173,24 @@ export default function EmpresasTab({ userId, plan }) {
     }
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('target_companies')
-        .insert({ user_id: userId, url: newCompany.url, name: newCompany.name, active: true });
+        .insert({ user_id: userId, url: newCompany.url, name: newCompany.name, active: true })
+        .select()
+        .single();
 
       if (error) throw error;
+
+      if (selectedCategoryIds.length > 0) {
+        const rows = selectedCategoryIds.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'company', item_id: data.id,
+        }));
+        const { error: catError } = await supabase.from('category_items').insert(rows);
+        if (catError) throw catError;
+      }
+
       setNewCompany({ url: '', name: '' });
+      setSelectedCategoryIds([]);
       setShowForm(false);
       loadCompanies();
     } catch (err) {
@@ -323,6 +356,10 @@ export default function EmpresasTab({ userId, plan }) {
                   required
                 />
               </div>
+              <div>
+                <label className="block text-sm font-medium text-ink2 mb-2">{t('categories.fieldLabel')}</label>
+                <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
+              </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
                 {t('companies.addBtn')}
               </button>
@@ -399,6 +436,15 @@ export default function EmpresasTab({ userId, plan }) {
                   <p className="text-xs text-mut mt-1">
                     {company.active ? `● ${t('companies.active')}` : `○ ${t('companies.inactive')}`}
                   </p>
+                  {categoryNamesByItem[company.id]?.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {categoryNamesByItem[company.id].map((name) => (
+                        <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-panel2 text-ink2">
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto sm:shrink-0 items-center">
                   <AddToListDropdown userId={userId} url={company.url} sourceType="company" />
