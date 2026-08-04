@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
+import CategoryMultiSelect from './CategoryMultiSelect';
 
 const LINKEDIN_PERSON_RE = /^https?:\/\/(www\.)?linkedin\.com\/in\/[^\s/?#]+\/?$/;
 const PAGE_SIZE = 20;
@@ -61,6 +62,8 @@ export default function PersonasTab({ userId }) {
   const [error, setError]         = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage]           = useState(0);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+  const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
 
   useEffect(() => { loadPeople(); }, [userId]);
   useEffect(() => { setPage(0); }, [searchTerm]);
@@ -75,11 +78,29 @@ export default function PersonasTab({ userId }) {
         .order('created_at', { ascending: false });
       if (error) throw error;
       setPeople(data || []);
+      await loadCategoryNames((data || []).map((p) => p.id));
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadCategoryNames = async (personIds) => {
+    if (personIds.length === 0) { setCategoryNamesByItem({}); return; }
+    const { data } = await supabase
+      .from('category_items')
+      .select('item_id, categories(name)')
+      .eq('user_id', userId)
+      .eq('item_type', 'person')
+      .in('item_id', personIds);
+    const map = {};
+    (data || []).forEach((row) => {
+      if (!row.categories) return;
+      if (!map[row.item_id]) map[row.item_id] = [];
+      map[row.item_id].push(row.categories.name);
+    });
+    setCategoryNamesByItem(map);
   };
 
   const handleAddPerson = async (e) => {
@@ -95,11 +116,23 @@ export default function PersonasTab({ userId }) {
       return;
     }
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('target_people')
-        .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true });
+        .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true })
+        .select()
+        .single();
       if (error) throw error;
+
+      if (selectedCategoryIds.length > 0) {
+        const rows = selectedCategoryIds.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'person', item_id: data.id,
+        }));
+        const { error: catError } = await supabase.from('category_items').insert(rows);
+        if (catError) throw catError;
+      }
+
       setNewPerson({ url: '', name: '' });
+      setSelectedCategoryIds([]);
       setShowForm(false);
       loadPeople();
     } catch (err) { setError(err.message); }
@@ -199,6 +232,10 @@ export default function PersonasTab({ userId }) {
                   className={input}
                   placeholder="https://www.linkedin.com/in/johndoe/" required />
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Categorías (opcional)</label>
+                <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
+              </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
                 Agregar Persona
               </button>
@@ -251,6 +288,15 @@ export default function PersonasTab({ userId }) {
                   <h3 className="font-semibold text-gray-800">{person.name}</h3>
                   <p className="text-sm text-gray-500 truncate">{person.url}</p>
                   <p className="text-xs text-gray-400 mt-1">{person.active ? '● Activa' : '○ Inactiva'}</p>
+                  {categoryNamesByItem[person.id]?.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {categoryNamesByItem[person.id].map((name) => (
+                        <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600">
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-2 shrink-0">
                   <button onClick={() => handleToggleActive(person.id, person.active)}
