@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { btn, input, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
+import CategoryMultiSelect from './CategoryMultiSelect';
 
 const LINKEDIN_COMPANY_RE = /^https?:\/\/(www\.)?linkedin\.com\/company\/[^\s/?#]+\/?$/;
 const PAGE_SIZE = 20;
@@ -74,6 +75,8 @@ export default function EmpresasTab({ userId }) {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
+  const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
 
   useEffect(() => {
     loadCompanies();
@@ -95,11 +98,29 @@ export default function EmpresasTab({ userId }) {
 
       if (error) throw error;
       setCompanies(data || []);
+      await loadCategoryNames((data || []).map((c) => c.id));
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadCategoryNames = async (companyIds) => {
+    if (companyIds.length === 0) { setCategoryNamesByItem({}); return; }
+    const { data } = await supabase
+      .from('category_items')
+      .select('item_id, categories(name)')
+      .eq('user_id', userId)
+      .eq('item_type', 'company')
+      .in('item_id', companyIds);
+    const map = {};
+    (data || []).forEach((row) => {
+      if (!row.categories) return;
+      if (!map[row.item_id]) map[row.item_id] = [];
+      map[row.item_id].push(row.categories.name);
+    });
+    setCategoryNamesByItem(map);
   };
 
   const handleAddCompany = async (e) => {
@@ -121,12 +142,24 @@ export default function EmpresasTab({ userId }) {
     }
 
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('target_companies')
-        .insert({ user_id: userId, url: newCompany.url, name: newCompany.name, active: true });
+        .insert({ user_id: userId, url: newCompany.url, name: newCompany.name, active: true })
+        .select()
+        .single();
 
       if (error) throw error;
+
+      if (selectedCategoryIds.length > 0) {
+        const rows = selectedCategoryIds.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'company', item_id: data.id,
+        }));
+        const { error: catError } = await supabase.from('category_items').insert(rows);
+        if (catError) throw catError;
+      }
+
       setNewCompany({ url: '', name: '' });
+      setSelectedCategoryIds([]);
       setShowForm(false);
       loadCompanies();
     } catch (err) {
@@ -271,6 +304,10 @@ export default function EmpresasTab({ userId }) {
                   required
                 />
               </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Categorías (opcional)</label>
+                <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
+              </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
                 Agregar Empresa
               </button>
@@ -347,6 +384,15 @@ export default function EmpresasTab({ userId }) {
                   <p className="text-xs text-gray-400 mt-1">
                     {company.active ? '● Activa' : '○ Inactiva'}
                   </p>
+                  {categoryNamesByItem[company.id]?.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-1.5">
+                      {categoryNamesByItem[company.id].map((name) => (
+                        <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600">
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
                   <button
