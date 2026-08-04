@@ -119,8 +119,7 @@ export default function PersonasTab({ userId, plan }) {
       .from('category_items')
       .select('item_id, categories(name)')
       .eq('user_id', userId)
-      .eq('item_type', 'person')
-      .in('item_id', personIds);
+      .eq('item_type', 'person');
     const map = {};
     (data || []).forEach((row) => {
       if (!row.categories) return;
@@ -154,18 +153,23 @@ export default function PersonasTab({ userId, plan }) {
         .single();
       if (error) throw error;
 
+      let categoryError = null;
       if (selectedCategoryIds.length > 0) {
         const rows = selectedCategoryIds.map((categoryId) => ({
           category_id: categoryId, user_id: userId, item_type: 'person', item_id: data.id,
         }));
         const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) throw catError;
+        if (catError) categoryError = catError;
       }
 
       setNewPerson({ url: '', name: '' });
       setSelectedCategoryIds([]);
       setShowForm(false);
       loadPeople();
+
+      if (categoryError) {
+        setError(`La persona se guardó, pero no se pudieron asignar las categorías: ${friendlyError(categoryError)}`);
+      }
     } catch (err) { setError(friendlyError(err)); }
   };
 
@@ -235,7 +239,7 @@ export default function PersonasTab({ userId, plan }) {
         actions={
           <div className="relative group">
             <button
-              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); setBulkResult(null); } }}
+              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); setBulkResult(null); setSelectedCategoryIds([]); } }}
               disabled={atLimit && !showForm}
               className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
             >

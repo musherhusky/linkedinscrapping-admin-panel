@@ -139,8 +139,7 @@ export default function EmpresasTab({ userId, plan }) {
       .from('category_items')
       .select('item_id, categories(name)')
       .eq('user_id', userId)
-      .eq('item_type', 'company')
-      .in('item_id', companyIds);
+      .eq('item_type', 'company');
     const map = {};
     (data || []).forEach((row) => {
       if (!row.categories) return;
@@ -181,18 +180,23 @@ export default function EmpresasTab({ userId, plan }) {
 
       if (error) throw error;
 
+      let categoryError = null;
       if (selectedCategoryIds.length > 0) {
         const rows = selectedCategoryIds.map((categoryId) => ({
           category_id: categoryId, user_id: userId, item_type: 'company', item_id: data.id,
         }));
         const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) throw catError;
+        if (catError) categoryError = catError;
       }
 
       setNewCompany({ url: '', name: '' });
       setSelectedCategoryIds([]);
       setShowForm(false);
       loadCompanies();
+
+      if (categoryError) {
+        setError(`La empresa se guardó, pero no se pudieron asignar las categorías: ${friendlyError(categoryError)}`);
+      }
     } catch (err) {
       setError(friendlyError(err));
     }
@@ -289,7 +293,7 @@ export default function EmpresasTab({ userId, plan }) {
         actions={
           <div className="relative group">
             <button
-              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); setBulkResult(null); } }}
+              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); setBulkResult(null); setSelectedCategoryIds([]); } }}
               disabled={atLimit && !showForm}
               className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
             >

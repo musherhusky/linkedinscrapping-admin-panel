@@ -64,7 +64,7 @@ export default function TerminosTab({ userId, plan }) {
       if (error) throw error;
       setTerms(data || []);
       await loadTotalUrlsCount();
-      await loadCategoryNames((data || []).map((t) => t.id));
+      await loadCategoryNames((data || []).map((termRow) => termRow.id));
     } catch (err) {
       setError(friendlyError(err));
     } finally {
@@ -78,8 +78,7 @@ export default function TerminosTab({ userId, plan }) {
       .from('category_items')
       .select('item_id, categories(name)')
       .eq('user_id', userId)
-      .eq('item_type', 'term')
-      .in('item_id', termIds);
+      .eq('item_type', 'term');
     const map = {};
     (data || []).forEach((row) => {
       if (!row.categories) return;
@@ -117,18 +116,23 @@ export default function TerminosTab({ userId, plan }) {
 
       if (error) throw error;
 
+      let categoryError = null;
       if (selectedCategoryIds.length > 0) {
         const rows = selectedCategoryIds.map((categoryId) => ({
           category_id: categoryId, user_id: userId, item_type: 'term', item_id: data.id,
         }));
         const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) throw catError;
+        if (catError) categoryError = catError;
       }
 
       setNewTerm('');
       setSelectedCategoryIds([]);
       setShowForm(false);
       loadTerms();
+
+      if (categoryError) {
+        setError(`El término se guardó, pero no se pudieron asignar las categorías: ${friendlyError(categoryError)}`);
+      }
     } catch (err) {
       setError(friendlyError(err));
     }
@@ -179,7 +183,7 @@ export default function TerminosTab({ userId, plan }) {
         actions={
           <div className="relative group">
             <button
-              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); } }}
+              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); setSelectedCategoryIds([]); } }}
               disabled={atLimit && !showForm}
               className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
             >

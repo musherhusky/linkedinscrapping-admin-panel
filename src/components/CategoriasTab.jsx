@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { btn, input, Spinner, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
@@ -12,6 +12,7 @@ export default function CategoriasTab({ userId }) {
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState('');
   const [error, setError] = useState('');
+  const skipBlurRef = useRef(false);
 
   useEffect(() => { loadCategories(); }, [userId]);
 
@@ -19,7 +20,7 @@ export default function CategoriasTab({ userId }) {
     setLoading(true);
     const { data } = await supabase
       .from('categories')
-      .select('*, category_items(count)')
+      .select('*')
       .eq('user_id', userId)
       .order('name');
     setCategories(data || []);
@@ -43,16 +44,17 @@ export default function CategoriasTab({ userId }) {
 
   const handleRename = async (id) => {
     if (!editingName.trim()) return;
-    await supabase.from('categories').update({ name: editingName.trim() }).eq('id', id).eq('user_id', userId);
+    const { error } = await supabase.from('categories').update({ name: editingName.trim() }).eq('id', id).eq('user_id', userId);
+    if (error) {
+      setError(error.message.includes('duplicate') ? t('categories.duplicateName') : error.message);
+      return;
+    }
     setEditingId(null);
     loadCategories();
   };
 
-  const handleDelete = async (id, count) => {
-    const message = count > 0
-      ? t('categories.confirmDeleteWithCount', { count })
-      : t('categories.confirmDelete');
-    if (!confirm(message)) return;
+  const handleDelete = async (id) => {
+    if (!confirm(t('categories.confirmDelete'))) return;
     await supabase.from('categories').delete().eq('id', id).eq('user_id', userId);
     loadCategories();
   };
@@ -94,7 +96,6 @@ export default function CategoriasTab({ userId }) {
       ) : (
         <div className="space-y-2">
           {categories.map((cat) => {
-            const count = cat.category_items?.[0]?.count ?? 0;
             return (
               <div key={cat.id} className="bg-panel rounded-xl border border-line px-4 py-3 flex items-center gap-3">
                 {editingId === cat.id ? (
@@ -102,14 +103,19 @@ export default function CategoriasTab({ userId }) {
                     autoFocus
                     value={editingName}
                     onChange={(e) => setEditingName(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleRename(cat.id); if (e.key === 'Escape') setEditingId(null); }}
-                    onBlur={() => handleRename(cat.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') { skipBlurRef.current = true; handleRename(cat.id); }
+                      if (e.key === 'Escape') { skipBlurRef.current = true; setEditingId(null); }
+                    }}
+                    onBlur={() => {
+                      if (skipBlurRef.current) { skipBlurRef.current = false; return; }
+                      handleRename(cat.id);
+                    }}
                     className={`${input} flex-1`}
                   />
                 ) : (
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-ink truncate">{cat.name}</p>
-                    <p className="text-xs text-mut">{t('categories.items', { count })}</p>
                   </div>
                 )}
 
@@ -126,7 +132,7 @@ export default function CategoriasTab({ userId }) {
                     </button>
                   )}
                   <button
-                    onClick={() => handleDelete(cat.id, count)}
+                    onClick={() => handleDelete(cat.id)}
                     className="p-1.5 rounded text-mut hover:text-bad hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] transition"
                     title={t('categories.delete')}
                   >
