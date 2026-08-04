@@ -12,9 +12,14 @@ CREATE TABLE IF NOT EXISTS categories (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id    uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   name       text NOT NULL CHECK (btrim(name) <> ''),
-  created_at timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (user_id, lower(name))
+  created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Table-level UNIQUE only accepts plain columns, not expressions like
+-- lower(name) — same gotcha already hit (and fixed) for target_search_terms
+-- in 20260731_case_insensitive_search_terms.sql. Use a unique index instead.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_categories_user_id_lower_name
+  ON categories (user_id, lower(name));
 
 ALTER TABLE categories ENABLE ROW LEVEL SECURITY;
 
