@@ -3,6 +3,7 @@ import { supabase } from '../supabaseClient';
 import EmpresasTab from './EmpresasTab';
 import PersonasTab from './PersonasTab';
 import TerminosTab from './TerminosTab';
+import CategoriasTab from './CategoriasTab';
 import ConfigTab from './ConfigTab';
 import StatsTab from './StatsTab';
 import LogsTab from './LogsTab';
@@ -41,6 +42,11 @@ const mainTabs = [
   { id: 'terminos', label: 'Términos',       icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.35-5.65a7 7 0 11-14 0 7 7 0 0114 0z"/>
+    </svg>
+  )},
+  { id: 'categorias', label: 'Categorías',   icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5.586a1 1 0 01.707.293l6.414 6.414a1 1 0 010 1.414l-8.586 8.586a1 1 0 01-1.414 0L3.293 13.293a1 1 0 010-1.414L7 3z"/>
     </svg>
   )},
   { id: 'stats',    label: 'Estadísticas',   icon: (
@@ -184,6 +190,7 @@ export default function Dashboard({ session }) {
           {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
           {activeTab === 'personas' && <PersonasTab userId={session.user.id} />}
           {activeTab === 'terminos' && <TerminosTab userId={session.user.id} />}
+          {activeTab === 'categorias' && <CategoriasTab userId={session.user.id} />}
           {activeTab === 'config'   && <ConfigTab   userId={session.user.id} />}
           {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
           {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}
