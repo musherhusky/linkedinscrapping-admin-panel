@@ -92,8 +92,7 @@ export default function PersonasTab({ userId }) {
       .from('category_items')
       .select('item_id, categories(name)')
       .eq('user_id', userId)
-      .eq('item_type', 'person')
-      .in('item_id', personIds);
+      .eq('item_type', 'person');
     const map = {};
     (data || []).forEach((row) => {
       if (!row.categories) return;
@@ -123,18 +122,23 @@ export default function PersonasTab({ userId }) {
         .single();
       if (error) throw error;
 
+      let categoryError = null;
       if (selectedCategoryIds.length > 0) {
         const rows = selectedCategoryIds.map((categoryId) => ({
           category_id: categoryId, user_id: userId, item_type: 'person', item_id: data.id,
         }));
         const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) throw catError;
+        if (catError) categoryError = catError;
       }
 
       setNewPerson({ url: '', name: '' });
       setSelectedCategoryIds([]);
       setShowForm(false);
       loadPeople();
+
+      if (categoryError) {
+        setError(`La persona se guardó, pero no se pudieron asignar las categorías: ${categoryError.message}`);
+      }
     } catch (err) { setError(err.message); }
   };
 
@@ -193,7 +197,7 @@ export default function PersonasTab({ userId }) {
         title="Personas"
         meta={`${people.length} persona${people.length !== 1 ? 's' : ''} · ${people.filter(p => p.active).length} activa${people.filter(p => p.active).length !== 1 ? 's' : ''}`}
         actions={
-          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }} className={btn.primary}>
+          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); setSelectedCategoryIds([]); }} className={btn.primary}>
             {showForm ? 'Cancelar' : '+ Agregar Persona'}
           </button>
         }
