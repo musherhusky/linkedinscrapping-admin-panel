@@ -112,8 +112,7 @@ export default function EmpresasTab({ userId }) {
       .from('category_items')
       .select('item_id, categories(name)')
       .eq('user_id', userId)
-      .eq('item_type', 'company')
-      .in('item_id', companyIds);
+      .eq('item_type', 'company');
     const map = {};
     (data || []).forEach((row) => {
       if (!row.categories) return;
@@ -150,18 +149,23 @@ export default function EmpresasTab({ userId }) {
 
       if (error) throw error;
 
+      let categoryError = null;
       if (selectedCategoryIds.length > 0) {
         const rows = selectedCategoryIds.map((categoryId) => ({
           category_id: categoryId, user_id: userId, item_type: 'company', item_id: data.id,
         }));
         const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) throw catError;
+        if (catError) categoryError = catError;
       }
 
       setNewCompany({ url: '', name: '' });
       setSelectedCategoryIds([]);
       setShowForm(false);
       loadCompanies();
+
+      if (categoryError) {
+        setError(`La empresa se guardó, pero no se pudieron asignar las categorías: ${categoryError.message}`);
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -246,7 +250,7 @@ export default function EmpresasTab({ userId }) {
         title="Empresas"
         meta={`${companies.length} empresa${companies.length !== 1 ? 's' : ''} · ${companies.filter(c => c.active).length} activa${companies.filter(c => c.active).length !== 1 ? 's' : ''}`}
         actions={
-          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); }} className={btn.primary}>
+          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); setSelectedCategoryIds([]); }} className={btn.primary}>
             {showForm ? 'Cancelar' : '+ Agregar'}
           </button>
         }

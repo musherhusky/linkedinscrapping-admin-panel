@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { btn, input, Spinner, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 
@@ -10,6 +10,7 @@ export default function CategoriasTab({ userId }) {
   const [editingId, setEditingId] = useState(null);
   const [editingName, setEditingName] = useState('');
   const [error, setError] = useState('');
+  const skipBlurRef = useRef(false);
 
   useEffect(() => { loadCategories(); }, [userId]);
 
@@ -17,7 +18,7 @@ export default function CategoriasTab({ userId }) {
     setLoading(true);
     const { data } = await supabase
       .from('categories')
-      .select('*, category_items(count)')
+      .select('*')
       .eq('user_id', userId)
       .order('name');
     setCategories(data || []);
@@ -41,16 +42,17 @@ export default function CategoriasTab({ userId }) {
 
   const handleRename = async (id) => {
     if (!editingName.trim()) return;
-    await supabase.from('categories').update({ name: editingName.trim() }).eq('id', id).eq('user_id', userId);
+    const { error } = await supabase.from('categories').update({ name: editingName.trim() }).eq('id', id).eq('user_id', userId);
+    if (error) {
+      setError(error.message.includes('duplicate') ? 'Ya tienes una categoría con ese nombre' : error.message);
+      return;
+    }
     setEditingId(null);
     loadCategories();
   };
 
-  const handleDelete = async (id, count) => {
-    const message = count > 0
-      ? `Esta categoría tiene ${count} elemento${count !== 1 ? 's' : ''} asociado${count !== 1 ? 's' : ''}, ¿eliminar igual?`
-      : '¿Eliminar esta categoría?';
-    if (!confirm(message)) return;
+  const handleDelete = async (id) => {
+    if (!confirm('¿Eliminar esta categoría?')) return;
     await supabase.from('categories').delete().eq('id', id).eq('user_id', userId);
     loadCategories();
   };
@@ -61,7 +63,7 @@ export default function CategoriasTab({ userId }) {
     <div className="space-y-4">
       <PageHeader
         title="Categorías"
-        meta={`${categories.length}`}
+        meta={`${categories.length} categoría${categories.length !== 1 ? 's' : ''}`}
         actions={
           <button onClick={() => { setShowNewForm(!showNewForm); setError(''); }} className={btn.primary}>
             {showNewForm ? 'Cancelar' : '+ Nueva categoría'}
@@ -92,7 +94,6 @@ export default function CategoriasTab({ userId }) {
       ) : (
         <div className="space-y-2">
           {categories.map((cat) => {
-            const count = cat.category_items?.[0]?.count ?? 0;
             return (
               <div key={cat.id} className="bg-white rounded-xl border border-gray-200 px-4 py-3 flex items-center gap-3">
                 {editingId === cat.id ? (
@@ -100,14 +101,19 @@ export default function CategoriasTab({ userId }) {
                     autoFocus
                     value={editingName}
                     onChange={(e) => setEditingName(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') handleRename(cat.id); if (e.key === 'Escape') setEditingId(null); }}
-                    onBlur={() => handleRename(cat.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') { skipBlurRef.current = true; handleRename(cat.id); }
+                      if (e.key === 'Escape') { skipBlurRef.current = true; setEditingId(null); }
+                    }}
+                    onBlur={() => {
+                      if (skipBlurRef.current) { skipBlurRef.current = false; return; }
+                      handleRename(cat.id);
+                    }}
                     className={`${input} flex-1`}
                   />
                 ) : (
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-gray-800 truncate">{cat.name}</p>
-                    <p className="text-xs text-gray-400">{count} elemento{count !== 1 ? 's' : ''}</p>
                   </div>
                 )}
 
@@ -124,7 +130,7 @@ export default function CategoriasTab({ userId }) {
                     </button>
                   )}
                   <button
-                    onClick={() => handleDelete(cat.id, count)}
+                    onClick={() => handleDelete(cat.id)}
                     className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition"
                     title="Eliminar"
                   >

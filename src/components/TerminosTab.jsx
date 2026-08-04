@@ -53,8 +53,7 @@ export default function TerminosTab({ userId }) {
       .from('category_items')
       .select('item_id, categories(name)')
       .eq('user_id', userId)
-      .eq('item_type', 'term')
-      .in('item_id', termIds);
+      .eq('item_type', 'term');
     const map = {};
     (data || []).forEach((row) => {
       if (!row.categories) return;
@@ -88,18 +87,23 @@ export default function TerminosTab({ userId }) {
 
       if (error) throw error;
 
+      let categoryError = null;
       if (selectedCategoryIds.length > 0) {
         const rows = selectedCategoryIds.map((categoryId) => ({
           category_id: categoryId, user_id: userId, item_type: 'term', item_id: data.id,
         }));
         const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) throw catError;
+        if (catError) categoryError = catError;
       }
 
       setNewTerm('');
       setSelectedCategoryIds([]);
       setShowForm(false);
       loadTerms();
+
+      if (categoryError) {
+        setError(`El término se guardó, pero no se pudieron asignar las categorías: ${categoryError.message}`);
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -148,7 +152,7 @@ export default function TerminosTab({ userId }) {
         title="Términos"
         meta={`${terms.length} término${terms.length !== 1 ? 's' : ''} · ${terms.filter(t => t.active).length} activo${terms.filter(t => t.active).length !== 1 ? 's' : ''}`}
         actions={
-          <button onClick={() => { setShowForm(!showForm); setError(''); }} className={btn.primary}>
+          <button onClick={() => { setShowForm(!showForm); setError(''); setSelectedCategoryIds([]); }} className={btn.primary}>
             {showForm ? 'Cancelar' : '+ Agregar'}
           </button>
         }
