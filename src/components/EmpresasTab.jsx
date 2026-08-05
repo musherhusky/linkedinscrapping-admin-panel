@@ -77,6 +77,8 @@ export default function EmpresasTab({ userId }) {
   const [page, setPage] = useState(0);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
   const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
+  const [editingItem, setEditingItem] = useState(null);
+  const [originalCategoryIds, setOriginalCategoryIds] = useState([]);
 
   useEffect(() => {
     loadCompanies();
@@ -122,7 +124,38 @@ export default function EmpresasTab({ userId }) {
     setCategoryNamesByItem(map);
   };
 
-  const handleAddCompany = async (e) => {
+  const resetForm = () => {
+    setNewCompany({ url: '', name: '' });
+    setSelectedCategoryIds([]);
+    setOriginalCategoryIds([]);
+    setEditingItem(null);
+  };
+
+  const handleToggleForm = () => {
+    setShowForm(!showForm);
+    setError('');
+    setBulkResult(null);
+    resetForm();
+  };
+
+  const handleEditClick = async (company) => {
+    setError('');
+    const { data } = await supabase
+      .from('category_items')
+      .select('category_id')
+      .eq('user_id', userId)
+      .eq('item_type', 'company')
+      .eq('item_id', company.id);
+    const currentIds = (data || []).map((row) => row.category_id);
+    setOriginalCategoryIds(currentIds);
+    setSelectedCategoryIds(currentIds);
+    setNewCompany({ url: company.url, name: company.name });
+    setEditingItem(company);
+    setFormMode('single');
+    setShowForm(true);
+  };
+
+  const handleSaveCompany = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -134,37 +167,61 @@ export default function EmpresasTab({ userId }) {
       setError('La URL debe ser una URL válida de empresa de LinkedIn (ej: https://www.linkedin.com/company/microsoft/)');
       return;
     }
-    const alreadyExists = companies.some((c) => normalizeUrl(c.url) === normalizeUrl(newCompany.url));
+    const alreadyExists = companies.some(
+      (c) => c.id !== editingItem?.id && normalizeUrl(c.url) === normalizeUrl(newCompany.url)
+    );
     if (alreadyExists) {
       setError('Esta empresa ya está en tu lista');
       return;
     }
 
     try {
-      const { data, error } = await supabase
-        .from('target_companies')
-        .insert({ user_id: userId, url: newCompany.url, name: newCompany.name, active: true })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      let categoryError = null;
-      if (selectedCategoryIds.length > 0) {
-        const rows = selectedCategoryIds.map((categoryId) => ({
-          category_id: categoryId, user_id: userId, item_type: 'company', item_id: data.id,
-        }));
-        const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) categoryError = catError;
+      let companyId;
+      if (editingItem) {
+        const { error } = await supabase
+          .from('target_companies')
+          .update({ url: newCompany.url, name: newCompany.name })
+          .eq('id', editingItem.id);
+        if (error) throw error;
+        companyId = editingItem.id;
+      } else {
+        const { data, error } = await supabase
+          .from('target_companies')
+          .insert({ user_id: userId, url: newCompany.url, name: newCompany.name, active: true })
+          .select()
+          .single();
+        if (error) throw error;
+        companyId = data.id;
       }
 
-      setNewCompany({ url: '', name: '' });
-      setSelectedCategoryIds([]);
+      let categoryError = null;
+      const toAdd = selectedCategoryIds.filter((id) => !originalCategoryIds.includes(id));
+      const toRemove = originalCategoryIds.filter((id) => !selectedCategoryIds.includes(id));
+
+      if (toAdd.length > 0) {
+        const rows = toAdd.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'company', item_id: companyId,
+        }));
+        const { error: addError } = await supabase.from('category_items').insert(rows);
+        if (addError) categoryError = addError;
+      }
+      if (toRemove.length > 0 && !categoryError) {
+        const { error: removeError } = await supabase
+          .from('category_items')
+          .delete()
+          .eq('user_id', userId)
+          .eq('item_type', 'company')
+          .eq('item_id', companyId)
+          .in('category_id', toRemove);
+        if (removeError) categoryError = removeError;
+      }
+
+      resetForm();
       setShowForm(false);
       loadCompanies();
 
       if (categoryError) {
-        setError(`La empresa se guardó, pero no se pudieron asignar las categorías: ${categoryError.message}`);
+        setError(`La empresa se guardó, pero no se pudieron actualizar las categorías: ${categoryError.message}`);
       }
     } catch (err) {
       setError(err.message);
@@ -250,7 +307,7 @@ export default function EmpresasTab({ userId }) {
         title="Empresas"
         meta={`${companies.length} empresa${companies.length !== 1 ? 's' : ''} · ${companies.filter(c => c.active).length} activa${companies.filter(c => c.active).length !== 1 ? 's' : ''}`}
         actions={
-          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); setSelectedCategoryIds([]); }} className={btn.primary}>
+          <button onClick={handleToggleForm} className={btn.primary}>
             {showForm ? 'Cancelar' : '+ Agregar'}
           </button>
         }
@@ -264,28 +321,30 @@ export default function EmpresasTab({ userId }) {
 
       {showForm && (
         <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
-          {/* Selector de modo */}
-          <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border-b-0 pb-0 mb-4">
-            <button
-              onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                formMode === 'single' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Una empresa
-            </button>
-            <button
-              onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                formMode === 'bulk' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
-              }`}
-            >
-              Importar en bloque
-            </button>
-          </div>
+          {/* Selector de modo — oculto mientras se edita */}
+          {!editingItem && (
+            <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border-b-0 pb-0 mb-4">
+              <button
+                onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+                  formMode === 'single' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Una empresa
+              </button>
+              <button
+                onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+                  formMode === 'bulk' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                }`}
+              >
+                Importar en bloque
+              </button>
+            </div>
+          )}
 
-          {formMode === 'single' ? (
-            <form onSubmit={handleAddCompany} className="space-y-4">
+          {(editingItem || formMode === 'single') ? (
+            <form onSubmit={handleSaveCompany} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Nombre de la empresa</label>
                 <input
@@ -313,7 +372,7 @@ export default function EmpresasTab({ userId }) {
                 <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
               </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
-                Agregar Empresa
+                {editingItem ? 'Guardar cambios' : 'Agregar Empresa'}
               </button>
             </form>
           ) : (
@@ -398,7 +457,16 @@ export default function EmpresasTab({ userId }) {
                     </div>
                   )}
                 </div>
-                <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
+                <div className="flex gap-2 w-full sm:w-auto sm:shrink-0 items-center">
+                  <button
+                    onClick={() => handleEditClick(company)}
+                    className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
+                    title="Editar"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                  </button>
                   <button
                     onClick={() => handleToggleActive(company.id, company.active)}
                     className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${

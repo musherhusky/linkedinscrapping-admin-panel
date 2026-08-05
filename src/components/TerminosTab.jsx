@@ -19,6 +19,8 @@ export default function TerminosTab({ userId }) {
   const [page, setPage] = useState(0);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
   const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
+  const [editingItem, setEditingItem] = useState(null);
+  const [originalCategoryIds, setOriginalCategoryIds] = useState([]);
 
   useEffect(() => {
     loadTerms();
@@ -63,7 +65,36 @@ export default function TerminosTab({ userId }) {
     setCategoryNamesByItem(map);
   };
 
-  const handleAddTerm = async (e) => {
+  const resetForm = () => {
+    setNewTerm('');
+    setSelectedCategoryIds([]);
+    setOriginalCategoryIds([]);
+    setEditingItem(null);
+  };
+
+  const handleToggleForm = () => {
+    setShowForm(!showForm);
+    setError('');
+    resetForm();
+  };
+
+  const handleEditClick = async (termRow) => {
+    setError('');
+    const { data } = await supabase
+      .from('category_items')
+      .select('category_id')
+      .eq('user_id', userId)
+      .eq('item_type', 'term')
+      .eq('item_id', termRow.id);
+    const currentIds = (data || []).map((row) => row.category_id);
+    setOriginalCategoryIds(currentIds);
+    setSelectedCategoryIds(currentIds);
+    setNewTerm(termRow.term);
+    setEditingItem(termRow);
+    setShowForm(true);
+  };
+
+  const handleSaveTerm = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -72,37 +103,61 @@ export default function TerminosTab({ userId }) {
       setError('El término no puede estar vacío');
       return;
     }
-    const alreadyExists = terms.some((t) => normalizeTerm(t.term) === normalizeTerm(trimmed));
+    const alreadyExists = terms.some(
+      (t) => t.id !== editingItem?.id && normalizeTerm(t.term) === normalizeTerm(trimmed)
+    );
     if (alreadyExists) {
       setError('Este término ya está en tu lista');
       return;
     }
 
     try {
-      const { data, error } = await supabase
-        .from('target_search_terms')
-        .insert({ user_id: userId, term: trimmed, active: true })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      let categoryError = null;
-      if (selectedCategoryIds.length > 0) {
-        const rows = selectedCategoryIds.map((categoryId) => ({
-          category_id: categoryId, user_id: userId, item_type: 'term', item_id: data.id,
-        }));
-        const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) categoryError = catError;
+      let termId;
+      if (editingItem) {
+        const { error } = await supabase
+          .from('target_search_terms')
+          .update({ term: trimmed })
+          .eq('id', editingItem.id);
+        if (error) throw error;
+        termId = editingItem.id;
+      } else {
+        const { data, error } = await supabase
+          .from('target_search_terms')
+          .insert({ user_id: userId, term: trimmed, active: true })
+          .select()
+          .single();
+        if (error) throw error;
+        termId = data.id;
       }
 
-      setNewTerm('');
-      setSelectedCategoryIds([]);
+      let categoryError = null;
+      const toAdd = selectedCategoryIds.filter((id) => !originalCategoryIds.includes(id));
+      const toRemove = originalCategoryIds.filter((id) => !selectedCategoryIds.includes(id));
+
+      if (toAdd.length > 0) {
+        const rows = toAdd.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'term', item_id: termId,
+        }));
+        const { error: addError } = await supabase.from('category_items').insert(rows);
+        if (addError) categoryError = addError;
+      }
+      if (toRemove.length > 0 && !categoryError) {
+        const { error: removeError } = await supabase
+          .from('category_items')
+          .delete()
+          .eq('user_id', userId)
+          .eq('item_type', 'term')
+          .eq('item_id', termId)
+          .in('category_id', toRemove);
+        if (removeError) categoryError = removeError;
+      }
+
+      resetForm();
       setShowForm(false);
       loadTerms();
 
       if (categoryError) {
-        setError(`El término se guardó, pero no se pudieron asignar las categorías: ${categoryError.message}`);
+        setError(`El término se guardó, pero no se pudieron actualizar las categorías: ${categoryError.message}`);
       }
     } catch (err) {
       setError(err.message);
@@ -152,7 +207,7 @@ export default function TerminosTab({ userId }) {
         title="Términos"
         meta={`${terms.length} término${terms.length !== 1 ? 's' : ''} · ${terms.filter(t => t.active).length} activo${terms.filter(t => t.active).length !== 1 ? 's' : ''}`}
         actions={
-          <button onClick={() => { setShowForm(!showForm); setError(''); setSelectedCategoryIds([]); }} className={btn.primary}>
+          <button onClick={handleToggleForm} className={btn.primary}>
             {showForm ? 'Cancelar' : '+ Agregar'}
           </button>
         }
@@ -166,7 +221,7 @@ export default function TerminosTab({ userId }) {
 
       {showForm && (
         <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
-          <form onSubmit={handleAddTerm} className="space-y-4">
+          <form onSubmit={handleSaveTerm} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Término de búsqueda</label>
               <input
@@ -183,7 +238,7 @@ export default function TerminosTab({ userId }) {
               <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
             </div>
             <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
-              Agregar Término
+              {editingItem ? 'Guardar cambios' : 'Agregar Término'}
             </button>
           </form>
         </div>
@@ -226,6 +281,15 @@ export default function TerminosTab({ userId }) {
                   )}
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
+                  <button
+                    onClick={() => handleEditClick(term)}
+                    className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
+                    title="Editar"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                  </button>
                   <button
                     onClick={() => handleToggleActive(term.id, term.active)}
                     className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${

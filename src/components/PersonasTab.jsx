@@ -64,6 +64,8 @@ export default function PersonasTab({ userId }) {
   const [page, setPage]           = useState(0);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
   const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
+  const [editingItem, setEditingItem] = useState(null);
+  const [originalCategoryIds, setOriginalCategoryIds] = useState([]);
 
   useEffect(() => { loadPeople(); }, [userId]);
   useEffect(() => { setPage(0); }, [searchTerm]);
@@ -102,7 +104,38 @@ export default function PersonasTab({ userId }) {
     setCategoryNamesByItem(map);
   };
 
-  const handleAddPerson = async (e) => {
+  const resetForm = () => {
+    setNewPerson({ url: '', name: '' });
+    setSelectedCategoryIds([]);
+    setOriginalCategoryIds([]);
+    setEditingItem(null);
+  };
+
+  const handleToggleForm = () => {
+    setShowForm(!showForm);
+    setError('');
+    setBulkResult(null);
+    resetForm();
+  };
+
+  const handleEditClick = async (person) => {
+    setError('');
+    const { data } = await supabase
+      .from('category_items')
+      .select('category_id')
+      .eq('user_id', userId)
+      .eq('item_type', 'person')
+      .eq('item_id', person.id);
+    const currentIds = (data || []).map((row) => row.category_id);
+    setOriginalCategoryIds(currentIds);
+    setSelectedCategoryIds(currentIds);
+    setNewPerson({ url: person.url, name: person.name });
+    setEditingItem(person);
+    setFormMode('single');
+    setShowForm(true);
+  };
+
+  const handleSavePerson = async (e) => {
     e.preventDefault();
     setError('');
     if (!newPerson.url || !newPerson.name) { setError('URL y nombre son requeridos'); return; }
@@ -110,34 +143,60 @@ export default function PersonasTab({ userId }) {
       setError('La URL debe ser un perfil válido de LinkedIn (ej: https://www.linkedin.com/in/nombre/)');
       return;
     }
-    if (people.some((p) => normalizeUrl(p.url) === normalizeUrl(newPerson.url))) {
+    const alreadyExists = people.some(
+      (p) => p.id !== editingItem?.id && normalizeUrl(p.url) === normalizeUrl(newPerson.url)
+    );
+    if (alreadyExists) {
       setError('Esta persona ya está en tu lista');
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('target_people')
-        .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true })
-        .select()
-        .single();
-      if (error) throw error;
-
-      let categoryError = null;
-      if (selectedCategoryIds.length > 0) {
-        const rows = selectedCategoryIds.map((categoryId) => ({
-          category_id: categoryId, user_id: userId, item_type: 'person', item_id: data.id,
-        }));
-        const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) categoryError = catError;
+      let personId;
+      if (editingItem) {
+        const { error } = await supabase
+          .from('target_people')
+          .update({ url: newPerson.url, name: newPerson.name })
+          .eq('id', editingItem.id);
+        if (error) throw error;
+        personId = editingItem.id;
+      } else {
+        const { data, error } = await supabase
+          .from('target_people')
+          .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true })
+          .select()
+          .single();
+        if (error) throw error;
+        personId = data.id;
       }
 
-      setNewPerson({ url: '', name: '' });
-      setSelectedCategoryIds([]);
+      let categoryError = null;
+      const toAdd = selectedCategoryIds.filter((id) => !originalCategoryIds.includes(id));
+      const toRemove = originalCategoryIds.filter((id) => !selectedCategoryIds.includes(id));
+
+      if (toAdd.length > 0) {
+        const rows = toAdd.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'person', item_id: personId,
+        }));
+        const { error: addError } = await supabase.from('category_items').insert(rows);
+        if (addError) categoryError = addError;
+      }
+      if (toRemove.length > 0 && !categoryError) {
+        const { error: removeError } = await supabase
+          .from('category_items')
+          .delete()
+          .eq('user_id', userId)
+          .eq('item_type', 'person')
+          .eq('item_id', personId)
+          .in('category_id', toRemove);
+        if (removeError) categoryError = removeError;
+      }
+
+      resetForm();
       setShowForm(false);
       loadPeople();
 
       if (categoryError) {
-        setError(`La persona se guardó, pero no se pudieron asignar las categorías: ${categoryError.message}`);
+        setError(`La persona se guardó, pero no se pudieron actualizar las categorías: ${categoryError.message}`);
       }
     } catch (err) { setError(err.message); }
   };
@@ -197,7 +256,7 @@ export default function PersonasTab({ userId }) {
         title="Personas"
         meta={`${people.length} persona${people.length !== 1 ? 's' : ''} · ${people.filter(p => p.active).length} activa${people.filter(p => p.active).length !== 1 ? 's' : ''}`}
         actions={
-          <button onClick={() => { setShowForm(!showForm); setError(''); setBulkResult(null); setSelectedCategoryIds([]); }} className={btn.primary}>
+          <button onClick={handleToggleForm} className={btn.primary}>
             {showForm ? 'Cancelar' : '+ Agregar Persona'}
           </button>
         }
@@ -209,19 +268,21 @@ export default function PersonasTab({ userId }) {
 
       {showForm && (
         <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
-          <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border-b-0 pb-0 mb-4">
-            <button onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'single' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-              Una persona
-            </button>
-            <button onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'bulk' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
-              Importar en bloque
-            </button>
-          </div>
+          {!editingItem && (
+            <div className="flex gap-1 bg-gray-100 p-1 rounded-lg border-b-0 pb-0 mb-4">
+              <button onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'single' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+                Una persona
+              </button>
+              <button onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'bulk' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+                Importar en bloque
+              </button>
+            </div>
+          )}
 
-          {formMode === 'single' ? (
-            <form onSubmit={handleAddPerson} className="space-y-4">
+          {(editingItem || formMode === 'single') ? (
+            <form onSubmit={handleSavePerson} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">Nombre</label>
                 <input type="text" value={newPerson.name}
@@ -241,7 +302,7 @@ export default function PersonasTab({ userId }) {
                 <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
               </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
-                Agregar Persona
+                {editingItem ? 'Guardar cambios' : 'Agregar Persona'}
               </button>
             </form>
           ) : (
@@ -302,7 +363,16 @@ export default function PersonasTab({ userId }) {
                     </div>
                   )}
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex gap-2 shrink-0 items-center">
+                  <button
+                    onClick={() => handleEditClick(person)}
+                    className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
+                    title="Editar"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                  </button>
                   <button onClick={() => handleToggleActive(person.id, person.active)}
                     className={`px-3 py-1 rounded text-sm transition ${person.active ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}>
                     {person.active ? 'Activa' : 'Inactiva'}
