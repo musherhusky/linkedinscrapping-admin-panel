@@ -148,12 +148,16 @@ export default function PersonasTab({ userId, plan }) {
 
   const handleEditClick = async (person) => {
     setError('');
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('category_items')
       .select('category_id')
       .eq('user_id', userId)
       .eq('item_type', 'person')
       .eq('item_id', person.id);
+    if (error) {
+      setError(friendlyError(error));
+      return;
+    }
     const currentIds = (data || []).map((row) => row.category_id);
     setOriginalCategoryIds(currentIds);
     setSelectedCategoryIds(currentIds);

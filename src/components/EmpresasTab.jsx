@@ -168,12 +168,16 @@ export default function EmpresasTab({ userId, plan }) {
 
   const handleEditClick = async (company) => {
     setError('');
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('category_items')
       .select('category_id')
       .eq('user_id', userId)
       .eq('item_type', 'company')
       .eq('item_id', company.id);
+    if (error) {
+      setError(friendlyError(error));
+      return;
+    }
     const currentIds = (data || []).map((row) => row.category_id);
     setOriginalCategoryIds(currentIds);
     setSelectedCategoryIds(currentIds);
