@@ -426,9 +426,7 @@ export default function PersonasTab({ userId, plan }) {
                     className="p-1.5 rounded text-mut hover:text-ink hover:bg-panel2 transition"
                     title={t('people.edit')}
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                    </svg>
+                    <Icon.Pencil />
                   </button>
                   <button onClick={() => handleToggleActive(person.id, person.active)}
                     className={`px-3 py-1 rounded text-sm transition ${person.active ? 'bg-[color-mix(in_srgb,var(--good)_18%,transparent)] text-good hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]' : 'bg-panel2 text-ink2 hover:bg-line2'}`}>
