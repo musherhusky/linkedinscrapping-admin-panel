@@ -68,6 +68,8 @@ export default function PersonasTab({ userId, plan }) {
   const [totalUrlsCount, setTotalUrlsCount] = useState(0);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
   const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
+  const [editingItem, setEditingItem] = useState(null);
+  const [originalCategoryIds, setOriginalCategoryIds] = useState([]);
 
   const maxUrls = plan?.plans?.max_urls ?? null;
   const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
@@ -129,7 +131,39 @@ export default function PersonasTab({ userId, plan }) {
     setCategoryNamesByItem(map);
   };
 
-  const handleAddPerson = async (e) => {
+  const resetForm = () => {
+    setNewPerson({ url: '', name: '' });
+    setSelectedCategoryIds([]);
+    setOriginalCategoryIds([]);
+    setEditingItem(null);
+  };
+
+  const handleToggleForm = () => {
+    if (atLimit && !showForm) return;
+    setShowForm(!showForm);
+    setError('');
+    setBulkResult(null);
+    resetForm();
+  };
+
+  const handleEditClick = async (person) => {
+    setError('');
+    const { data } = await supabase
+      .from('category_items')
+      .select('category_id')
+      .eq('user_id', userId)
+      .eq('item_type', 'person')
+      .eq('item_id', person.id);
+    const currentIds = (data || []).map((row) => row.category_id);
+    setOriginalCategoryIds(currentIds);
+    setSelectedCategoryIds(currentIds);
+    setNewPerson({ url: person.url, name: person.name });
+    setEditingItem(person);
+    setFormMode('single');
+    setShowForm(true);
+  };
+
+  const handleSavePerson = async (e) => {
     e.preventDefault();
     setError('');
     if (!newPerson.url || !newPerson.name) { setError('URL y nombre son requeridos'); return; }
@@ -137,38 +171,64 @@ export default function PersonasTab({ userId, plan }) {
       setError('La URL debe ser un perfil válido de LinkedIn (ej: https://www.linkedin.com/in/nombre/)');
       return;
     }
-    if (people.some((p) => normalizeUrl(p.url) === normalizeUrl(newPerson.url))) {
+    const alreadyExists = people.some(
+      (p) => p.id !== editingItem?.id && normalizeUrl(p.url) === normalizeUrl(newPerson.url)
+    );
+    if (alreadyExists) {
       setError('Esta persona ya está en tu lista');
       return;
     }
-    if (atLimit) {
+    if (!editingItem && atLimit) {
       setError(`Has alcanzado el límite de ${maxUrls} URLs de tu plan ${plan?.plans?.name || ''}`);
       return;
     }
     try {
-      const { data, error } = await supabase
-        .from('target_people')
-        .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true })
-        .select()
-        .single();
-      if (error) throw error;
-
-      let categoryError = null;
-      if (selectedCategoryIds.length > 0) {
-        const rows = selectedCategoryIds.map((categoryId) => ({
-          category_id: categoryId, user_id: userId, item_type: 'person', item_id: data.id,
-        }));
-        const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) categoryError = catError;
+      let personId;
+      if (editingItem) {
+        const { error } = await supabase
+          .from('target_people')
+          .update({ url: newPerson.url, name: newPerson.name })
+          .eq('id', editingItem.id);
+        if (error) throw error;
+        personId = editingItem.id;
+      } else {
+        const { data, error } = await supabase
+          .from('target_people')
+          .insert({ user_id: userId, url: newPerson.url, name: newPerson.name, active: true })
+          .select()
+          .single();
+        if (error) throw error;
+        personId = data.id;
       }
 
-      setNewPerson({ url: '', name: '' });
-      setSelectedCategoryIds([]);
+      let categoryError = null;
+      const toAdd = selectedCategoryIds.filter((id) => !originalCategoryIds.includes(id));
+      const toRemove = originalCategoryIds.filter((id) => !selectedCategoryIds.includes(id));
+
+      if (toAdd.length > 0) {
+        const rows = toAdd.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'person', item_id: personId,
+        }));
+        const { error: addError } = await supabase.from('category_items').insert(rows);
+        if (addError) categoryError = addError;
+      }
+      if (toRemove.length > 0 && !categoryError) {
+        const { error: removeError } = await supabase
+          .from('category_items')
+          .delete()
+          .eq('user_id', userId)
+          .eq('item_type', 'person')
+          .eq('item_id', personId)
+          .in('category_id', toRemove);
+        if (removeError) categoryError = removeError;
+      }
+
+      resetForm();
       setShowForm(false);
       loadPeople();
 
       if (categoryError) {
-        setError(`La persona se guardó, pero no se pudieron asignar las categorías: ${friendlyError(categoryError)}`);
+        setError(`La persona se guardó, pero no se pudieron actualizar las categorías: ${friendlyError(categoryError)}`);
       }
     } catch (err) { setError(friendlyError(err)); }
   };
@@ -239,7 +299,7 @@ export default function PersonasTab({ userId, plan }) {
         actions={
           <div className="relative group">
             <button
-              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); setBulkResult(null); setSelectedCategoryIds([]); } }}
+              onClick={handleToggleForm}
               disabled={atLimit && !showForm}
               className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
@@ -260,19 +320,21 @@ export default function PersonasTab({ userId, plan }) {
 
       {showForm && (
         <div className="bg-panel p-6 rounded-xl border border-line space-y-4">
-          <div className="flex gap-1 bg-panel2 p-1 rounded-lg border-b-0 pb-0 mb-4">
-            <button onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'single' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
-              {t('people.single')}
-            </button>
-            <button onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'bulk' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
-              {t('people.bulk')}
-            </button>
-          </div>
+          {!editingItem && (
+            <div className="flex gap-1 bg-panel2 p-1 rounded-lg border-b-0 pb-0 mb-4">
+              <button onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'single' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
+                {t('people.single')}
+              </button>
+              <button onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${formMode === 'bulk' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'}`}>
+                {t('people.bulk')}
+              </button>
+            </div>
+          )}
 
-          {formMode === 'single' ? (
-            <form onSubmit={handleAddPerson} className="space-y-4">
+          {(editingItem || formMode === 'single') ? (
+            <form onSubmit={handleSavePerson} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-ink2 mb-2">{t('people.nameLabel')}</label>
                 <input type="text" value={newPerson.name}
@@ -292,7 +354,7 @@ export default function PersonasTab({ userId, plan }) {
                 <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
               </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
-                {t('people.addBtn')}
+                {editingItem ? t('people.saveBtn') : t('people.addBtn')}
               </button>
             </form>
           ) : (
@@ -355,6 +417,15 @@ export default function PersonasTab({ userId, plan }) {
                 </div>
                 <div className="flex gap-2 shrink-0 items-center">
                   <AddToListDropdown userId={userId} url={person.url} sourceType="person" />
+                  <button
+                    onClick={() => handleEditClick(person)}
+                    className="p-1.5 rounded text-mut hover:text-ink hover:bg-panel2 transition"
+                    title={t('people.edit')}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                  </button>
                   <button onClick={() => handleToggleActive(person.id, person.active)}
                     className={`px-3 py-1 rounded text-sm transition ${person.active ? 'bg-[color-mix(in_srgb,var(--good)_18%,transparent)] text-good hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]' : 'bg-panel2 text-ink2 hover:bg-line2'}`}>
                     {person.active ? t('people.active') : t('people.inactive')}
