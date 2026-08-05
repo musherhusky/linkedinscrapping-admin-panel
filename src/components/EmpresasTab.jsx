@@ -81,6 +81,8 @@ export default function EmpresasTab({ userId, plan }) {
   const [totalUrlsCount, setTotalUrlsCount] = useState(0);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
   const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
+  const [editingItem, setEditingItem] = useState(null);
+  const [originalCategoryIds, setOriginalCategoryIds] = useState([]);
 
   const maxUrls = plan?.plans?.max_urls ?? null; // null = ilimitado
   const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
@@ -149,7 +151,39 @@ export default function EmpresasTab({ userId, plan }) {
     setCategoryNamesByItem(map);
   };
 
-  const handleAddCompany = async (e) => {
+  const resetForm = () => {
+    setNewCompany({ url: '', name: '' });
+    setSelectedCategoryIds([]);
+    setOriginalCategoryIds([]);
+    setEditingItem(null);
+  };
+
+  const handleToggleForm = () => {
+    if (atLimit && !showForm) return;
+    setShowForm(!showForm);
+    setError('');
+    setBulkResult(null);
+    resetForm();
+  };
+
+  const handleEditClick = async (company) => {
+    setError('');
+    const { data } = await supabase
+      .from('category_items')
+      .select('category_id')
+      .eq('user_id', userId)
+      .eq('item_type', 'company')
+      .eq('item_id', company.id);
+    const currentIds = (data || []).map((row) => row.category_id);
+    setOriginalCategoryIds(currentIds);
+    setSelectedCategoryIds(currentIds);
+    setNewCompany({ url: company.url, name: company.name });
+    setEditingItem(company);
+    setFormMode('single');
+    setShowForm(true);
+  };
+
+  const handleSaveCompany = async (e) => {
     e.preventDefault();
     setError('');
 
@@ -161,41 +195,66 @@ export default function EmpresasTab({ userId, plan }) {
       setError('La URL debe ser una URL válida de empresa de LinkedIn (ej: https://www.linkedin.com/company/microsoft/)');
       return;
     }
-    const alreadyExists = companies.some((c) => normalizeUrl(c.url) === normalizeUrl(newCompany.url));
+    const alreadyExists = companies.some(
+      (c) => c.id !== editingItem?.id && normalizeUrl(c.url) === normalizeUrl(newCompany.url)
+    );
     if (alreadyExists) {
       setError('Esta empresa ya está en tu lista');
       return;
     }
-    if (atLimit) {
+    // El límite de plan solo aplica al ALTA — editar un ítem ya activo no suma un slot nuevo.
+    if (!editingItem && atLimit) {
       setError(`Has alcanzado el límite de ${maxUrls} URLs de tu plan ${plan?.plans?.name || ''}`);
       return;
     }
 
     try {
-      const { data, error } = await supabase
-        .from('target_companies')
-        .insert({ user_id: userId, url: newCompany.url, name: newCompany.name, active: true })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      let categoryError = null;
-      if (selectedCategoryIds.length > 0) {
-        const rows = selectedCategoryIds.map((categoryId) => ({
-          category_id: categoryId, user_id: userId, item_type: 'company', item_id: data.id,
-        }));
-        const { error: catError } = await supabase.from('category_items').insert(rows);
-        if (catError) categoryError = catError;
+      let companyId;
+      if (editingItem) {
+        const { error } = await supabase
+          .from('target_companies')
+          .update({ url: newCompany.url, name: newCompany.name })
+          .eq('id', editingItem.id);
+        if (error) throw error;
+        companyId = editingItem.id;
+      } else {
+        const { data, error } = await supabase
+          .from('target_companies')
+          .insert({ user_id: userId, url: newCompany.url, name: newCompany.name, active: true })
+          .select()
+          .single();
+        if (error) throw error;
+        companyId = data.id;
       }
 
-      setNewCompany({ url: '', name: '' });
-      setSelectedCategoryIds([]);
+      let categoryError = null;
+      const toAdd = selectedCategoryIds.filter((id) => !originalCategoryIds.includes(id));
+      const toRemove = originalCategoryIds.filter((id) => !selectedCategoryIds.includes(id));
+
+      if (toAdd.length > 0) {
+        const rows = toAdd.map((categoryId) => ({
+          category_id: categoryId, user_id: userId, item_type: 'company', item_id: companyId,
+        }));
+        const { error: addError } = await supabase.from('category_items').insert(rows);
+        if (addError) categoryError = addError;
+      }
+      if (toRemove.length > 0 && !categoryError) {
+        const { error: removeError } = await supabase
+          .from('category_items')
+          .delete()
+          .eq('user_id', userId)
+          .eq('item_type', 'company')
+          .eq('item_id', companyId)
+          .in('category_id', toRemove);
+        if (removeError) categoryError = removeError;
+      }
+
+      resetForm();
       setShowForm(false);
       loadCompanies();
 
       if (categoryError) {
-        setError(`La empresa se guardó, pero no se pudieron asignar las categorías: ${friendlyError(categoryError)}`);
+        setError(`La empresa se guardó, pero no se pudieron actualizar las categorías: ${friendlyError(categoryError)}`);
       }
     } catch (err) {
       setError(friendlyError(err));
@@ -293,7 +352,7 @@ export default function EmpresasTab({ userId, plan }) {
         actions={
           <div className="relative group">
             <button
-              onClick={() => { if (!atLimit) { setShowForm(!showForm); setError(''); setBulkResult(null); setSelectedCategoryIds([]); } }}
+              onClick={handleToggleForm}
               disabled={atLimit && !showForm}
               className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
             >
@@ -316,28 +375,30 @@ export default function EmpresasTab({ userId, plan }) {
 
       {showForm && (
         <div className="bg-panel p-6 rounded-xl border border-line space-y-4">
-          {/* Selector de modo */}
-          <div className="flex gap-1 bg-panel2 p-1 rounded-lg border-b-0 pb-0 mb-4">
-            <button
-              onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                formMode === 'single' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'
-              }`}
-            >
-              {t('companies.single')}
-            </button>
-            <button
-              onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                formMode === 'bulk' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'
-              }`}
-            >
-              {t('companies.bulk')}
-            </button>
-          </div>
+          {/* Selector de modo — oculto mientras se edita */}
+          {!editingItem && (
+            <div className="flex gap-1 bg-panel2 p-1 rounded-lg border-b-0 pb-0 mb-4">
+              <button
+                onClick={() => { setFormMode('single'); setBulkResult(null); setError(''); }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+                  formMode === 'single' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'
+                }`}
+              >
+                {t('companies.single')}
+              </button>
+              <button
+                onClick={() => { setFormMode('bulk'); setBulkResult(null); setError(''); }}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+                  formMode === 'bulk' ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'
+                }`}
+              >
+                {t('companies.bulk')}
+              </button>
+            </div>
+          )}
 
-          {formMode === 'single' ? (
-            <form onSubmit={handleAddCompany} className="space-y-4">
+          {(editingItem || formMode === 'single') ? (
+            <form onSubmit={handleSaveCompany} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-ink2 mb-2">{t('companies.nameLabel')}</label>
                 <input
@@ -365,7 +426,7 @@ export default function EmpresasTab({ userId, plan }) {
                 <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
               </div>
               <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
-                {t('companies.addBtn')}
+                {editingItem ? t('companies.saveBtn') : t('companies.addBtn')}
               </button>
             </form>
           ) : (
@@ -452,6 +513,15 @@ export default function EmpresasTab({ userId, plan }) {
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto sm:shrink-0 items-center">
                   <AddToListDropdown userId={userId} url={company.url} sourceType="company" />
+                  <button
+                    onClick={() => handleEditClick(company)}
+                    className="p-1.5 rounded text-mut hover:text-ink hover:bg-panel2 transition"
+                    title={t('companies.edit')}
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                  </button>
                   <button
                     onClick={() => handleToggleActive(company.id, company.active)}
                     className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${
