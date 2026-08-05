@@ -80,12 +80,16 @@ export default function TerminosTab({ userId }) {
 
   const handleEditClick = async (termRow) => {
     setError('');
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('category_items')
       .select('category_id')
       .eq('user_id', userId)
       .eq('item_type', 'term')
       .eq('item_id', termRow.id);
+    if (error) {
+      setError('No se pudieron cargar las categorías del término. Inténtalo de nuevo.');
+      return;
+    }
     const currentIds = (data || []).map((row) => row.category_id);
     setOriginalCategoryIds(currentIds);
     setSelectedCategoryIds(currentIds);
