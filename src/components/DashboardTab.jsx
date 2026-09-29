@@ -12,6 +12,7 @@ import ActivityHeatmap from './ActivityHeatmap';
 import AiAssistant from './AiAssistant';
 import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
 import { buildActivitySeries, buildActivityHeatmap, buildKpiTrends } from '../lib/activitySeries';
+import { totalReactions, pctChange } from '../lib/postMetrics';
 import { Caps, KpiCard } from './ds';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -19,14 +20,6 @@ function fmtNum(n) {
   if (n == null) return '—';
   if (Math.abs(n) >= 1000) return `${(n / 1000).toFixed(1)}K`;
   return new Intl.NumberFormat('es-ES').format(n);
-}
-function pctChange(curr, prev) {
-  if (!prev) return null;
-  return Math.round(((curr - prev) / prev) * 100);
-}
-function totalReactions(p) {
-  if (Array.isArray(p.reactions)) return p.reactions.reduce((s, r) => s + (r.count || 0), 0);
-  return p.likes || 0;
 }
 const AVATAR_COLORS = [
   '#2563eb','#7c3aed','#059669','#d97706','#dc2626',
