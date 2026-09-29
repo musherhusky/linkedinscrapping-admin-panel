@@ -7,3 +7,4 @@ export { default as Caps } from './Caps';
 export { default as Badge } from './Badge';
 export { default as Alert } from './Alert';
 export { default as Progress } from './Progress';
+export { default as KpiCard } from './KpiCard';
