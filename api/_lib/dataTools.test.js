@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { getOverviewKpis, getActivitySeries } from './dataTools.js'
 import { fakeSupabase } from './testUtils/fakeSupabase.js'
+import { getPostsBreakdown, getReactionsBreakdown } from './dataTools.js'
 
 describe('getOverviewKpis', () => {
   it('computes counts and period-over-period deltas', async () => {
@@ -87,5 +88,43 @@ describe('getActivitySeries', () => {
     const domBucket = result.series.find((b) => b.day === 'Dom')
     expect(domBucket).toBeDefined()
     expect(domBucket.posts).toBe(1)
+  })
+})
+
+describe('getPostsBreakdown', () => {
+  it('breaks down by content type', async () => {
+    const supabaseAdmin = fakeSupabase({
+      posts: { data: [{ id: 'p1', content_type: ['image'] }, { id: 'p2', content_type: ['image', 'video'] }], error: null },
+    })
+    const result = await getPostsBreakdown(supabaseAdmin, 'user-1', { period: '30d', dimension: 'contentType' })
+    expect(result.breakdown).toEqual(expect.arrayContaining([
+      { label: 'image', count: 2 },
+      { label: 'video', count: 1 },
+    ]))
+  })
+
+  it('breaks down by category, falling back across label columns', async () => {
+    const supabaseAdmin = fakeSupabase({
+      posts: { data: [{ id: 'p1' }, { id: 'p2' }], error: null },
+      post_categories: { data: [{ post_id: 'p1', category: 'IA' }, { post_id: 'p2', category: 'IA' }], error: null },
+    })
+    const result = await getPostsBreakdown(supabaseAdmin, 'user-1', { period: '30d', dimension: 'category' })
+    expect(result.breakdown).toEqual([{ label: 'IA', count: 2 }])
+  })
+})
+
+describe('getReactionsBreakdown', () => {
+  it('sums reaction counts by type, falling back to likes', async () => {
+    const supabaseAdmin = fakeSupabase({
+      posts: { data: [
+        { reactions: [{ type: 'like', count: 3 }, { type: 'celebrate', count: 1 }] },
+        { reactions: null, likes: 4 },
+      ], error: null },
+    })
+    const result = await getReactionsBreakdown(supabaseAdmin, 'user-1', { period: '30d' })
+    expect(result.breakdown).toEqual(expect.arrayContaining([
+      { type: 'like', count: 7 },
+      { type: 'celebrate', count: 1 },
+    ]))
   })
 })
