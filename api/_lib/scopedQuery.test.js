@@ -35,7 +35,7 @@ describe('runScopedQuery', () => {
     expect(supabaseAdmin.builders.posts[0].limit).toHaveBeenCalledWith(100)
   })
 
-  it('applies a 90-day date-range floor on tables with a date column', async () => {
+  it('applies a 90-day date-range floor on posts (fecha_post)', async () => {
     const supabaseAdmin = fakeSupabase({ posts: { data: [], error: null } })
     await runScopedQuery(supabaseAdmin, 'user-1', { table: 'posts', columns: ['id'] })
     const gteCall = supabaseAdmin.builders.posts[0].gte.mock.calls.find(([col]) => col === 'fecha_post')
@@ -44,6 +44,15 @@ describe('runScopedQuery', () => {
     const daysAgo = (Date.now() - minDate.getTime()) / 86400000
     expect(daysAgo).toBeGreaterThan(89)
     expect(daysAgo).toBeLessThan(91)
+  })
+
+  it('does NOT date-cap a non-posts table, even though it has a created_at column', async () => {
+    const supabaseAdmin = fakeSupabase({
+      target_companies: { data: [{ id: 'c1', name: 'Ancient Co', created_at: '2010-01-01T00:00:00Z' }], error: null },
+    })
+    const result = await runScopedQuery(supabaseAdmin, 'user-1', { table: 'target_companies', columns: ['id', 'name', 'created_at'] })
+    expect(result.rows).toEqual([{ id: 'c1', name: 'Ancient Co', created_at: '2010-01-01T00:00:00Z' }])
+    expect(supabaseAdmin.builders.target_companies[0].gte).not.toHaveBeenCalled()
   })
 
   it('falls back to the default limit when given a negative limit', async () => {

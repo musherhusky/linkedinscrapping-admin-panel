@@ -46,10 +46,15 @@ export async function runScopedQuery(supabaseAdmin, userId, query) {
 
   let q = supabaseAdmin.from(table).select(requestedCols.join(', ')).eq('user_id', userId)
 
-  const dateColumn = allowedCols.includes('fecha_post') ? 'fecha_post' : (allowedCols.includes('created_at') ? 'created_at' : null)
-  if (dateColumn) {
+  // The 90-day cap only makes sense for `posts` (bounding how much post
+  // history a single query can pull). Applying it to `created_at` on other
+  // tables (companies/people/terms/lists/categories) would silently drop
+  // anything the user added more than 90 days ago with no indication to the
+  // model that results were truncated — those tables are small, whitelisted,
+  // and already limited by MAX_LIMIT, so they get no date cap at all.
+  if (table === 'posts') {
     const minDate = new Date(Date.now() - MAX_RANGE_DAYS * 86400000).toISOString()
-    q = q.gte(dateColumn, minDate)
+    q = q.gte('fecha_post', minDate)
   }
 
   filters.forEach((f) => { q = q[f.operator](f.column, f.value) })
