@@ -2,7 +2,7 @@ import { vi } from 'vitest'
 
 function makeBuilder(result) {
   const builder = {}
-  const methods = ['select', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'order', 'limit', 'insert', 'single', 'maybeSingle']
+  const methods = ['select', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'order', 'limit', 'insert', 'upsert', 'single', 'maybeSingle']
   methods.forEach((m) => { builder[m] = vi.fn(() => builder) })
   builder.then = (resolve) => resolve(result)
   return builder

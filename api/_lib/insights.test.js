@@ -32,7 +32,10 @@ describe('getOrGenerateInsight', () => {
     expect(result.cached).toBe(false)
     expect(result.blocks[0]).toEqual({ type: 'text', content: 'Tuviste 1 post esta semana.' })
     expect(create).toHaveBeenCalledTimes(1)
-    // first .from('insights') call is the maybeSingle() cache check, second is the insert
-    expect(supabaseAdmin.builders.insights[1].insert).toHaveBeenCalledWith({ user_id: 'user-1', date: '2026-09-29', blocks: result.blocks })
+    // first .from('insights') call is the maybeSingle() cache check, second is the upsert
+    expect(supabaseAdmin.builders.insights[1].upsert).toHaveBeenCalledWith(
+      { user_id: 'user-1', date: '2026-09-29', blocks: result.blocks },
+      { onConflict: 'user_id,date', ignoreDuplicates: true },
+    )
   })
 })

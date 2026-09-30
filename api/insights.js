@@ -6,13 +6,19 @@ import { getOrGenerateInsight } from './_lib/insights.js'
 export default async function handler(req, res) {
   if (req.method !== 'GET') { res.status(405).json({ error: 'Method not allowed' }); return }
 
-  const supabaseAdmin = createSupabaseAdmin()
+  let supabaseAdmin
+  try {
+    supabaseAdmin = createSupabaseAdmin()
+  } catch (err) {
+    res.status(500).json({ error: 'server_misconfigured', message: err.message }); return
+  }
+
   let userId
   try {
     ;({ userId } = await verifyRequestUser(req, { supabaseAdmin }))
   } catch (err) {
     if (err instanceof UnauthorizedError) { res.status(401).json({ error: err.message }); return }
-    throw err
+    res.status(500).json({ error: 'auth_failed' }); return
   }
 
   const date = new Date().toISOString().slice(0, 10)

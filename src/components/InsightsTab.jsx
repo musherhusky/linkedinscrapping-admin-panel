@@ -12,11 +12,18 @@ export default function InsightsTab() {
   useEffect(() => {
     let cancelled = false
     async function load() {
-      const { data: { session } } = await supabase.auth.getSession()
-      const res = await fetch('/api/insights', { headers: { Authorization: `Bearer ${session.access_token}` } })
-      if (!res.ok) { if (!cancelled) setError('insights_failed'); return }
-      const data = await res.json()
-      if (!cancelled) setBlocks(data.blocks)
+      try {
+        const { data: { session } } = await supabase.auth.getSession()
+        const res = await fetch('/api/insights', { headers: { Authorization: `Bearer ${session.access_token}` } })
+        if (!res.ok) { if (!cancelled) setError('insights_failed'); return }
+        const data = await res.json()
+        if (!cancelled) setBlocks(data.blocks)
+      } catch {
+        // Network failure, or a null/expired session throwing on
+        // `session.access_token` — without this catch, the component was
+        // stuck in its loading state forever instead of showing the error.
+        if (!cancelled) setError('insights_failed')
+      }
     }
     load()
     return () => { cancelled = true }

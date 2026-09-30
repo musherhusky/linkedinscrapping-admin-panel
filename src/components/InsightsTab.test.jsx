@@ -23,4 +23,10 @@ describe('InsightsTab', () => {
       headers: { Authorization: 'Bearer tok' },
     }))
   })
+
+  it('shows the error state when fetch rejects (network failure), instead of loading forever', async () => {
+    global.fetch = vi.fn().mockRejectedValue(new Error('network down'))
+    render(<I18nextProvider i18n={i18n}><InsightsTab /></I18nextProvider>)
+    await waitFor(() => expect(screen.getByText(i18n.t('assistant.error'))).toBeInTheDocument())
+  })
 })

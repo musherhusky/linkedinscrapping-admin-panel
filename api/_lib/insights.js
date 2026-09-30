@@ -26,7 +26,13 @@ export async function getOrGenerateInsight({ userId, date, supabaseAdmin, openro
     { type: 'chart', chartType: 'line', title: 'Actividad por día', data: series.series, xKey: 'day', yKeys: ['posts'] },
   ]
 
-  const { error: insertErr } = await supabaseAdmin.from('insights').insert({ user_id: userId, date, blocks })
+  // Two concurrent requests (React StrictMode double-firing an effect, two
+  // browser tabs) can both miss the cache above and both reach here. Without
+  // upsert, the loser hits the UNIQUE(user_id, date) constraint and throws,
+  // surfacing as a 500 even though it computed a perfectly valid response.
+  // ignoreDuplicates makes the losing write a silent no-op instead.
+  const { error: insertErr } = await supabaseAdmin.from('insights')
+    .upsert({ user_id: userId, date, blocks }, { onConflict: 'user_id,date', ignoreDuplicates: true })
   if (insertErr) throw insertErr
 
   return { blocks, cached: false }
