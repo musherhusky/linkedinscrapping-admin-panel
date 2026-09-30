@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { getOverviewKpis, getActivitySeries } from './dataTools.js'
 import { fakeSupabase } from './testUtils/fakeSupabase.js'
 import { getPostsBreakdown, getReactionsBreakdown } from './dataTools.js'
+import { getTopItems, getCategoryBreakdown, DATA_TOOLS, TOOL_DEFINITIONS } from './dataTools.js'
 
 describe('getOverviewKpis', () => {
   it('computes counts and period-over-period deltas', async () => {
@@ -136,5 +137,41 @@ describe('getReactionsBreakdown', () => {
     })
     const result = await getReactionsBreakdown(supabaseAdmin, 'user-1', { period: '30d' })
     expect(result.breakdown).toEqual([])
+  })
+})
+
+describe('getTopItems', () => {
+  it('ranks companies by post count', async () => {
+    const supabaseAdmin = fakeSupabase({
+      target_companies: { data: [{ id: 'c1', name: 'Acme' }, { id: 'c2', name: 'Globex' }], error: null },
+      posts: { data: [
+        { author_name: 'Acme', search_term: null, likes: 1, comments: 0, shares: 0, reactions: null },
+        { author_name: 'Acme', search_term: null, likes: 1, comments: 0, shares: 0, reactions: null },
+        { author_name: 'Globex', search_term: null, likes: 1, comments: 0, shares: 0, reactions: null },
+      ], error: null },
+    })
+    const result = await getTopItems(supabaseAdmin, 'user-1', { entity: 'companies', metric: 'posts', limit: 5 })
+    expect(result.items).toEqual([{ label: 'Acme', value: 2 }, { label: 'Globex', value: 1 }])
+  })
+})
+
+describe('getCategoryBreakdown', () => {
+  it('counts items assigned to each category', async () => {
+    const supabaseAdmin = fakeSupabase({
+      categories: { data: [{ id: 'cat1', name: 'Clientes' }], error: null },
+      category_items: { data: [
+        { category_id: 'cat1', item_type: 'company', item_id: 'c1' },
+        { category_id: 'cat1', item_type: 'person', item_id: 'p1' },
+      ], error: null },
+    })
+    const result = await getCategoryBreakdown(supabaseAdmin, 'user-1')
+    expect(result.breakdown).toEqual([{ label: 'Clientes', item_count: 2 }])
+  })
+})
+
+describe('TOOL_DEFINITIONS', () => {
+  it('has one entry per data tool plus the terminal render_blocks tool', () => {
+    const names = TOOL_DEFINITIONS.map((t) => t.function.name)
+    expect(names).toEqual(expect.arrayContaining([...Object.keys(DATA_TOOLS), 'render_blocks']))
   })
 })

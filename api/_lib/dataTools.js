@@ -115,3 +115,116 @@ export async function getReactionsBreakdown(supabaseAdmin, userId, { period = '3
   })
   return { period, breakdown: Object.entries(counts).map(([type, count]) => ({ type, count })) }
 }
+
+const ENTITY_TABLE = { companies: 'target_companies', people: 'target_people', terms: 'target_search_terms' }
+
+export async function getTopItems(supabaseAdmin, userId, { entity, metric = 'posts', limit = 5 } = {}) {
+  const cappedLimit = Math.min(limit, 20)
+
+  if (entity === 'lists') {
+    const { data, error } = await supabaseAdmin.from('lists').select('id, name').eq('user_id', userId).order('name').limit(cappedLimit)
+    if (error) throw error
+    return { entity, metric, items: (data || []).map((l) => ({ label: l.name, value: null })) }
+  }
+
+  const table = ENTITY_TABLE[entity]
+  if (!table) throw new Error(`Unknown entity: ${entity}`)
+  const nameCol = entity === 'terms' ? 'term' : 'name'
+  const sourceType = entity === 'companies' ? 'company' : entity === 'people' ? 'person' : 'term'
+  const matchKey = entity === 'terms' ? 'search_term' : 'author_name'
+
+  const { data: targets, error: targetsErr } = await supabaseAdmin.from(table)
+    .select(`id, ${nameCol}`).eq('user_id', userId).eq('active', true)
+  if (targetsErr) throw targetsErr
+
+  const { data: posts, error: postsErr } = await supabaseAdmin.from('posts')
+    .select('author_name, search_term, likes, comments, shares, reactions')
+    .eq('user_id', userId).eq('source_type', sourceType)
+  if (postsErr) throw postsErr
+
+  const totals = {}
+  ;(posts || []).forEach((p) => {
+    const key = p[matchKey]
+    if (!key) return
+    if (!totals[key]) totals[key] = { posts: 0, reactions: 0 }
+    totals[key].posts += 1
+    totals[key].reactions += totalReactions(p)
+  })
+
+  const items = (targets || [])
+    .map((t) => {
+      const label = t[nameCol]
+      const bucket = totals[label] || { posts: 0, reactions: 0 }
+      return { label, value: metric === 'reactions' ? bucket.reactions : bucket.posts }
+    })
+    .sort((a, b) => b.value - a.value)
+    .slice(0, cappedLimit)
+
+  return { entity, metric, items }
+}
+
+export async function getCategoryBreakdown(supabaseAdmin, userId) {
+  const { data: categories, error: catErr } = await supabaseAdmin.from('categories').select('id, name').eq('user_id', userId)
+  if (catErr) throw catErr
+  const { data: items, error: itemsErr } = await supabaseAdmin.from('category_items').select('category_id, item_type, item_id').eq('user_id', userId)
+  if (itemsErr) throw itemsErr
+
+  const nameByCategoryId = Object.fromEntries((categories || []).map((c) => [c.id, c.name]))
+  const counts = {}
+  ;(items || []).forEach((it) => {
+    const label = nameByCategoryId[it.category_id]
+    if (!label) return
+    counts[label] = (counts[label] || 0) + 1
+  })
+  return { breakdown: Object.entries(counts).map(([label, item_count]) => ({ label, item_count })) }
+}
+
+export const DATA_TOOLS = {
+  getOverviewKpis, getActivitySeries, getPostsBreakdown, getReactionsBreakdown, getTopItems, getCategoryBreakdown,
+}
+
+const PERIOD_ENUM = { type: 'string', enum: ['24h', '7d', '30d', '90d'] }
+
+export const TOOL_DEFINITIONS = [
+  { type: 'function', function: {
+    name: 'getOverviewKpis',
+    description: 'Totales y variación porcentual vs. el periodo anterior para posts, reacciones, comentarios y shares, más conteos actuales de empresas, personas, términos y listas monitorizadas.',
+    parameters: { type: 'object', properties: { period: PERIOD_ENUM }, required: [] },
+  } },
+  { type: 'function', function: {
+    name: 'getActivitySeries',
+    description: 'Serie temporal de posts y reacciones para graficar la evolución de actividad.',
+    parameters: { type: 'object', properties: { period: PERIOD_ENUM, granularity: { type: 'string', enum: ['day', 'hour'] } }, required: [] },
+  } },
+  { type: 'function', function: {
+    name: 'getPostsBreakdown',
+    description: 'Desglose de posts por tipo de contenido, categoría o tema durante un periodo.',
+    parameters: { type: 'object', properties: { period: PERIOD_ENUM, dimension: { type: 'string', enum: ['contentType', 'category', 'topic'] } }, required: ['dimension'] },
+  } },
+  { type: 'function', function: {
+    name: 'getReactionsBreakdown',
+    description: 'Desglose de reacciones por tipo (like, celebrate, support, etc.) durante un periodo.',
+    parameters: { type: 'object', properties: { period: PERIOD_ENUM }, required: [] },
+  } },
+  { type: 'function', function: {
+    name: 'getTopItems',
+    description: 'Ranking de empresas, personas, términos o listas por número de posts o reacciones.',
+    parameters: { type: 'object', properties: {
+      entity: { type: 'string', enum: ['companies', 'people', 'terms', 'lists'] },
+      metric: { type: 'string', enum: ['posts', 'reactions'] },
+      limit: { type: 'integer', minimum: 1, maximum: 20 },
+    }, required: ['entity'] },
+  } },
+  { type: 'function', function: {
+    name: 'getCategoryBreakdown',
+    description: 'Número de empresas, personas y términos asignados a cada categoría personalizada del usuario.',
+    parameters: { type: 'object', properties: {}, required: [] },
+  } },
+  { type: 'function', function: {
+    name: 'render_blocks',
+    description: 'Entrega la respuesta final al usuario como una lista de bloques tipados (text/kpi/chart/table). Debe ser la última llamada del turno; no respondas en texto plano fuera de esta tool.',
+    parameters: { type: 'object', properties: {
+      blocks: { type: 'array', items: { type: 'object' }, description: 'Bloques con forma { type: "text"|"kpi"|"chart"|"table", ... } — contrato en src/lib/blocks.js.' },
+    }, required: ['blocks'] },
+  } },
+]
