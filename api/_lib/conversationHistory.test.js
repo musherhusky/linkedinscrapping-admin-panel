@@ -77,6 +77,18 @@ describe('getConversationHistory', () => {
     expect(builder.limit).toHaveBeenCalledWith(20)
   })
 
+  it('breaks created_at ties with a secondary sort on role, so a tied exchange cannot come back out of order', async () => {
+    const supabaseAdmin = fakeSupabase({ assistant_messages: { data: [], error: null } })
+    await getConversationHistory(supabaseAdmin, { conversationId: 'conv-1', userId: 'user-1' })
+    const builder = supabaseAdmin.builders.assistant_messages[0]
+    expect(builder.order).toHaveBeenCalledWith('role', { ascending: true })
+    // created_at (primary) must be applied before role (secondary) for the
+    // tiebreak to mean anything.
+    const createdAtCallIndex = builder.order.mock.calls.findIndex(([col]) => col === 'created_at')
+    const roleCallIndex = builder.order.mock.calls.findIndex(([col]) => col === 'role')
+    expect(createdAtCallIndex).toBeLessThan(roleCallIndex)
+  })
+
   it('respects a custom limit', async () => {
     const supabaseAdmin = fakeSupabase({ assistant_messages: { data: [], error: null } })
     await getConversationHistory(supabaseAdmin, { conversationId: 'conv-1', userId: 'user-1', limit: 5 })
