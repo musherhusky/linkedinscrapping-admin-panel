@@ -153,6 +153,11 @@ describe('getTopItems', () => {
     const result = await getTopItems(supabaseAdmin, 'user-1', { entity: 'companies', metric: 'posts', limit: 5 })
     expect(result.items).toEqual([{ label: 'Acme', value: 2 }, { label: 'Globex', value: 1 }])
   })
+
+  it('rejects when the targets query errors', async () => {
+    const supabaseAdmin = fakeSupabase({ target_companies: { data: null, error: new Error('boom') } })
+    await expect(getTopItems(supabaseAdmin, 'user-1', { entity: 'companies' })).rejects.toThrow('boom')
+  })
 })
 
 describe('getCategoryBreakdown', () => {
@@ -167,11 +172,16 @@ describe('getCategoryBreakdown', () => {
     const result = await getCategoryBreakdown(supabaseAdmin, 'user-1')
     expect(result.breakdown).toEqual([{ label: 'Clientes', item_count: 2 }])
   })
+
+  it('rejects when the categories query errors', async () => {
+    const supabaseAdmin = fakeSupabase({ categories: { data: null, error: new Error('boom') } })
+    await expect(getCategoryBreakdown(supabaseAdmin, 'user-1')).rejects.toThrow('boom')
+  })
 })
 
 describe('TOOL_DEFINITIONS', () => {
-  it('has one entry per data tool plus the terminal render_blocks tool', () => {
+  it('has one entry per data tool plus the terminal render_blocks tool, in order', () => {
     const names = TOOL_DEFINITIONS.map((t) => t.function.name)
-    expect(names).toEqual(expect.arrayContaining([...Object.keys(DATA_TOOLS), 'render_blocks']))
+    expect(names).toEqual([...Object.keys(DATA_TOOLS), 'render_blocks'])
   })
 })
