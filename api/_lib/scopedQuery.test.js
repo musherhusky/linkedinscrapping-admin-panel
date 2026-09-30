@@ -35,6 +35,17 @@ describe('runScopedQuery', () => {
     expect(supabaseAdmin.builders.posts[0].limit).toHaveBeenCalledWith(100)
   })
 
+  it('applies a 90-day date-range floor on tables with a date column', async () => {
+    const supabaseAdmin = fakeSupabase({ posts: { data: [], error: null } })
+    await runScopedQuery(supabaseAdmin, 'user-1', { table: 'posts', columns: ['id'] })
+    const gteCall = supabaseAdmin.builders.posts[0].gte.mock.calls.find(([col]) => col === 'fecha_post')
+    expect(gteCall).toBeDefined()
+    const minDate = new Date(gteCall[1])
+    const daysAgo = (Date.now() - minDate.getTime()) / 86400000
+    expect(daysAgo).toBeGreaterThan(89)
+    expect(daysAgo).toBeLessThan(91)
+  })
+
   it('falls back to the default limit when given a negative limit', async () => {
     const supabaseAdmin = fakeSupabase({ posts: { data: [], error: null } })
     await runScopedQuery(supabaseAdmin, 'user-1', { table: 'posts', columns: ['id'], limit: -5 })
