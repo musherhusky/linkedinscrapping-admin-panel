@@ -107,7 +107,7 @@ export async function getReactionsBreakdown(supabaseAdmin, userId, { period = '3
 
   const counts = {}
   ;(data || []).forEach((p) => {
-    if (Array.isArray(p.reactions) && p.reactions.length > 0) {
+    if (Array.isArray(p.reactions)) {
       p.reactions.forEach((r) => { counts[r.type] = (counts[r.type] || 0) + (r.count || 0) })
     } else if (p.likes) {
       counts.like = (counts.like || 0) + p.likes

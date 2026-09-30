@@ -127,4 +127,14 @@ describe('getReactionsBreakdown', () => {
       { type: 'celebrate', count: 1 },
     ]))
   })
+
+  it('does not fall back to likes when reactions is an empty array', async () => {
+    const supabaseAdmin = fakeSupabase({
+      posts: { data: [
+        { reactions: [], likes: 4 },
+      ], error: null },
+    })
+    const result = await getReactionsBreakdown(supabaseAdmin, 'user-1', { period: '30d' })
+    expect(result.breakdown).toEqual([])
+  })
 })
