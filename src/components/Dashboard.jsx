@@ -4,6 +4,7 @@ import { supabase } from '../supabaseClient';
 import { usePlan } from '../hooks/usePlan';
 import { useCounts } from '../hooks/useCounts';
 import PostsTab from './PostsTab';
+import InsightsTab from './InsightsTab';
 import DashboardTab from './DashboardTab';
 import ConfigSection from './ConfigSection';
 import LanguageSelector from './LanguageSelector';
@@ -30,6 +31,11 @@ const mainTabs = [
   { id: 'posts',    labelKey: 'nav.posts',     icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/><path strokeLinecap="round" strokeLinejoin="round" d="M17 20v-8H7v8M7 4v4h8"/>
+    </svg>
+  )},
+  { id: 'insights', labelKey: 'nav.insights', icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
     </svg>
   )},
 ];
@@ -238,6 +244,7 @@ export default function Dashboard({ session, timezone }) {
           <TopbarProvider value={setSlot}>
             {activeTab === 'analytics' && <DashboardTab userId={session.user.id} />}
             {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
+            {activeTab === 'insights' && <InsightsTab />}
             {activeTab === 'config'   && <ConfigSection userId={session.user.id} plan={plan} timezone={timezone} counts={counts} />}
           </TopbarProvider>
         </main>
