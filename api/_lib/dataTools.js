@@ -221,6 +221,19 @@ export const TOOL_DEFINITIONS = [
     parameters: { type: 'object', properties: {}, required: [] },
   } },
   { type: 'function', function: {
+    name: 'runScopedQuery',
+    description: 'Escape acotado de solo lectura para preguntas que no encajan en las tools anteriores. Tabla y columnas deben venir de una whitelist fija; sin joins, sin escritura, límite máximo 100 filas, 90 días de rango.',
+    parameters: { type: 'object', properties: {
+      table: { type: 'string', enum: ['posts', 'target_companies', 'target_people', 'target_search_terms', 'lists', 'categories'] },
+      columns: { type: 'array', items: { type: 'string' } },
+      filters: { type: 'array', items: { type: 'object', properties: {
+        column: { type: 'string' }, operator: { type: 'string', enum: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte'] }, value: {},
+      }, required: ['column', 'operator', 'value'] } },
+      orderBy: { type: 'object', properties: { column: { type: 'string' }, direction: { type: 'string', enum: ['asc', 'desc'] } } },
+      limit: { type: 'integer', minimum: 1, maximum: 100 },
+    }, required: ['table'] },
+  } },
+  { type: 'function', function: {
     name: 'render_blocks',
     description: 'Entrega la respuesta final al usuario como una lista de bloques tipados (text/kpi/chart/table). Debe ser la última llamada del turno; no respondas en texto plano fuera de esta tool.',
     parameters: { type: 'object', properties: {

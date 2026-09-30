@@ -182,6 +182,6 @@ describe('getCategoryBreakdown', () => {
 describe('TOOL_DEFINITIONS', () => {
   it('has one entry per data tool plus the terminal render_blocks tool, in order', () => {
     const names = TOOL_DEFINITIONS.map((t) => t.function.name)
-    expect(names).toEqual([...Object.keys(DATA_TOOLS), 'render_blocks'])
+    expect(names).toEqual([...Object.keys(DATA_TOOLS), 'runScopedQuery', 'render_blocks'])
   })
 })
