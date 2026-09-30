@@ -77,4 +77,69 @@ describe('runAssistantChat', () => {
 
     expect(result.toolsUsed[0].result.error).toMatch(/Unknown entity/)
   })
+
+  it('does not crash on malformed JSON in a tool call\'s arguments, and can still terminate via render_blocks afterward', async () => {
+    const supabaseAdmin = fakeSupabase({})
+    const malformedArgsCompletion = {
+      choices: [{ message: { role: 'assistant', tool_calls: [
+        { id: 'call_1', function: { name: 'getOverviewKpis', arguments: '{invalid' } },
+      ] } }],
+    }
+    const create = vi.fn()
+      .mockResolvedValueOnce(malformedArgsCompletion)
+      .mockResolvedValueOnce(toolCallCompletion('render_blocks', { blocks: [{ type: 'text', content: 'No pude leer esos argumentos.' }] }))
+    const openrouter = { chat: { completions: { create } } }
+
+    const result = await runAssistantChat({
+      userId: 'user-1', messages: [{ role: 'user', content: 'kpis?' }],
+      openrouter, model: 'test-model', supabaseAdmin,
+    })
+
+    expect(create).toHaveBeenCalledTimes(2)
+    expect(result.toolsUsed).toHaveLength(1)
+    expect(result.toolsUsed[0].tool).toBe('getOverviewKpis')
+    expect(result.toolsUsed[0].result.error).toBeTruthy()
+    expect(result.blocks).toEqual([{ type: 'text', content: 'No pude leer esos argumentos.' }])
+  })
+
+  it('resolves with the generic fallback when render_blocks itself receives malformed JSON arguments', async () => {
+    const supabaseAdmin = fakeSupabase({})
+    const malformedRenderCompletion = {
+      choices: [{ message: { role: 'assistant', tool_calls: [
+        { id: 'call_1', function: { name: 'render_blocks', arguments: '{not valid json' } },
+      ] } }],
+    }
+    const create = vi.fn().mockResolvedValueOnce(malformedRenderCompletion)
+    const openrouter = { chat: { completions: { create } } }
+
+    await expect(runAssistantChat({
+      userId: 'user-1', messages: [{ role: 'user', content: 'hola' }],
+      openrouter, model: 'test-model', supabaseAdmin,
+    })).resolves.toEqual({
+      blocks: [{ type: 'text', content: 'No pude completar la respuesta, intenta reformular la pregunta.' }],
+      toolsUsed: [],
+      model: 'test-model',
+    })
+  })
+
+  it('short-circuits on render_blocks even when the same message also contains another tool call, without executing it', async () => {
+    const supabaseAdmin = fakeSupabase({})
+    const mixedCompletion = {
+      choices: [{ message: { role: 'assistant', tool_calls: [
+        { id: 'call_1', function: { name: 'getOverviewKpis', arguments: JSON.stringify({ period: '7d' }) } },
+        { id: 'call_2', function: { name: 'render_blocks', arguments: JSON.stringify({ blocks: [{ type: 'text', content: 'Listo.' }] }) } },
+      ] } }],
+    }
+    const create = vi.fn().mockResolvedValueOnce(mixedCompletion)
+    const openrouter = { chat: { completions: { create } } }
+
+    const result = await runAssistantChat({
+      userId: 'user-1', messages: [{ role: 'user', content: '¿Cuántos posts tuve?' }],
+      openrouter, model: 'test-model', supabaseAdmin,
+    })
+
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(result.toolsUsed).toEqual([])
+    expect(result.blocks).toEqual([{ type: 'text', content: 'Listo.' }])
+  })
 })
