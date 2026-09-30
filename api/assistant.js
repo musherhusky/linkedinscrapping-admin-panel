@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     ;({ userId } = await verifyRequestUser(req, { supabaseAdmin }))
   } catch (err) {
     if (err instanceof UnauthorizedError) { res.status(401).json({ error: err.message }); return }
-    throw err
+    res.status(500).json({ error: 'auth_failed' }); return
   }
 
   const { messages, conversationId: incomingConversationId } = req.body || {}
@@ -37,6 +37,11 @@ export default async function handler(req, res) {
   }
 
   let conversationId = incomingConversationId
+  if (conversationId) {
+    const { data: owned } = await supabaseAdmin.from('assistant_conversations')
+      .select('id').eq('id', conversationId).eq('user_id', userId).maybeSingle()
+    if (!owned) conversationId = null
+  }
   if (!conversationId) {
     const { data, error } = await supabaseAdmin.from('assistant_conversations').insert({ user_id: userId }).select('id').single()
     if (error) { res.status(500).json({ error: 'conversation_failed' }); return }
