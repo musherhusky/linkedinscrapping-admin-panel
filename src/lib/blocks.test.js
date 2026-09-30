@@ -12,7 +12,25 @@ describe('isValidBlock', () => {
     expect(isValidBlock({ type: 'chart', chartType: 'line', title: 'x', data: [], xKey: 'day', yKeys: ['posts'] })).toBe(true)
   })
   it('accepts a valid table block', () => {
-    expect(isValidBlock({ type: 'table', columns: [], rows: [] })).toBe(true)
+    expect(isValidBlock({ type: 'table', columns: [{ key: 'name', label: 'Nombre' }], rows: [{ name: 'Acme' }] })).toBe(true)
+  })
+  it('accepts a valid table block with zero rows', () => {
+    expect(isValidBlock({ type: 'table', columns: [{ key: 'name', label: 'Nombre' }], rows: [] })).toBe(true)
+  })
+  it('rejects a table block with an empty columns array', () => {
+    expect(isValidBlock({ type: 'table', columns: [], rows: [] })).toBe(false)
+  })
+  it('rejects a table block whose columns are missing a key', () => {
+    expect(isValidBlock({ type: 'table', columns: [{ label: 'Nombre' }], rows: [] })).toBe(false)
+  })
+  it('rejects a table block whose columns are missing a label', () => {
+    expect(isValidBlock({ type: 'table', columns: [{ key: 'name' }], rows: [] })).toBe(false)
+  })
+  it('rejects a table block whose rows is not an array', () => {
+    expect(isValidBlock({ type: 'table', columns: [{ key: 'name', label: 'Nombre' }], rows: 'nope' })).toBe(false)
+  })
+  it('rejects a table block whose rows contain a non-object entry', () => {
+    expect(isValidBlock({ type: 'table', columns: [{ key: 'name', label: 'Nombre' }], rows: ['nope'] })).toBe(false)
   })
   it('rejects an unknown type', () => {
     expect(isValidBlock({ type: 'video', url: 'x' })).toBe(false)

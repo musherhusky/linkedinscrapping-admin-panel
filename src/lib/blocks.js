@@ -13,7 +13,10 @@ export function isValidBlock(block) {
         && typeof block.title === 'string' && Array.isArray(block.data)
         && typeof block.xKey === 'string' && Array.isArray(block.yKeys)
     case 'table':
-      return Array.isArray(block.columns) && Array.isArray(block.rows)
+      return Array.isArray(block.columns) && block.columns.length > 0
+        && block.columns.every((c) => c && typeof c.key === 'string' && typeof c.label === 'string')
+        && Array.isArray(block.rows)
+        && block.rows.every((r) => r != null && typeof r === 'object' && !Array.isArray(r))
     default:
       return false
   }

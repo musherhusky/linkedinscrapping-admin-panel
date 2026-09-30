@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { supabase } from '../supabaseClient'
 import MessageRenderer from './assistant/MessageRenderer'
+import MessageErrorBoundary from './assistant/MessageErrorBoundary'
 
 export default function InsightsTab() {
   const { t } = useTranslation()
@@ -23,5 +24,9 @@ export default function InsightsTab() {
 
   if (error) return <p className="text-sm text-bad">{t('assistant.error')}</p>
   if (!blocks) return <p className="text-sm text-mut">{t('common.loading', 'Cargando…')}</p>
-  return <MessageRenderer blocks={blocks} />
+  return (
+    <MessageErrorBoundary>
+      <MessageRenderer blocks={blocks} />
+    </MessageErrorBoundary>
+  )
 }
