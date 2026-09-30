@@ -18,7 +18,7 @@ export function useAssistant() {
       const res = await fetch('/api/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ messages: nextMessages, conversationId }),
+        body: JSON.stringify({ text, conversationId }),
       })
       if (!res.ok) throw new Error(`assistant_failed_${res.status}`)
       const data = await res.json()

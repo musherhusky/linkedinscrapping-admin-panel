@@ -33,4 +33,23 @@ describe('useAssistant', () => {
 
     expect(result.current.error).toMatch('assistant_failed_500')
   })
+
+  it('sends only { text, conversationId } on the wire, even on a second turn', async () => {
+    const { result } = renderHook(() => useAssistant())
+
+    await act(async () => { await result.current.send('hola') })
+    await act(async () => { await result.current.send('y ahora?') })
+
+    expect(global.fetch).toHaveBeenCalledTimes(2)
+    const firstBody = JSON.parse(global.fetch.mock.calls[0][1].body)
+    const secondBody = JSON.parse(global.fetch.mock.calls[1][1].body)
+    expect(firstBody).toEqual({ text: 'hola', conversationId: null })
+    // The second turn must NOT carry the full local message history (including
+    // the content-less assistant `{ role, blocks }` turn) over the wire — only
+    // the new text and the conversationId the server handed back.
+    expect(secondBody).toEqual({ text: 'y ahora?', conversationId: 'c1' })
+    expect(secondBody.messages).toBeUndefined()
+
+    await waitFor(() => expect(result.current.messages).toHaveLength(4))
+  })
 })

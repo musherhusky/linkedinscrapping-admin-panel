@@ -3,6 +3,7 @@ import { createSupabaseAdmin } from './_lib/supabaseAdmin.js'
 import { createOpenRouterClient, getAssistantModel } from './_lib/openrouterClient.js'
 import { runAssistantChat } from './_lib/assistantChat.js'
 import { checkRateLimit } from './_lib/rateLimit.js'
+import { getConversationHistory } from './_lib/conversationHistory.js'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
@@ -22,13 +23,35 @@ export default async function handler(req, res) {
     res.status(500).json({ error: 'auth_failed' }); return
   }
 
-  const { messages, conversationId: incomingConversationId } = req.body || {}
-  if (!Array.isArray(messages) || messages.length === 0) {
-    res.status(400).json({ error: 'messages is required' }); return
+  const { text, conversationId: incomingConversationId } = req.body || {}
+  if (typeof text !== 'string' || text.trim() === '') {
+    res.status(400).json({ error: 'text is required' }); return
   }
 
   const allowed = await checkRateLimit(supabaseAdmin, userId)
   if (!allowed) { res.status(429).json({ error: 'rate_limited' }); return }
+
+  // The server, not the client, owns conversation history: resolve the real,
+  // owned conversationId first, then rebuild the message array from the
+  // persisted rows. This is what stops a client from smuggling arbitrary
+  // fake system/tool turns (or an unbounded history) into the model call.
+  let conversationId = incomingConversationId || null
+  if (conversationId) {
+    const { data: owned } = await supabaseAdmin.from('assistant_conversations')
+      .select('id').eq('id', conversationId).eq('user_id', userId).maybeSingle()
+    if (!owned) conversationId = null
+  }
+
+  let priorMessages = []
+  if (conversationId) {
+    try {
+      priorMessages = await getConversationHistory(supabaseAdmin, { conversationId, userId })
+    } catch (err) {
+      res.status(500).json({ error: 'history_failed', message: err.message }); return
+    }
+  }
+
+  const messages = [...priorMessages, { role: 'user', content: text }]
 
   let result
   try {
@@ -40,21 +63,14 @@ export default async function handler(req, res) {
     res.status(500).json({ error: 'assistant_failed', message: err.message }); return
   }
 
-  let conversationId = incomingConversationId
-  if (conversationId) {
-    const { data: owned } = await supabaseAdmin.from('assistant_conversations')
-      .select('id').eq('id', conversationId).eq('user_id', userId).maybeSingle()
-    if (!owned) conversationId = null
-  }
   if (!conversationId) {
     const { data, error } = await supabaseAdmin.from('assistant_conversations').insert({ user_id: userId }).select('id').single()
     if (error) { res.status(500).json({ error: 'conversation_failed' }); return }
     conversationId = data.id
   }
 
-  const lastUserMessage = messages[messages.length - 1]
   const { error: persistError } = await supabaseAdmin.from('assistant_messages').insert([
-    { conversation_id: conversationId, user_id: userId, role: 'user', content: lastUserMessage.content, model: null, tools_used: null },
+    { conversation_id: conversationId, user_id: userId, role: 'user', content: text, model: null, tools_used: null },
     { conversation_id: conversationId, user_id: userId, role: 'assistant', content: result.blocks, model: result.model, tools_used: result.toolsUsed },
   ])
   if (persistError) {
