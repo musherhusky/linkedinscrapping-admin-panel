@@ -32,6 +32,21 @@ describe('getOverviewKpis', () => {
     expect(result.terms_count).toBe(5)
     expect(result.lists_count).toBe(1)
   })
+
+  it('rejects when a target-count query errors', async () => {
+    const supabaseAdmin = fakeSupabase({
+      posts: [
+        { data: [], error: null },
+        { data: [], error: null },
+      ],
+      target_companies: { data: null, error: new Error('boom'), count: null },
+      target_people: { data: [], error: null, count: 2 },
+      target_search_terms: { data: [], error: null, count: 5 },
+      lists: { data: [], error: null, count: 1 },
+    })
+
+    await expect(getOverviewKpis(supabaseAdmin, 'user-1', { period: '30d' })).rejects.toThrow('boom')
+  })
 })
 
 describe('getActivitySeries', () => {
@@ -49,5 +64,28 @@ describe('getActivitySeries', () => {
     expect(result.granularity).toBe('day')
     expect(result.series).toHaveLength(7)
     expect(result.series.reduce((s, b) => s + b.posts, 0)).toBe(2)
+  })
+
+  it('labels the Sunday bucket "Dom", not "Lun" (getDay()=0 is Sunday)', async () => {
+    // Build a fecha_post that is a Sunday in local time (round-trips through
+    // toISOString()/new Date() consistently regardless of the runner's
+    // timezone, since both the fixture and buildActivitySeries interpret the
+    // same instant via local getDay()).
+    const sunday = new Date()
+    sunday.setHours(12, 0, 0, 0)
+    sunday.setDate(sunday.getDate() + ((7 - sunday.getDay()) % 7))
+
+    const supabaseAdmin = fakeSupabase({
+      posts: {
+        data: [
+          { fecha_post: sunday.toISOString(), likes: 1, comments: 0, shares: 0, reactions: null },
+        ],
+        error: null,
+      },
+    })
+    const result = await getActivitySeries(supabaseAdmin, 'user-1', { period: '7d', granularity: 'day' })
+    const domBucket = result.series.find((b) => b.day === 'Dom')
+    expect(domBucket).toBeDefined()
+    expect(domBucket.posts).toBe(1)
   })
 })

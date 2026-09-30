@@ -32,6 +32,10 @@ export async function getOverviewKpis(supabaseAdmin, userId, { period = '30d' } 
     supabaseAdmin.from('target_search_terms').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
     supabaseAdmin.from('lists').select('id', { count: 'exact', head: true }).eq('user_id', userId),
   ])
+  if (companies.error) throw companies.error
+  if (people.error) throw people.error
+  if (terms.error) throw terms.error
+  if (lists.error) throw lists.error
 
   return {
     period,
@@ -46,7 +50,7 @@ export async function getOverviewKpis(supabaseAdmin, userId, { period = '30d' } 
   }
 }
 
-const DAY_LABELS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+const DAY_LABELS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 const HOUR_LABELS = Array.from({ length: 24 }, (_, h) => `${h}:00`)
 
 export async function getActivitySeries(supabaseAdmin, userId, { period = '7d', granularity = 'day' } = {}) {
