@@ -2,6 +2,7 @@ import { verifyRequestUser, UnauthorizedError } from './_lib/auth.js'
 import { createSupabaseAdmin } from './_lib/supabaseAdmin.js'
 import { createOpenRouterClient, getAssistantModel } from './_lib/openrouterClient.js'
 import { runAssistantChat } from './_lib/assistantChat.js'
+import { checkRateLimit } from './_lib/rateLimit.js'
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.status(405).json({ error: 'Method not allowed' }); return }
@@ -25,6 +26,9 @@ export default async function handler(req, res) {
   if (!Array.isArray(messages) || messages.length === 0) {
     res.status(400).json({ error: 'messages is required' }); return
   }
+
+  const allowed = await checkRateLimit(supabaseAdmin, userId)
+  if (!allowed) { res.status(429).json({ error: 'rate_limited' }); return }
 
   let result
   try {
