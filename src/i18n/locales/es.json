@@ -1,4 +1,11 @@
 {
+  "assistant": {
+    "title": "Asistente IA",
+    "placeholder": "Pregunta sobre tu actividad de LinkedIn…",
+    "send": "Preguntar",
+    "thinking": "Pensando…",
+    "error": "Hubo un problema, intenta de nuevo."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "posts": "Posts",

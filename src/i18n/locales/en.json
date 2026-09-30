@@ -1,4 +1,11 @@
 {
+  "assistant": {
+    "title": "AI Assistant",
+    "placeholder": "Ask about your LinkedIn activity…",
+    "send": "Ask",
+    "thinking": "Thinking…",
+    "error": "Something went wrong, try again."
+  },
   "nav": {
     "dashboard": "Dashboard",
     "posts": "Posts",

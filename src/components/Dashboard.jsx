@@ -10,6 +10,7 @@ import LanguageSelector from './LanguageSelector';
 import { Caps, Badge } from './ds';
 import ThemeToggle from './ThemeToggle';
 import { TopbarProvider } from './TopbarSlot';
+import AssistantWidget from './assistant/AssistantWidget';
 
 function Logo({ collapsed = false }) {
   return (
@@ -169,6 +170,7 @@ export default function Dashboard({ session, timezone }) {
   };
 
   return (
+    <>
     <div className="flex min-h-screen bg-bg">
 
       {/* Sidebar — desktop */}
@@ -246,5 +248,7 @@ export default function Dashboard({ session, timezone }) {
         </footer>
       </div>
     </div>
+    <AssistantWidget />
+    </>
   );
 }
