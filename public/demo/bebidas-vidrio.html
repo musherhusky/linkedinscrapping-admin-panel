@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>BusinessClipping · Bebidas &amp; Vidrio</title>
+<meta name="claude:search" content="BusinessClipping inteligencia competitiva LinkedIn bebidas envases vidrio. Dashboard con ranking interactivo, scatter de tamaño vs eficiencia y KPIs de 43 actores vigilados: marcas de bebidas internacionales y fabricantes de envases de vidrio. Filtra por sector y periodo."/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+:root{
+  --rad:14px;
+  --bg:#EEF1F6;--panel:#FFFFFF;--panel2:#F3F6FA;--line:#E2E7EF;--line2:#D4DBE6;
+  --ink:#0F1522;--ink2:#46505F;--mut:#8A93A3;
+  --acc:#4A80C4;--acc-soft:#C8DDF4;--acc-deep:#1A4D8F;--acc-fill:#4A80C4;
+  --good:#0E9F6E;--bad:#DC2626;--warn:#D97706;
+  --cl-b:#4A80C4;--cl-v:#0D9488;--cl-a:#D97706;
+  --sh:0 1px 3px rgba(15,21,34,.05);--ease:cubic-bezier(.23,1,.32,1);
+}
+.dark{
+  --bg:#0D1117;--panel:#151B24;--panel2:#10151D;--line:#222B38;--line2:#33405366;
+  --ink:#E8EDF4;--ink2:#B7C2D0;--mut:#7E8A9B;
+  --acc:#7AAAD8;--acc-soft:color-mix(in srgb,#4A80C4 24%,transparent);--acc-deep:#C8DFF4;--acc-fill:#1A4D8F;
+  --good:#34D399;--bad:#F87171;
+  --cl-b:#7AAAD8;--cl-v:#2DD4BF;--cl-a:#F59E0B;
+  --sh:none;color-scheme:dark;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  -webkit-font-smoothing:antialiased;background:var(--bg);color:var(--ink);line-height:1.5;}
+.wrap{max-width:900px;margin:0 auto;padding:40px 20px 80px;}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums;}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);box-shadow:var(--sh);padding:20px 22px;margin-bottom:18px;}
+.card.accent{border:2px solid color-mix(in srgb,var(--acc) 42%,transparent);}
+h1{font-size:23px;font-weight:600;letter-spacing:-.02em;}
+.sec-head{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+.sec-head .ti{font-size:18px;color:var(--ink2);}
+.sec-title{font-size:15px;font-weight:600;}
+.sub{font-size:12px;color:var(--mut);margin:2px 0 14px;}
+/* Controls */
+.ctrls{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:16px;}
+.lbl{font-size:11.5px;color:var(--mut);margin-right:5px;}
+.seg{display:inline-flex;gap:3px;background:var(--panel2);padding:3px;border-radius:10px;}
+.seg button{border:none;background:transparent;color:var(--ink2);font-family:inherit;font-size:12.5px;padding:5px 11px;border-radius:7px;cursor:pointer;transition:transform .12s var(--ease),background-color .12s,color .12s;}
+.seg button:active{transform:scale(.97);}
+.seg button.on{background:var(--panel);color:var(--ink);font-weight:500;box-shadow:0 1px 2px rgba(15,21,34,.06);}
+.cat-chips{display:flex;gap:5px;flex-wrap:wrap;}
+.cat-chip{border:none;padding:5px 12px;border-radius:999px;font-family:inherit;font-size:12px;cursor:pointer;font-weight:500;transition:transform .12s var(--ease),opacity .12s;}
+.cat-chip:active{transform:scale(.97);}
+.cat-chip.off{opacity:.32;}
+.cat-chip[data-c="all"]{background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc-deep);}
+.cat-chip[data-c="b"]{background:color-mix(in srgb,var(--cl-b) 14%,transparent);color:var(--cl-b);}
+.cat-chip[data-c="v"]{background:color-mix(in srgb,var(--cl-v) 14%,transparent);color:var(--cl-v);}
+.cat-chip[data-c="a"]{background:color-mix(in srgb,var(--cl-a) 14%,transparent);color:var(--cl-a);}
+/* KPI tiles */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px;}
+@media(max-width:580px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+.kpi .kl{font-size:11px;color:var(--mut);margin-bottom:6px;line-height:1.3;}
+.kpi .kv{font-size:21px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.kpi .ks{font-size:11px;color:var(--mut);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* Ranking rows */
+.r-row{display:grid;align-items:center;gap:10px;padding:8px 0;}
+.r-row+.r-row{border-top:1px solid var(--line);}
+.rk{font-size:12px;color:var(--mut);}
+.cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.nm{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bartrack{height:7px;border-radius:4px;background:var(--panel2);overflow:hidden;min-width:0;}
+.barfill{height:100%;border-radius:4px;transition:width .35s var(--ease);}
+.rv{font-size:12px;text-align:right;color:var(--ink2);white-space:nowrap;}
+.chip-up{font-size:10.5px;color:var(--good);margin-left:4px;}
+.chip-dn{font-size:10.5px;color:var(--bad);margin-left:4px;}
+.chip-eq{font-size:10.5px;color:var(--mut);margin-left:4px;}
+@media(max-width:480px){.r-row{grid-template-columns:16px 7px minmax(0,1fr) 70px!important;}.bartrack{display:none;}}
+/* Show-more */
+.show-more{text-align:center;margin-top:12px;}
+.show-more button{border:1px solid var(--line);background:transparent;color:var(--ink2);font-family:inherit;font-size:12px;padding:6px 18px;border-radius:8px;cursor:pointer;transition:background-color .12s;}
+.show-more button:hover{background:var(--panel2);}
+/* Legend */
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;}
+.leg-i{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--ink2);}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+/* Theme btn */
+.themebtn{position:absolute;top:0;right:0;background:var(--panel);border:1px solid var(--line);color:var(--ink2);width:36px;height:36px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform .12s var(--ease);}
+.themebtn:active{transform:scale(.95);}
+.themebtn .ti{font-size:18px;}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--acc-fill);color:#fff;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.head-row{display:flex;align-items:center;gap:12px;position:relative;margin-bottom:8px;}
+.foot{font-size:11.5px;color:var(--mut);margin-top:4px;line-height:1.7;}
+text{font-family:'Space Grotesk',sans-serif;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="head-row">
+  <span class="logo">B</span>
+  <div>
+    <h1>Bebidas &amp; Envases de vidrio</h1>
+    <p style="font-size:13px;color:var(--ink2);">BusinessClipping · inteligencia competitiva LinkedIn</p>
+  </div>
+  <button class="themebtn" id="themeBtn" aria-label="Cambiar tema"><i class="ti ti-moon"></i></button>
+</div>
+<p class="sub" style="margin-bottom:20px;">43 actores vigilados · engagement = reacciones + comentarios + compartidos · 10 dic 2026</p>
+
+<div class="ctrls">
+  <div><span class="lbl">Periodo</span><span class="seg" id="periodSel"></span></div>
+  <div><span class="lbl">Métrica</span><span class="seg" id="metricSel"></span></div>
+  <div><span class="lbl">Sector</span><div class="cat-chips" id="catChips"></div></div>
+</div>
+
+<div class="kpi-grid" id="kpis"></div>
+
+<div class="card accent">
+  <div class="sec-head"><i class="ti ti-target"></i><span class="sec-title">Ranking</span></div>
+  <p class="sub" id="rankSub" style="margin-bottom:10px;"></p>
+  <div id="rankList"></div>
+  <div class="show-more"><button id="showMoreBtn" onclick="toggleMore()"></button></div>
+</div>
+
+<div class="card">
+  <div class="sec-head"><i class="ti ti-chart-dots"></i><span class="sec-title">Tamaño × eficiencia</span></div>
+  <p class="sub">Seguidores (escala log) frente a engagement rate · 90 días · pasa el cursor sobre un punto para identificar el actor.</p>
+  <svg id="quad" viewBox="0 0 680 310" style="width:100%;height:auto;" role="img" aria-label="Dispersión seguidores vs engagement rate"></svg>
+  <div class="legend" id="legend"></div>
+</div>
+
+<p class="foot">Datos extraídos de Supabase · <strong>10 dic 2026</strong> · Engagement rate = eng ÷ (posts × seguidores) × 100 · Share calculado dentro de la selección activa · Vinetur es un medio de comunicación.</p>
+
+</div>
+<script>
+(function(){
+var A=[
+  {n:"Şişecam",                      f:265489,  c:"v",w:{"7":{p:4,e:963},  "30":{p:41,e:5641}, "90":{p:98,e:24753}}},
+  {n:"Carlsberg Group",               f:792748,  c:"b",w:{"7":{p:4,e:1162}, "30":{p:15,e:4092}, "90":{p:43,e:15240}}},
+  {n:"The HEINEKEN Company",          f:3254387, c:"b",w:{"7":{p:2,e:498},  "30":{p:8,e:8962},  "90":{p:22,e:10884}}},
+  {n:"AB InBev",                      f:1039250, c:"b",w:{"7":{p:2,e:363},  "30":{p:9,e:2175},  "90":{p:25,e:8707}}},
+  {n:"The Coca-Cola Company",         f:9523308, c:"b",w:{"7":{p:0,e:0},    "30":{p:5,e:2308},  "90":{p:27,e:8380}}},
+  {n:"Molson Coors",                  f:265908,  c:"b",w:{"7":{p:1,e:146},  "30":{p:4,e:610},   "90":{p:20,e:8229}}},
+  {n:"Diageo",                        f:1768650, c:"b",w:{"7":{p:0,e:0},    "30":{p:3,e:2723},  "90":{p:12,e:7172}}},
+  {n:"Mahou San Miguel",              f:228172,  c:"b",w:{"7":{p:1,e:64},   "30":{p:17,e:1418}, "90":{p:59,e:6450}}},
+  {n:"Coca-Cola EP",                  f:754599,  c:"b",w:{"7":{p:2,e:241},  "30":{p:9,e:1559},  "90":{p:43,e:6308}}},
+  {n:"GALLO",                         f:191016,  c:"b",w:{"7":{p:2,e:90},   "30":{p:9,e:1010},  "90":{p:29,e:3490}}},
+  {n:"SAVERGLASS",                    f:43223,   c:"v",w:{"7":{p:5,e:208},  "30":{p:23,e:913},  "90":{p:96,e:3432}}},
+  {n:"Pernod Ricard",                 f:978787,  c:"b",w:{"7":{p:1,e:175},  "30":{p:8,e:813},   "90":{p:21,e:3337}}},
+  {n:"Ardagh Group",                  f:176183,  c:"v",w:{"7":{p:2,e:234},  "30":{p:13,e:1028}, "90":{p:39,e:2658}}},
+  {n:"Suntory B&F France",            f:67000,   c:"b",w:{"7":{p:2,e:66},   "30":{p:10,e:1031}, "90":{p:32,e:2581}}},
+  {n:"Irish Distillers",              f:60658,   c:"b",w:{"7":{p:1,e:162},  "30":{p:1,e:162},   "90":{p:14,e:2231}}},
+  {n:"Deoleo",                        f:41073,   c:"b",w:{"7":{p:2,e:106},  "30":{p:11,e:741},  "90":{p:30,e:2059}}},
+  {n:"Acesur",                        f:27244,   c:"b",w:{"7":{p:2,e:462},  "30":{p:8,e:1113},  "90":{p:19,e:1975}}},
+  {n:"Damm",                          f:206761,  c:"b",w:{"7":{p:0,e:0},    "30":{p:5,e:436},   "90":{p:15,e:1937}}},
+  {n:"Ciner Glass Belgium",           f:8915,    c:"v",w:{"7":{p:1,e:795},  "30":{p:3,e:982},   "90":{p:14,e:1936}}},
+  {n:"Vetropack Group",               f:22933,   c:"v",w:{"7":{p:2,e:62},   "30":{p:14,e:626},  "90":{p:41,e:1829}}},
+  {n:"Suntory B&F Spain",             f:42108,   c:"b",w:{"7":{p:1,e:31},   "30":{p:8,e:592},   "90":{p:24,e:1787}}},
+  {n:"Verallia",                      f:83440,   c:"v",w:{"7":{p:1,e:73},   "30":{p:7,e:544},   "90":{p:19,e:1779}}},
+  {n:"BA GLASS",                      f:42363,   c:"v",w:{"7":{p:3,e:219},  "30":{p:9,e:581},   "90":{p:25,e:1758}}},
+  {n:"FEVE",                          f:9180,    c:"a",w:{"7":{p:2,e:132},  "30":{p:7,e:439},   "90":{p:30,e:1548}}},
+  {n:"Glass is Love",                 f:12177,   c:"a",w:{"7":{p:2,e:283},  "30":{p:2,e:283},   "90":{p:9,e:1316}}},
+  {n:"Vidrala",                       f:41928,   c:"v",w:{"7":{p:0,e:0},    "30":{p:1,e:151},   "90":{p:7,e:1347}}},
+  {n:"Verallia Spain",                f:6549,    c:"v",w:{"7":{p:0,e:0},    "30":{p:6,e:243},   "90":{p:22,e:1248}}},
+  {n:"Ecovidrio",                     f:13822,   c:"a",w:{"7":{p:2,e:156},  "30":{p:17,e:472},  "90":{p:52,e:1223}}},
+  {n:"O-I",                           f:385743,  c:"v",w:{"7":{p:2,e:218},  "30":{p:7,e:500},   "90":{p:17,e:1098}}},
+  {n:"Suntory B&F Europe",            f:28752,   c:"b",w:{"7":{p:1,e:24},   "30":{p:4,e:120},   "90":{p:16,e:623}}},
+  {n:"Henkell Freixenet",             f:14549,   c:"b",w:{"7":{p:0,e:0},    "30":{p:2,e:102},   "90":{p:9,e:906}}},
+  {n:"Encirc",                        f:16108,   c:"v",w:{"7":{p:0,e:0},    "30":{p:0,e:0},     "90":{p:7,e:848}}},
+  {n:"GARCIA-CARRION",                f:48352,   c:"b",w:{"7":{p:0,e:0},    "30":{p:2,e:316},   "90":{p:5,e:784}}},
+  {n:"Verallia UK",                   f:13166,   c:"v",w:{"7":{p:1,e:6},    "30":{p:8,e:193},   "90":{p:31,e:775}}},
+  {n:"British Glass",                 f:12496,   c:"a",w:{"7":{p:0,e:0},    "30":{p:9,e:387},   "90":{p:17,e:551}}},
+  {n:"Verallia Portugal",             f:3614,    c:"v",w:{"7":{p:0,e:0},    "30":{p:4,e:139},   "90":{p:13,e:536}}},
+  {n:"Close The Glass Loop",          f:3976,    c:"a",w:{"7":{p:2,e:16},   "30":{p:8,e:101},   "90":{p:28,e:530}}},
+  {n:"Glass Packaging Institute",     f:0,       c:"a",w:{"7":{p:1,e:22},   "30":{p:6,e:179},   "90":{p:20,e:645}}},
+  {n:"Fever-Tree",                    f:38806,   c:"b",w:{"7":{p:0,e:0},    "30":{p:1,e:99},    "90":{p:2,e:397}}},
+  {n:"Vetreria Etrusca",              f:3917,    c:"v",w:{"7":{p:0,e:0},    "30":{p:1,e:48},    "90":{p:4,e:151}}},
+  {n:"AIVE",                          f:1526,    c:"a",w:{"7":{p:1,e:16},   "30":{p:3,e:59},    "90":{p:14,e:220}}},
+  {n:"ANFEVI",                        f:963,     c:"a",w:{"7":{p:1,e:15},   "30":{p:2,e:41},    "90":{p:7,e:213}}},
+  {n:"Vinetur",                       f:6631,    c:"b",w:{"7":{p:25,e:16},  "30":{p:135,e:40},  "90":{p:383,e:90}}},
+];
+
+var CAT_L={b:"Bebidas",v:"Envase vidrio",a:"Asociaciones"};
+var CAT_C={b:"var(--cl-b)",v:"var(--cl-v)",a:"var(--cl-a)"};
+var S={period:"30",metric:"abs",cat:"all",showAll:false};
+var LIMIT=15;
+
+function flt(){return S.cat==="all"?A:A.filter(function(x){return x.c===S.cat;});}
+function cv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function fmtE(n){return n>=10000?Math.round(n/1000)+"K":n.toLocaleString('es-ES');}
+function fmtF(f){if(!f)return "—";if(f>=1e6)return (f/1e6).toFixed(1)+"M";if(f>=1000)return Math.round(f/1000)+"K";return f;}
+function getVal(a){var w=a.w[S.period]||{p:0,e:0};return S.metric==="abs"?(w.e||0):(w.p&&a.f?(w.e||0)/w.p/a.f*100:0);}
+function chip(d){
+  if(d>0)return '<span class="chip-up"><i class="ti ti-arrow-up" style="font-size:11px;vertical-align:-1px;"></i>'+d+'</span>';
+  if(d<0)return '<span class="chip-dn"><i class="ti ti-arrow-down" style="font-size:11px;vertical-align:-1px;"></i>'+Math.abs(d)+'</span>';
+  return '<span class="chip-eq">=</span>';
+}
+
+function seg(id,opts,get,set){
+  var c=document.getElementById(id);
+  c.innerHTML=opts.map(function(o){return '<button data-v="'+o.v+'" class="'+(get()===o.v?'on':'')+'">'+o.l+'</button>';}).join('');
+  Array.prototype.forEach.call(c.querySelectorAll('button'),function(b){b.onclick=function(){set(b.getAttribute('data-v'));renderAll();};});
+}
+
+function drawControls(){
+  seg('periodSel',[{v:"7",l:"7d"},{v:"30",l:"30d"},{v:"90",l:"90d"}],function(){return S.period;},function(v){S.period=v;});
+  seg('metricSel',[{v:"abs",l:"Absoluto"},{v:"norm",l:"Normalizado"}],function(){return S.metric;},function(v){S.metric=v;});
+  var cc=document.getElementById('catChips');
+  var items=[{c:"all",l:"Todos"}].concat(Object.keys(CAT_L).map(function(k){return {c:k,l:CAT_L[k]};}));
+  cc.innerHTML=items.map(function(x){
+    return '<button class="cat-chip'+(S.cat!==x.c?' off':'')+'" data-c="'+x.c+'">'+x.l+'</button>';
+  }).join('');
+  Array.prototype.forEach.call(cc.querySelectorAll('.cat-chip'),function(b){
+    b.onclick=function(){S.cat=b.getAttribute('data-c');renderAll();};
+  });
+}
+
+function drawKpis(){
+  var f=flt();
+  var totE=f.reduce(function(s,a){return s+((a.w["90"]||{e:0}).e||0);},0);
+  var totP=f.reduce(function(s,a){return s+((a.w["90"]||{p:0}).p||0);},0);
+  var byE=f.slice().sort(function(a,b){return ((b.w["90"]||{e:0}).e||0)-((a.w["90"]||{e:0}).e||0);});
+  var top=byE[0];
+  var curTotP=f.reduce(function(s,a){return s+((a.w[S.period]||{p:0}).p||0);},0);
+  var curTotE=f.reduce(function(s,a){return s+((a.w[S.period]||{e:0}).e||0);},0);
+  document.getElementById('kpis').innerHTML=[
+    {l:"Actores vigilados",v:f.length,s:"en la selección"},
+    {l:"Posts · "+S.period+"d",v:curTotP.toLocaleString('es-ES'),s:"publicaciones"},
+    {l:"Engagement · "+S.period+"d",v:fmtE(curTotE),s:"reac. + com. + comp."},
+    {l:"Líder engagement · 90d",v:top?top.n:"—",s:top?fmtE(top.w["90"].e||0)+" eng":""}
+  ].map(function(k){
+    return '<div class="kpi"><div class="kl">'+k.l+'</div><div class="kv mono">'+k.v+'</div><div class="ks">'+k.s+'</div></div>';
+  }).join('');
+}
+
+function rankBy(metric,arr){
+  var rows=arr.map(function(a){
+    var w=a.w[S.period]||{p:0,e:0};
+    var v=metric==="abs"?(w.e||0):(w.p&&a.f?(w.e||0)/w.p/a.f*100:0);
+    return {a:a,v:v};
+  }).sort(function(a,b){return b.v-a.v;});
+  var r={};rows.forEach(function(x,i){r[x.a.n]=i+1;});
+  return {rows:rows,rank:r};
+}
+
+window.toggleMore=function(){S.showAll=!S.showAll;renderAll();};
+
+function drawRanking(){
+  var f=flt();
+  var other=S.metric==="abs"?"norm":"abs";
+  var cur=rankBy(S.metric,f),oth=rankBy(other,f);
+  var totE=f.reduce(function(s,a){return s+((a.w[S.period]||{e:0}).e||0);},0);
+  var maxV=cur.rows[0]?cur.rows[0].v||1:1;
+  var rows=S.showAll?cur.rows:cur.rows.slice(0,LIMIT);
+
+  document.getElementById('rankSub').textContent=S.metric==="abs"
+    ?"Engagement total · % share dentro de la selección · Δ vs. normalizado"
+    :"Engagement rate = eng ÷ (posts × seguidores) · % · Δ vs. absoluto";
+
+  document.getElementById('rankList').innerHTML=rows.map(function(x,i){
+    var pct=Math.round(x.v/(maxV||1)*100);
+    var right=S.metric==="abs"
+      ?(totE?Math.round(x.v/totE*100):0)+"% · "+fmtF(x.a.f)
+      :x.v.toFixed(3)+"% · "+fmtF(x.a.f);
+    var dlt=oth.rank[x.a.n]-(i+1);
+    return '<div class="r-row" style="grid-template-columns:16px 8px minmax(0,1fr) 1fr 100px;">'+
+      '<span class="rk mono">'+(i+1)+'</span>'+
+      '<span class="cdot" style="background:'+CAT_C[x.a.c]+';"></span>'+
+      '<span class="nm">'+x.a.n+chip(dlt)+'</span>'+
+      '<div class="bartrack"><div class="barfill" style="width:'+pct+'%;background:'+CAT_C[x.a.c]+';"></div></div>'+
+      '<span class="rv mono">'+right+'</span>'+
+      '</div>';
+  }).join('');
+
+  var btn=document.getElementById('showMoreBtn');
+  if(cur.rows.length>LIMIT){
+    btn.style.display='';
+    btn.textContent=S.showAll?'Mostrar menos ↑':'Mostrar todos ('+(cur.rows.length-LIMIT)+' más) ↓';
+  } else {
+    btn.style.display='none';
+  }
+}
+
+function drawScatter(){
+  var svg=document.getElementById('quad');svg.innerHTML='';
+  var NS='http://www.w3.org/2000/svg';
+  function el(t,a){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);return e;}
+  function txt(x,y,s,col,anc,sz,fw){
+    var t=el('text',{x:x,y:y,fill:col,'font-size':sz||11,'text-anchor':anc||'start'});
+    if(fw)t.setAttribute('font-weight',fw);t.textContent=s;svg.appendChild(t);
+  }
+  var pts=flt().filter(function(a){return a.f>100&&(a.w["90"]||{p:0}).p>0;});
+  if(!pts.length){txt(340,155,"Sin datos en la selección",cv('--mut'),'middle',12);return;}
+
+  var x0=68,x1=636,y0=26,y1=242,minX=2.7,maxX=7.25;
+  var rates=pts.map(function(a){var w=a.w["90"];return w.p>0?w.e/w.p/a.f*100:0;});
+  var maxR=Math.min(2.6,Math.max.apply(null,rates)*1.18||0.5);maxR=Math.max(maxR,0.3);
+  function px(lf){return x0+(lf-minX)/(maxX-minX)*(x1-x0);}
+  function py(r){return y1-Math.min(r/maxR,1.08)*(y1-y0);}
+
+  // Grid X
+  [1e3,1e4,1e5,1e6,1e7].forEach(function(v){
+    var gx=px(Math.log10(v));
+    if(gx<x0||gx>x1)return;
+    svg.appendChild(el('line',{x1:gx,y1:y0,x2:gx,y2:y1,stroke:cv('--line'),'stroke-dasharray':'3 3','stroke-width':'1'}));
+    txt(gx,y1+14,v>=1e6?(v/1e6)+'M':v>=1e3?(v/1e3)+'K':''+v,cv('--mut'),'middle',10);
+  });
+  // Grid Y
+  [0.1,0.25,0.5,1.0,1.5,2.0,2.5].forEach(function(r){
+    if(r>maxR+0.05)return;
+    var gy=py(r);
+    svg.appendChild(el('line',{x1:x0,y1:gy,x2:x1,y2:gy,stroke:cv('--line'),'stroke-dasharray':'3 3','stroke-width':'1'}));
+    txt(x0-4,gy+4,r+'%',cv('--mut'),'end',10);
+  });
+
+  // Medians
+  var sR=rates.filter(function(r){return r>0;}).sort(function(a,b){return a-b;});
+  var sF=pts.map(function(a){return Math.log10(a.f);}).sort(function(a,b){return a-b;});
+  var medR=sR[Math.floor(sR.length/2)]||0.1;
+  var medF=sF[Math.floor(sF.length/2)]||5;
+  svg.appendChild(el('line',{x1:px(medF),y1:y0,x2:px(medF),y2:y1,stroke:cv('--line2'),'stroke-dasharray':'5 4','stroke-width':'1.5'}));
+  svg.appendChild(el('line',{x1:x0,y1:py(medR),x2:x1,y2:py(medR),stroke:cv('--line2'),'stroke-dasharray':'5 4','stroke-width':'1.5'}));
+  txt(px(medF)-6,y0+11,'eficientes',cv('--mut'),'end',9.5);
+  txt(px(medF)+6,y1-5,'grandes · pocos posts',cv('--mut'),'start',9.5);
+
+  // Axes labels
+  txt((x0+x1)/2,296,'Seguidores (escala log) →',cv('--ink2'),'middle',11);
+  var ay=el('text',{x:13,y:(y0+y1)/2,fill:cv('--ink2'),'font-size':11,'text-anchor':'middle',transform:'rotate(-90 13 '+(y0+y1)/2+')'});
+  ay.textContent='E-rate % (90d)';svg.appendChild(ay);
+
+  pts.forEach(function(a){
+    var lf=Math.log10(a.f);
+    if(lf<minX||lf>maxX)return;
+    var w=a.w["90"];var rate=w.p>0?w.e/w.p/a.f*100:0;
+    var cx=px(lf),cy=py(rate);
+    var col=cv('--cl-'+a.c);
+    var circle=el('circle',{cx:cx,cy:cy,r:5,fill:col,opacity:'0.72',style:'cursor:pointer'});
+    var ttl=document.createElementNS(NS,'title');
+    ttl.textContent=a.n+' · '+a.f.toLocaleString('es-ES')+' seg. · E-rate: '+rate.toFixed(3)+'% · '+w.e+' eng (90d)';
+    circle.appendChild(ttl);svg.appendChild(circle);
+  });
+
+  // Clipped note
+  var clipped=pts.filter(function(a){var w=a.w["90"];return w.p>0&&w.e/w.p/a.f*100>maxR;});
+  if(clipped.length)txt(x1-2,y0+10,clipped.length+' actor'+(clipped.length>1?'es':'')+' con E-rate>'+maxR.toFixed(1)+'% (mostrados en borde superior)',cv('--mut'),'end',9);
+}
+
+function drawLegend(){
+  document.getElementById('legend').innerHTML=[{c:"b",l:"Bebidas"},{c:"v",l:"Envase vidrio"},{c:"a",l:"Asociaciones"}].map(function(x){
+    return '<div class="leg-i"><span class="leg-dot" style="background:'+CAT_C[x.c]+';"></span>'+x.l+'</div>';
+  }).join('');
+}
+
+function renderAll(){drawControls();drawKpis();drawRanking();drawScatter();drawLegend();}
+
+var btn=document.getElementById('themeBtn');
+function applyTheme(dark){
+  document.documentElement.classList.toggle('dark',dark);
+  btn.innerHTML='<i class="ti ti-'+(dark?'sun':'moon')+'"></i>';
+  renderAll();
+}
+applyTheme(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+btn.onclick=function(){applyTheme(!document.documentElement.classList.contains('dark'));};
+})();
+</script>
+</body>
+</html>
