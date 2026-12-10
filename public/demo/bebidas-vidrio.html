@@ -89,6 +89,22 @@ h1{font-size:23px;font-weight:600;letter-spacing:-.02em;}
 .head-row{display:flex;align-items:center;gap:12px;position:relative;margin-bottom:8px;}
 .foot{font-size:11.5px;color:var(--mut);margin-top:4px;line-height:1.7;}
 text{font-family:'Space Grotesk',sans-serif;}
+/* AI widget */
+.ai-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.ai-ic{width:36px;height:36px;border-radius:10px;background:var(--acc-soft);color:var(--acc-deep);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.ai-ic .ti{font-size:20px;}
+.badge{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--acc-soft);color:var(--acc-deep);white-space:nowrap;}
+.ai-input{flex:1;height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-family:inherit;font-size:13px;}
+.ai-input::placeholder{color:var(--mut);}
+.ai-ask{display:inline-flex;align-items:center;gap:6px;padding:0 15px;height:38px;border-radius:9px;border:none;background:var(--acc-fill);color:#fff;font-family:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;transition:transform .12s var(--ease);}
+.ai-ask:active{transform:scale(.97);}
+.ai-chip{padding:6px 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);font-family:inherit;font-size:12px;cursor:pointer;transition:transform .12s var(--ease),border-color .12s,color .12s;}
+.ai-chip:hover{border-color:var(--line2);color:var(--ink);}
+.ai-chip:active{transform:scale(.98);}
+.ai-kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;}
+.ai-kpi .l{font-size:11px;color:var(--mut);margin-bottom:5px;}
+.ai-kpi .v{font-size:20px;font-weight:600;line-height:1;}
+.barlabel{font-size:12px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 </style>
 </head>
 <body>
@@ -103,6 +119,25 @@ text{font-family:'Space Grotesk',sans-serif;}
   <button class="themebtn" id="themeBtn" aria-label="Cambiar tema"><i class="ti ti-moon"></i></button>
 </div>
 <p class="sub" style="margin-bottom:20px;">43 actores vigilados · engagement = reacciones + comentarios + compartidos · 10 dic 2026</p>
+
+<!-- ASISTENTE IA -->
+<div class="card" style="margin-bottom:18px;">
+  <div class="ai-head">
+    <span class="ai-ic"><i class="ti ti-sparkles"></i></span>
+    <div style="min-width:0;">
+      <div style="font-size:15px;font-weight:600;">Asistente IA · BusinessClipping</div>
+      <div style="font-size:12px;color:var(--mut);">Pregunta sobre tu cartera en lenguaje natural</div>
+    </div>
+    <span class="badge" style="margin-left:auto;">Datos reales</span>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:10px;">
+    <input id="ai-q" class="ai-input" type="text" readonly placeholder="Elige una pregunta o escribe la tuya…"/>
+    <button id="ai-btn" class="ai-ask"><i class="ti ti-arrow-right" style="font-size:16px;vertical-align:-2px;"></i> Preguntar</button>
+  </div>
+  <div id="ai-chips" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
+  <div id="ai-think" style="display:none;align-items:center;gap:8px;font-size:14px;color:var(--mut);padding-top:14px;"><i class="ti ti-loader-2"></i> La IA está consultando tu base de datos…</div>
+  <div id="ai-out" style="margin-top:16px;"></div>
+</div>
 
 <div class="ctrls">
   <div><span class="lbl">Periodo</span><span class="seg" id="periodSel"></span></div>
@@ -358,6 +393,79 @@ function applyTheme(dark){
 }
 applyTheme(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
 btn.onclick=function(){applyTheme(!document.documentElement.classList.contains('dark'));};
+})();
+
+// ════ ASISTENTE IA ════
+(function(){
+  function cv(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+  var QS={
+    q1:{
+      q:'¿Quién lidera el engagement esta semana?',
+      summary:'Esta semana tu cartera generó 56 posts. Carlsberg Group lidera con 1.162 de engagement en 4 publicaciones. Şişecam le sigue de cerca con 963 — y sorprende Ciner Glass Belgium, que con solo 1 post consiguió 795 de engagement, la mayor eficiencia puntual de la semana.',
+      kpis:[{l:'Posts (7 días)',v:'56',c:'--acc-deep'},{l:'Líder',v:'Carlsberg',c:'--ink'},{l:'Eng. top',v:'1.162',c:'--good'}],
+      type:'barh', legend:'Engagement (7 días)',
+      data:[{l:'Carlsberg Group',v:1162},{l:'Şişecam',v:963},{l:'Ciner Glass BE',v:795},{l:'HEINEKEN',v:498},{l:'Acesur',v:462},{l:'SAVERGLASS',v:208}]
+    },
+    q2:{
+      q:'¿Qué sector domina en los últimos 30 días?',
+      summary:'En los últimos 30 días tu cartera acumuló 43.972 de engagement. Las marcas de Bebidas lideran con 30.422 (69%), impulsadas por The HEINEKEN Company (8.962) y Şişecam desde Envase vidrio (5.641). Las Asociaciones representan solo el 4% — su fuerza no está en volumen sino en eficiencia por post.',
+      kpis:[{l:'Total eng. 30d',v:'43.972',c:'--acc-deep'},{l:'Sector líder',v:'Bebidas 69%',c:'--ink'},{l:'Actor top',v:'HEINEKEN',c:'--good'}],
+      type:'barh', legend:'Engagement por sector (30 días)',
+      data:[{l:'Bebidas',v:30422},{l:'Envase vidrio',v:11589},{l:'Asociaciones',v:1961}]
+    },
+    q3:{
+      q:'¿Qué actores tienen mejor engagement rate?',
+      summary:'El engagement rate mide qué porcentaje de seguidores interactúa por post. ANFEVI lidera con 3,16% — muy por encima de la mediana del sector. Entre los fabricantes de vidrio, Ciner Glass Belgium (1,55%) y Vetropack (0,24%) destacan. Entre las grandes marcas, Molson Coors (0,15%) dobla en eficiencia a Şişecam (0,10%).',
+      kpis:[{l:'Líder eficiencia',v:'ANFEVI 3,16%',c:'--acc-deep'},{l:'Mejor vidrio',v:'Ciner Glass',c:'--cl-v'},{l:'Mejor bebida',v:'Molson Coors',c:'--cl-b'}],
+      type:'barh', legend:'Engagement rate % (90 días)',
+      data:[{l:'ANFEVI',v:3.16},{l:'Ciner Glass BE',v:1.55},{l:'Glass is Love',v:1.20},{l:'AIVE',v:1.03},{l:'Molson Coors',v:0.155},{l:'Şişecam',v:0.095}]
+    }
+  };
+  var cur=null, typing=null;
+  var input=document.getElementById('ai-q'), chips=document.getElementById('ai-chips'),
+      think=document.getElementById('ai-think'), out=document.getElementById('ai-out'),
+      askBtn=document.getElementById('ai-btn');
+
+  Object.keys(QS).forEach(function(k){
+    var b=document.createElement('button'); b.className='ai-chip'; b.textContent=QS[k].q;
+    b.onclick=function(){typeInto(k);}; chips.appendChild(b);
+  });
+
+  function typeInto(k){
+    cur=k; out.innerHTML=''; think.style.display='none';
+    clearInterval(typing); input.value=''; var txt=QS[k].q, i=0;
+    typing=setInterval(function(){i++;input.value=txt.slice(0,i);if(i>=txt.length)clearInterval(typing);},18);
+  }
+
+  function aiBarh(s){
+    var max=Math.max.apply(null,s.data.map(function(d){return d.v;}))||1;
+    return '<div style="display:flex;flex-direction:column;gap:9px;">'+s.data.map(function(d){
+      var w=Math.round(d.v/max*100);
+      return '<div style="display:grid;grid-template-columns:140px 1fr 50px;align-items:center;gap:10px;">'+
+        '<span class="barlabel">'+d.l+'</span>'+
+        '<div class="bartrack"><div class="barfill" style="width:'+w+'%;background:var(--acc);"></div></div>'+
+        '<span class="rv mono">'+d.v+'</span></div>';
+    }).join('')+'</div>';
+  }
+
+  function aiRender(){
+    var s=QS[cur];
+    var kpis=s.kpis.map(function(k){
+      return '<div class="ai-kpi"><div class="l">'+k.l+'</div><div class="v mono" style="color:var('+k.c+');">'+k.v+'</div></div>';
+    }).join('');
+    out.innerHTML='<div style="background:var(--panel2);border:1px solid var(--line);border-radius:var(--rad);padding:16px;">'+
+      '<p style="font-size:14px;color:var(--ink2);line-height:1.6;margin:0 0 14px;">'+s.summary+'</p>'+
+      '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px;">'+kpis+'</div>'+
+      '<div style="display:flex;align-items:center;gap:7px;font-size:12px;color:var(--mut);margin-bottom:10px;"><span style="width:10px;height:10px;border-radius:3px;background:var(--acc);display:inline-block;"></span>'+s.legend+'</div>'+
+      aiBarh(s)+
+      '<p style="font-size:11px;color:var(--mut);margin:14px 0 0;">Calculado desde Supabase · 10 dic 2026</p></div>';
+  }
+
+  askBtn.onclick=function(){
+    if(!cur){input.placeholder='Elige una pregunta primero…';return;}
+    clearInterval(typing);input.value=QS[cur].q;out.innerHTML='';think.style.display='flex';
+    setTimeout(function(){think.style.display='none';aiRender();},700);
+  };
 })();
 </script>
 </body>
