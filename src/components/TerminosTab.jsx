@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { btn, input, Icon, Spinner, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 import CategoryMultiSelect from './CategoryMultiSelect';
@@ -9,7 +10,8 @@ function normalizeTerm(term) {
   return term.trim().toLowerCase();
 }
 
-export default function TerminosTab({ userId }) {
+export default function TerminosTab({ userId, plan }) {
+  const { t } = useTranslation();
   const [terms, setTerms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
@@ -17,10 +19,23 @@ export default function TerminosTab({ userId }) {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [page, setPage] = useState(0);
+  const [totalUrlsCount, setTotalUrlsCount] = useState(0);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([]);
   const [categoryNamesByItem, setCategoryNamesByItem] = useState({});
   const [editingItem, setEditingItem] = useState(null);
   const [originalCategoryIds, setOriginalCategoryIds] = useState([]);
+
+  const maxUrls = plan?.plans?.max_urls ?? null;
+  const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
+
+  const friendlyError = (err) => {
+    const msg = err?.message || '';
+    if (msg.includes('URL_LIMIT_REACHED')) {
+      const m = msg.match(/allows (\d+)/);
+      return t('common.urlLimitReached', { max: m ? m[1] : (maxUrls ?? '') });
+    }
+    return msg;
+  };
 
   useEffect(() => {
     loadTerms();
@@ -29,6 +44,15 @@ export default function TerminosTab({ userId }) {
   useEffect(() => {
     setPage(0);
   }, [searchTerm]);
+
+  const loadTotalUrlsCount = async () => {
+    const [{ count: companiesCount }, { count: peopleCount }, { count: termsCount }] = await Promise.all([
+      supabase.from('target_companies').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
+      supabase.from('target_people').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
+      supabase.from('target_search_terms').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
+    ]);
+    setTotalUrlsCount((companiesCount || 0) + (peopleCount || 0) + (termsCount || 0));
+  };
 
   const loadTerms = async () => {
     try {
@@ -41,9 +65,10 @@ export default function TerminosTab({ userId }) {
 
       if (error) throw error;
       setTerms(data || []);
-      await loadCategoryNames((data || []).map((t) => t.id));
+      await loadTotalUrlsCount();
+      await loadCategoryNames((data || []).map((termRow) => termRow.id));
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     } finally {
       setLoading(false);
     }
@@ -73,6 +98,7 @@ export default function TerminosTab({ userId }) {
   };
 
   const handleToggleForm = () => {
+    if (atLimit && !showForm) return;
     setShowForm(!showForm);
     setError('');
     resetForm();
@@ -87,7 +113,7 @@ export default function TerminosTab({ userId }) {
       .eq('item_type', 'term')
       .eq('item_id', termRow.id);
     if (error) {
-      setError('No se pudieron cargar las categorías del término. Inténtalo de nuevo.');
+      setError(friendlyError(error));
       return;
     }
     const currentIds = (data || []).map((row) => row.category_id);
@@ -104,14 +130,18 @@ export default function TerminosTab({ userId }) {
 
     const trimmed = newTerm.trim();
     if (!trimmed) {
-      setError('El término no puede estar vacío');
+      setError(t('terms.empty'));
       return;
     }
     const alreadyExists = terms.some(
-      (t) => t.id !== editingItem?.id && normalizeTerm(t.term) === normalizeTerm(trimmed)
+      (tRow) => tRow.id !== editingItem?.id && normalizeTerm(tRow.term) === normalizeTerm(trimmed)
     );
     if (alreadyExists) {
-      setError('Este término ya está en tu lista');
+      setError(t('terms.alreadyExists'));
+      return;
+    }
+    if (!editingItem && atLimit) {
+      setError(t('common.urlLimitReached', { max: maxUrls }));
       return;
     }
 
@@ -161,21 +191,21 @@ export default function TerminosTab({ userId }) {
       loadTerms();
 
       if (categoryError) {
-        setError(`El término se guardó, pero no se pudieron actualizar las categorías: ${categoryError.message}`);
+        setError(`El término se guardó, pero no se pudieron actualizar las categorías: ${friendlyError(categoryError)}`);
       }
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     }
   };
 
   const handleDeleteTerm = async (id) => {
-    if (!confirm('¿Eliminar este término?')) return;
+    if (!confirm(t('terms.confirmDelete'))) return;
     try {
       const { error } = await supabase.from('target_search_terms').delete().eq('id', id);
       if (error) throw error;
       loadTerms();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     }
   };
 
@@ -188,12 +218,12 @@ export default function TerminosTab({ userId }) {
       if (error) throw error;
       loadTerms();
     } catch (err) {
-      setError(err.message);
+      setError(friendlyError(err));
     }
   };
 
-  const filteredTerms = terms.filter((t) =>
-    t.term.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredTerms = terms.filter((tRow) =>
+    tRow.term.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   const totalPages = Math.ceil(filteredTerms.length / PAGE_SIZE);
@@ -208,26 +238,37 @@ export default function TerminosTab({ userId }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Términos"
-        meta={`${terms.length} término${terms.length !== 1 ? 's' : ''} · ${terms.filter(t => t.active).length} activo${terms.filter(t => t.active).length !== 1 ? 's' : ''}`}
+        title={t('terms.title')}
+        meta={`${terms.length} · ${terms.filter(tRow => tRow.active).length} ${t('terms.active').toLowerCase()}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
         actions={
-          <button onClick={handleToggleForm} className={btn.primary}>
-            {showForm ? 'Cancelar' : '+ Agregar'}
-          </button>
+          <div className="relative group">
+            <button
+              onClick={handleToggleForm}
+              disabled={atLimit && !showForm}
+              className={`${btn.primary} ${atLimit && !showForm ? 'opacity-50 cursor-not-allowed' : ''}`}
+            >
+              {showForm ? t('terms.cancel') : t('terms.add')}
+            </button>
+            {atLimit && !showForm && (
+              <div className="absolute right-0 top-full mt-1 w-56 bg-ink text-bg text-xs rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+                {t('common.urlLimitReached', { max: maxUrls })}
+              </div>
+            )}
+          </div>
         }
       />
 
       {error && (
-        <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">
+        <div className="px-3 py-2.5 rounded-md bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm">
           {error}
         </div>
       )}
 
       {showForm && (
-        <div className="bg-white p-6 rounded-xl border border-gray-200 space-y-4">
+        <div className="bg-panel p-6 rounded-xl border border-line space-y-4">
           <form onSubmit={handleSaveTerm} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Término de búsqueda</label>
+              <label className="block text-sm font-medium text-ink2 mb-2">{t('terms.termLabel')}</label>
               <input
                 type="text"
                 value={newTerm}
@@ -238,11 +279,11 @@ export default function TerminosTab({ userId }) {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Categorías (opcional)</label>
+              <label className="block text-sm font-medium text-ink2 mb-2">{t('categories.fieldLabel')}</label>
               <CategoryMultiSelect userId={userId} selectedIds={selectedCategoryIds} onChange={setSelectedCategoryIds} />
             </div>
             <button type="submit" className={`${btn.primary} w-full justify-center py-2`}>
-              {editingItem ? 'Guardar cambios' : 'Agregar Término'}
+              {editingItem ? t('terms.saveBtn') : t('terms.addBtn')}
             </button>
           </form>
         </div>
@@ -251,7 +292,7 @@ export default function TerminosTab({ userId }) {
       {terms.length > 0 && (
         <input
           type="text"
-          placeholder="Buscar término..."
+          placeholder={t('terms.searchPlaceholder')}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className={input}
@@ -259,25 +300,25 @@ export default function TerminosTab({ userId }) {
       )}
 
       {filteredTerms.length === 0 ? (
-        <div className="bg-white p-8 rounded-xl border border-gray-200 text-center">
-          <p className="text-gray-500">
-            {terms.length === 0 ? 'No tienes términos agregados aún' : 'No hay resultados para tu búsqueda'}
+        <div className="bg-panel p-8 rounded-xl border border-line text-center">
+          <p className="text-mut">
+            {terms.length === 0 ? t('terms.noAdded') : t('terms.noSearch')}
           </p>
         </div>
       ) : (
         <>
           <div className="grid gap-3">
-            {pagedTerms.map((term) => (
-              <div key={term.id} className="bg-white p-4 rounded-xl border border-gray-200 overflow-hidden flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+            {pagedTerms.map((termRow) => (
+              <div key={termRow.id} className="bg-panel p-4 rounded-xl border border-line flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-gray-800 truncate">{term.term}</h3>
-                  <p className="text-xs text-gray-400 mt-1">
-                    {term.active ? '● Activo' : '○ Inactivo'}
+                  <h3 className="font-semibold text-ink truncate">{termRow.term}</h3>
+                  <p className="text-xs text-mut mt-1">
+                    {termRow.active ? `● ${t('terms.active')}` : `○ ${t('terms.inactive')}`}
                   </p>
-                  {categoryNamesByItem[term.id]?.length > 0 && (
+                  {categoryNamesByItem[termRow.id]?.length > 0 && (
                     <div className="flex flex-wrap gap-1 mt-1.5">
-                      {categoryNamesByItem[term.id].map((name) => (
-                        <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600">
+                      {categoryNamesByItem[termRow.id].map((name) => (
+                        <span key={name} className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-panel2 text-ink2">
                           {name}
                         </span>
                       ))}
@@ -286,27 +327,27 @@ export default function TerminosTab({ userId }) {
                 </div>
                 <div className="flex gap-2 w-full sm:w-auto sm:shrink-0">
                   <button
-                    onClick={() => handleEditClick(term)}
-                    className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
-                    title="Editar"
+                    onClick={() => handleEditClick(termRow)}
+                    className="p-1.5 rounded text-mut hover:text-ink hover:bg-panel2 transition"
+                    title={t('terms.edit')}
                   >
                     <Icon.Pencil />
                   </button>
                   <button
-                    onClick={() => handleToggleActive(term.id, term.active)}
+                    onClick={() => handleToggleActive(termRow.id, termRow.active)}
                     className={`flex-1 sm:flex-none px-3 py-1.5 rounded text-sm transition ${
-                      term.active
-                        ? 'bg-green-100 text-green-700 hover:bg-green-200'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                      termRow.active
+                        ? 'bg-[color-mix(in_srgb,var(--good)_18%,transparent)] text-good hover:bg-[color-mix(in_srgb,var(--good)_28%,transparent)]'
+                        : 'bg-panel2 text-ink2 hover:bg-line2'
                     }`}
                   >
-                    {term.active ? 'Activo' : 'Inactivo'}
+                    {termRow.active ? t('terms.active') : t('terms.inactive')}
                   </button>
                   <button
-                    onClick={() => handleDeleteTerm(term.id)}
+                    onClick={() => handleDeleteTerm(termRow.id)}
                     className={btn.danger}
                   >
-                    Eliminar
+                    {t('terms.delete')}
                   </button>
                 </div>
               </div>
@@ -315,35 +356,16 @@ export default function TerminosTab({ userId }) {
 
           {totalPages > 1 && (
             <div className="flex justify-center items-center gap-2 flex-wrap">
-              <button
-                onClick={() => setPage(0)}
-                disabled={page === 0}
-                className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
-              >«</button>
-              <button
-                onClick={() => setPage((p) => Math.max(0, p - 1))}
-                disabled={page === 0}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
-              >‹ Anterior</button>
-              <span className="text-sm text-gray-600 px-2">
-                Página {page + 1} de {totalPages}
-              </span>
-              <button
-                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-                disabled={page >= totalPages - 1}
-                className="px-3 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
-              >Siguiente ›</button>
-              <button
-                onClick={() => setPage(totalPages - 1)}
-                disabled={page >= totalPages - 1}
-                className="px-2 py-1.5 rounded-lg border border-gray-200 text-sm text-gray-600 disabled:opacity-40 hover:bg-gray-50 transition-colors"
-              >»</button>
+              <button onClick={() => setPage(0)} disabled={page === 0} className="px-2 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">«</button>
+              <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="px-3 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">{t('terms.prev')}</button>
+              <span className="text-sm text-ink2 px-2">{t('terms.page', { page: page + 1, total: totalPages })}</span>
+              <button onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))} disabled={page >= totalPages - 1} className="px-3 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">{t('terms.next')}</button>
+              <button onClick={() => setPage(totalPages - 1)} disabled={page >= totalPages - 1} className="px-2 py-1.5 rounded-lg border border-line text-sm text-ink2 disabled:opacity-40 hover:bg-panel2 transition-colors">»</button>
             </div>
           )}
 
-          <div className="text-xs text-gray-400 text-center">
-            Mostrando {page * PAGE_SIZE + 1}–{Math.min((page + 1) * PAGE_SIZE, filteredTerms.length)} de {filteredTerms.length} término(s)
-            {searchTerm && ` (filtrado de ${terms.length})`}
+          <div className="text-xs text-mut text-center">
+            {t('terms.showingOf', { from: page * PAGE_SIZE + 1, to: Math.min((page + 1) * PAGE_SIZE, filteredTerms.length), total: filteredTerms.length })}
           </div>
         </>
       )}

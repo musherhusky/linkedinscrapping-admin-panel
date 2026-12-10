@@ -1,138 +1,174 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
-import EmpresasTab from './EmpresasTab';
-import PersonasTab from './PersonasTab';
-import TerminosTab from './TerminosTab';
-import CategoriasTab from './CategoriasTab';
-import ConfigTab from './ConfigTab';
-import StatsTab from './StatsTab';
-import LogsTab from './LogsTab';
+import { usePlan } from '../hooks/usePlan';
+import { useCounts } from '../hooks/useCounts';
 import PostsTab from './PostsTab';
+import InsightsTab from './InsightsTab';
+import DashboardTab from './DashboardTab';
+import ConfigSection from './ConfigSection';
+import LanguageSelector from './LanguageSelector';
+import { Caps, Badge } from './ds';
+import ThemeToggle from './ThemeToggle';
+import { TopbarProvider } from './TopbarSlot';
+import AssistantWidget from './assistant/AssistantWidget';
 
-function Logo() {
+function Logo({ collapsed = false }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <svg width="28" height="28" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" className="shrink-0">
-        <rect width="32" height="32" rx="8" fill="#2563EB"/>
-        <text x="5" y="23" fontFamily="Georgia, serif" fontSize="20" fontWeight="bold" fill="white">B</text>
-        <circle cx="24" cy="10" r="5" fill="#1D4ED8" stroke="white" strokeWidth="1.5"/>
-        <path d="M21 10 L27 10 M24 7 L24 13" stroke="white" strokeWidth="1.5" strokeLinecap="round"/>
-      </svg>
-      <span className="font-semibold text-gray-900 text-sm tracking-tight">BusinessClipping</span>
+    <div className="flex items-center gap-2.5 min-w-0">
+      <span className="shrink-0 w-9 h-9 rounded-[11px] bg-acc-fill text-white font-bold text-sm flex items-center justify-center">B</span>
+      {!collapsed && <span className="font-semibold text-ink text-sm tracking-tight truncate">BusinessClipping</span>}
     </div>
   );
 }
 
 const mainTabs = [
-  { id: 'posts',    label: 'Posts',         icon: (
+  { id: 'analytics', labelKey: 'nav.dashboard', icon: (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v5a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm10 0a1 1 0 011-1h4a1 1 0 011 1v2a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zm10-3a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1v-7z"/>
+    </svg>
+  )},
+  { id: 'posts',    labelKey: 'nav.posts',     icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10l6 6v8a2 2 0 01-2 2z"/><path strokeLinecap="round" strokeLinejoin="round" d="M17 20v-8H7v8M7 4v4h8"/>
     </svg>
   )},
-  { id: 'empresas', label: 'Empresas',       icon: (
+  { id: 'insights', labelKey: 'nav.insights', icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0H5m14 0h2M5 21H3M9 7h1m-1 4h1m4-4h1m-1 4h1M9 21v-4a2 2 0 012-2h2a2 2 0 012 2v4"/>
-    </svg>
-  )},
-  { id: 'personas', label: 'Personas',       icon: (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a4 4 0 00-5.916-3.51M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a4 4 0 015.916-3.51M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-    </svg>
-  )},
-  { id: 'terminos', label: 'Términos',       icon: (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m1.35-5.65a7 7 0 11-14 0 7 7 0 0114 0z"/>
-    </svg>
-  )},
-  { id: 'categorias', label: 'Categorías',   icon: (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5.586a1 1 0 01.707.293l6.414 6.414a1 1 0 010 1.414l-8.586 8.586a1 1 0 01-1.414 0L3.293 13.293a1 1 0 010-1.414L7 3z"/>
-    </svg>
-  )},
-  { id: 'stats',    label: 'Estadísticas',   icon: (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+      <path strokeLinecap="round" strokeLinejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
     </svg>
   )},
 ];
 
 const systemTabs = [
-  { id: 'config', label: 'Configuración', icon: (
+  { id: 'config', labelKey: 'nav.config', icon: (
     <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
       <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
     </svg>
   )},
-  { id: 'logs',   label: 'Logs',          icon: (
-    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
-      <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-    </svg>
-  )},
 ];
 
-function NavItem({ tab, active, onClick }) {
+const PLAN_LABEL = { free: 'Free', basic: 'Basic', pro: 'Pro', corporate: 'Corporate' };
+
+function userInitials(email) {
+  return (email || '?').split('@')[0].slice(0, 2).toUpperCase();
+}
+
+function NavItem({ tab, active, collapsed, count, onClick }) {
+  const { t } = useTranslation();
+  const label = t(tab.labelKey);
   return (
     <button
       onClick={() => onClick(tab.id)}
-      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
+      title={collapsed ? label : undefined}
+      className={`press-active w-full flex items-center gap-2.5 px-[11px] py-[9px] rounded-nav text-[13px] border transition-[transform,background-color,color,border-color] duration-150 ease-out active:scale-[0.98] ${collapsed ? 'justify-center' : ''} ${
         active
-          ? 'bg-blue-50 text-blue-700 font-medium'
-          : 'text-gray-600 hover:bg-gray-100 hover:text-gray-900'
+          ? 'bg-[color-mix(in_srgb,var(--acc-soft)_55%,transparent)] text-acc-deep font-semibold border-[color-mix(in_srgb,var(--acc)_30%,transparent)]'
+          : 'text-ink2 border-transparent hover:bg-panel2 hover:text-ink'
       }`}
     >
-      <span className={active ? 'text-blue-600' : 'text-gray-400'}>{tab.icon}</span>
-      {tab.label}
+      <span className={active ? 'text-acc' : 'text-mut'}>{tab.icon}</span>
+      {!collapsed && <span className="truncate">{label}</span>}
+      {!collapsed && count != null && (
+        <span className={`ml-auto font-mono text-[10.5px] ${active ? 'text-acc-deep' : 'text-mut'}`}>{count}</span>
+      )}
     </button>
   );
 }
 
-function Sidebar({ activeTab, onTabChange, email, onLogout }) {
+function Sidebar({ activeTab, onTabChange, email, onLogout, plan, counts = {}, collapsed, onToggleCollapse, showCollapse = true }) {
+  const { t } = useTranslation();
   return (
-    <aside className="w-56 shrink-0 bg-white border-r border-gray-200 flex flex-col h-screen sticky top-0">
-      {/* Logo */}
-      <div className="px-4 py-5 border-b border-gray-100">
-        <Logo />
+    <aside className={`shrink-0 bg-panel border-r border-line flex flex-col h-screen sticky top-0 transition-[width] duration-150 ${collapsed ? 'w-[70px]' : 'w-[236px]'}`}>
+      {/* Logo + collapse toggle */}
+      <div className={`px-3 h-[60px] shrink-0 border-b border-line flex items-center gap-2 ${collapsed ? 'justify-center' : 'justify-between'}`}>
+        <Logo collapsed={collapsed} />
+        {showCollapse && !collapsed && (
+          <button onClick={onToggleCollapse} aria-label="Collapse sidebar"
+            className="shrink-0 w-6 h-6 rounded-[7px] flex items-center justify-center text-mut hover:bg-panel2 hover:text-ink transition-colors">
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+        )}
       </div>
+      {showCollapse && collapsed && (
+        <button onClick={onToggleCollapse} aria-label="Expand sidebar"
+          className="mx-auto mt-2 w-6 h-6 rounded-[7px] flex items-center justify-center text-mut hover:bg-panel2 hover:text-ink transition-colors">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      )}
 
-      {/* Nav principal */}
+      {/* Nav */}
       <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
         {mainTabs.map((tab) => (
-          <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} onClick={onTabChange} />
+          <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} collapsed={collapsed} count={counts[tab.id]} onClick={onTabChange} />
         ))}
-
-        <div className="pt-4 mt-2 border-t border-gray-100">
-          <p className="px-3 mb-1.5 text-xs font-medium text-gray-400 uppercase tracking-wider">Sistema</p>
+        <div className="pt-4 mt-2 border-t border-line">
+          {!collapsed && <Caps className="px-3 mb-1.5 block">{t('nav.system')}</Caps>}
           {systemTabs.map((tab) => (
-            <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} onClick={onTabChange} />
+            <NavItem key={tab.id} tab={tab} active={activeTab === tab.id} collapsed={collapsed} onClick={onTabChange} />
           ))}
         </div>
       </nav>
 
-      {/* Usuario */}
-      <div className="px-3 py-4 border-t border-gray-100">
-        <div className="px-3 py-2 mb-1">
-          <p className="text-xs text-gray-500 truncate">{email}</p>
+      {/* User footer */}
+      <div className="px-3 py-4 border-t border-line">
+        <div className={`flex items-center gap-2.5 mb-2 ${collapsed ? 'justify-center' : 'px-1'}`}>
+          <span className="shrink-0 w-[33px] h-[33px] rounded-[10px] bg-[#7C3AED] text-white text-xs font-semibold flex items-center justify-center" aria-hidden="true">
+            {userInitials(email)}
+          </span>
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="text-xs text-mut truncate">{email}</p>
+              {plan && (
+                <Badge className="mt-1">
+                  {PLAN_LABEL[plan.plan_id] || plan.plan_id}
+                  {plan.status === 'trialing' && ' · Trial'}
+                  {plan.status === 'past_due' && ' · ⚠️'}
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
+        {!collapsed && <div className="px-1 mb-2"><LanguageSelector /></div>}
         <button
           onClick={onLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-red-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+          title={collapsed ? t('nav.logout') : undefined}
+          className={`press-active w-full flex items-center gap-2.5 px-3 py-2 rounded-nav text-[13px] text-bad hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] transition-[transform,background-color,color] duration-150 ease-out active:scale-[0.98] ${collapsed ? 'justify-center' : ''}`}
         >
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
+          <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.75} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
           </svg>
-          Cerrar sesión
+          {!collapsed && t('nav.logout')}
         </button>
       </div>
     </aside>
   );
 }
 
-export default function Dashboard({ session }) {
-  const [activeTab, setActiveTab] = useState('posts');
+export default function Dashboard({ session, timezone }) {
+  const [activeTab, setActiveTab] = useState('analytics');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try { return localStorage.getItem('pc-nav-min') === '1'; }
+    catch { return false; }
+  });
+  const [slot, setSlot] = useState(null);
+  const { plan } = usePlan(session.user.id);
+  const counts = useCounts(session.user.id);
+  const { t } = useTranslation();
 
   const handleLogout = async () => await supabase.auth.signOut();
   const allTabs = [...mainTabs, ...systemTabs];
-  const activeLabel = allTabs.find(t => t.id === activeTab)?.label || '';
+  const activeTabDef = allTabs.find((tab) => tab.id === activeTab);
+  const activeLabel = activeTabDef ? t(activeTabDef.labelKey) : '';
+
+  const toggleCollapse = () => {
+    setCollapsed((c) => {
+      const next = !c;
+      try { localStorage.setItem('pc-nav-min', next ? '1' : '0'); } catch { /* ignore */ }
+      return next;
+    });
+  };
 
   const handleTabChange = (id) => {
     setActiveTab(id);
@@ -140,7 +176,8 @@ export default function Dashboard({ session }) {
   };
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <>
+    <div className="flex min-h-screen bg-bg">
 
       {/* Sidebar — desktop */}
       <div className="hidden md:flex">
@@ -149,58 +186,76 @@ export default function Dashboard({ session }) {
           onTabChange={setActiveTab}
           email={session.user.email}
           onLogout={handleLogout}
+          plan={plan}
+          counts={counts}
+          collapsed={collapsed}
+          onToggleCollapse={toggleCollapse}
         />
       </div>
 
-      {/* Drawer — mobile */}
+      {/* Drawer — mobile (always expanded, no collapse) */}
       {drawerOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute left-0 top-0 bottom-0 w-56 bg-white shadow-xl">
+          <div className="absolute left-0 top-0 bottom-0 shadow-xl">
             <Sidebar
               activeTab={activeTab}
               onTabChange={handleTabChange}
               email={session.user.email}
               onLogout={handleLogout}
+              plan={plan}
+              counts={counts}
+              collapsed={false}
+              onToggleCollapse={() => {}}
+              showCollapse={false}
             />
           </div>
         </div>
       )}
 
-      {/* Contenido */}
+      {/* Content */}
       <div className="flex-1 flex flex-col min-w-0">
 
+        {/* Topbar — desktop */}
+        <header className="hidden md:flex sticky top-0 z-10 h-[60px] items-center justify-between gap-3 bg-panel border-b border-line px-7">
+          <h1 className="text-base font-semibold text-ink tracking-tight truncate">{slot?.title}</h1>
+          <div className="flex items-center gap-2 shrink-0">
+            {slot?.actions ?? <ThemeToggle />}
+          </div>
+        </header>
+
         {/* Top bar — mobile */}
-        <header className="md:hidden sticky top-0 z-10 bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3">
+        <header className="md:hidden sticky top-0 z-10 bg-panel border-b border-line px-4 py-3 flex items-center gap-3">
           <button
             onClick={() => setDrawerOpen(true)}
-            className="p-1.5 rounded-lg text-gray-500 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-md text-ink2 hover:bg-panel2 transition-colors"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
             </svg>
           </button>
           <Logo />
-          <span className="ml-auto text-sm font-medium text-gray-700">{activeLabel}</span>
+          <span className="ml-auto text-sm font-medium text-ink2">{activeLabel}</span>
+          <ThemeToggle />
         </header>
 
         {/* Content */}
         <main className="flex-1 px-4 md:px-8 py-6 md:pt-8">
-          {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
-          {activeTab === 'empresas' && <EmpresasTab userId={session.user.id} />}
-          {activeTab === 'personas' && <PersonasTab userId={session.user.id} />}
-          {activeTab === 'terminos' && <TerminosTab userId={session.user.id} />}
-          {activeTab === 'categorias' && <CategoriasTab userId={session.user.id} />}
-          {activeTab === 'config'   && <ConfigTab   userId={session.user.id} />}
-          {activeTab === 'stats'    && <StatsTab     userId={session.user.id} />}
-          {activeTab === 'logs'     && <LogsTab      userId={session.user.id} />}
+          <TopbarProvider value={setSlot}>
+            {activeTab === 'analytics' && <DashboardTab userId={session.user.id} />}
+            {activeTab === 'posts'    && <PostsTab    userId={session.user.id} />}
+            {activeTab === 'insights' && <InsightsTab />}
+            {activeTab === 'config'   && <ConfigSection userId={session.user.id} plan={plan} timezone={timezone} counts={counts} />}
+          </TopbarProvider>
         </main>
 
         {/* Footer */}
-        <footer className="px-8 py-4 border-t border-gray-100">
-          <p className="text-xs text-gray-400">© 2026 BusinessClipping. All rights reserved.</p>
+        <footer className="px-8 py-4 border-t border-line">
+          <p className="text-xs text-mut">{t('common.copyright')}</p>
         </footer>
       </div>
     </div>
+    <AssistantWidget />
+    </>
   );
 }

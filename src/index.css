@@ -1,8 +1,72 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+  /* configurable accent source */
+  --ct-acc: #4A80C4;
+  --ct-rad: 14px;
+
+  /* light theme (default) */
+  --bg: #EEF1F6;
+  --panel: #FFFFFF;
+  --panel2: #F3F6FA;
+  --line: #E2E7EF;
+  --line2: #D4DBE6;
+  --ink: #0F1522;
+  --ink2: #46505F;
+  --mut: #8A93A3;
+
+  --acc: var(--ct-acc);
+  --acc-h: #7AAAD8;
+  --acc-soft: #C8DDF4;
+  --acc-deep: #1A4D8F;
+  --acc-fill: #4A80C4;
+  --acc-fill-h: #7AAAD8;
+
+  --cy: #7AAAD8;
+  --good: #0E9F6E;
+  --bad: #DC2626;
+  --warn: #D97706;
+  --tile-sh: 0 1px 3px rgba(15, 21, 34, .05);
+
+  /* semantic type badges + reactions (used by later screens) */
+  --tag-empresa: #1A4D8F;
+  --tag-persona: #8B5CF6;
+  --tag-termino: #0D9488;
+  --tag-viral: #F97316;
+  --rx-recommend: #4A80C4;
+  --rx-celebrate: #0F8A5F;
+  --rx-support: #7C3AED;
+  --rx-love: #D64550;
+  --rx-interest: #D98324;
+  --rx-funny: #0E94A8;
+}
+
+.dark {
+  --bg: #0D1117;
+  --panel: #151B24;
+  --panel2: #10151D;
+  --line: #222B38;
+  --line2: #33405366;
+  --ink: #E8EDF4;
+  --ink2: #B7C2D0;
+  --mut: #7E8A9B;
+
+  --acc: #7AAAD8;
+  --acc-h: #C8DFF4;
+  --acc-soft: color-mix(in srgb, #4A80C4 24%, transparent);
+  --acc-deep: #C8DFF4;
+  --acc-fill: #1A4D8F;
+  --acc-fill-h: #4A80C4;
+
+  --cy: #7AAAD8;
+  --good: #34D399;
+  --bad: #F87171;
+  --tile-sh: none;
+}
 
 * {
   margin: 0;
@@ -11,9 +75,24 @@
 }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #f9fafb;
-  color: #111827;
+  background-color: var(--bg);
+  color: var(--ink);
 }
+
+.ct-mono { font-variant-numeric: tabular-nums; }
+
+/* Reduced motion: keep fades, drop movement/scale. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-popover-in,
+  .animate-kpi-in { animation: none; }
+  .animate-kpi-in { opacity: 1; }
+  .press-active:active { transform: none; }
+}
+
+/* custom scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }

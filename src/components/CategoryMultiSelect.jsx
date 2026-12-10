@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { input } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 
 export default function CategoryMultiSelect({ userId, selectedIds, onChange }) {
+  const { t } = useTranslation();
   const [categories, setCategories] = useState([]);
   const [open, setOpen] = useState(false);
   const [newName, setNewName] = useState('');
@@ -43,15 +45,15 @@ export default function CategoryMultiSelect({ userId, selectedIds, onChange }) {
       onChange([...selectedIds, data.id]);
       setNewName('');
     } catch (err) {
-      setError(err.message.includes('duplicate') ? 'Ya tienes una categoría con ese nombre' : err.message);
+      setError(err.message.includes('duplicate') ? t('categories.duplicateName') : err.message);
     } finally {
       setCreating(false);
     }
   };
 
   const label = selectedIds.length === 0
-    ? 'Sin categoría'
-    : `${selectedIds.length} categoría${selectedIds.length !== 1 ? 's' : ''} seleccionada${selectedIds.length !== 1 ? 's' : ''}`;
+    ? t('categories.noneSelected')
+    : t('categories.nSelected', { count: selectedIds.length });
 
   return (
     <div className="relative">
@@ -61,7 +63,7 @@ export default function CategoryMultiSelect({ userId, selectedIds, onChange }) {
         className={`${input} text-left flex items-center justify-between`}
       >
         <span>{label}</span>
-        <svg className="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+        <svg className="w-4 h-4 text-mut" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7"/>
         </svg>
       </button>
@@ -69,9 +71,9 @@ export default function CategoryMultiSelect({ userId, selectedIds, onChange }) {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute z-50 mt-1 w-full bg-white border border-gray-200 rounded-lg shadow-lg p-2 max-h-64 overflow-y-auto">
+          <div className="absolute z-50 mt-1 w-full bg-panel border border-line rounded-lg shadow-lg p-2 max-h-64 overflow-y-auto">
             {categories.length === 0 ? (
-              <p className="text-xs text-gray-400 px-2 py-1.5">No tienes categorías todavía</p>
+              <p className="text-xs text-mut px-2 py-1.5">{t('categories.noneYet')}</p>
             ) : (
               <div className="space-y-0.5 mb-2">
                 {categories.map((cat) => {
@@ -81,38 +83,38 @@ export default function CategoryMultiSelect({ userId, selectedIds, onChange }) {
                       key={cat.id}
                       type="button"
                       onClick={() => toggle(cat.id)}
-                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-gray-50 transition text-left"
+                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-panel2 transition text-left"
                     >
                       <span className={`w-4 h-4 rounded border flex items-center justify-center shrink-0 ${
-                        active ? 'bg-blue-600 border-blue-600 text-white' : 'border-gray-300'
+                        active ? 'bg-acc border-acc text-white' : 'border-line'
                       }`}>
                         {active && (
                           <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 12 12"><path d="M10 3L5 8.5 2 5.5l-.7.7L5 10l5.7-7.3z"/></svg>
                         )}
                       </span>
-                      <span className="text-sm text-gray-700 truncate">{cat.name}</span>
+                      <span className="text-sm text-ink truncate">{cat.name}</span>
                     </button>
                   );
                 })}
               </div>
             )}
 
-            <div className="border-t border-gray-100 pt-2">
-              {error && <p className="text-xs text-red-600 mb-1">{error}</p>}
+            <div className="border-t border-line pt-2">
+              {error && <p className="text-xs text-bad mb-1">{error}</p>}
               <div className="flex gap-1.5">
                 <input
                   type="text"
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCreate(); } }}
-                  placeholder="Nueva categoría..."
-                  className="flex-1 px-2 py-1 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  placeholder={t('categories.newPlaceholder')}
+                  className="flex-1 px-2 py-1 text-sm border border-line rounded-md bg-panel text-ink focus:outline-none focus:ring-1 focus:ring-acc"
                 />
                 <button
                   type="button"
                   onClick={handleCreate}
                   disabled={creating || !newName.trim()}
-                  className="px-2 py-1 bg-blue-600 text-white text-xs rounded-md hover:bg-blue-700 disabled:opacity-50 transition"
+                  className="px-2 py-1 bg-acc text-white text-xs rounded-md hover:bg-acc-deep disabled:opacity-50 transition"
                 >
                   +
                 </button>

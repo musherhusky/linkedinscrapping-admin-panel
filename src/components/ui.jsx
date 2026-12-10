@@ -1,35 +1,36 @@
-// ── Shared design tokens ─────────────────────────────────────────────────────
-// Notion/Linear light style system
+// ── Shared primitives (design-system tokens) ─────────────────────────────────
+import { useTranslation } from 'react-i18next';
 
 export function PageHeader({ title, meta, actions }) {
   return (
     <div className="flex items-start justify-between gap-4 mb-6">
       <div className="min-w-0">
-        <h1 className="text-lg font-semibold text-gray-900 leading-tight">{title}</h1>
-        {meta && <p className="text-sm text-gray-500 mt-0.5">{meta}</p>}
+        <h1 className="text-lg font-semibold text-ink leading-tight">{title}</h1>
+        {meta && <p className="text-sm text-mut mt-0.5">{meta}</p>}
       </div>
       {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
     </div>
   );
 }
 
+const btnBase = 'press-active transition-[transform,background-color,color,border-color] duration-150 ease-out active:scale-[0.97] disabled:active:scale-100';
 export const btn = {
-  primary:   'inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
-  secondary: 'inline-flex items-center gap-1.5 px-3 py-1.5 border border-gray-300 bg-white text-gray-700 text-sm font-medium rounded-md hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
-  ghost:     'inline-flex items-center gap-1.5 px-3 py-1.5 text-gray-600 text-sm font-medium rounded-md hover:bg-gray-100 transition-colors',
-  danger:    'inline-flex items-center gap-1.5 px-3 py-1.5 text-red-500 text-sm font-medium rounded-md hover:bg-red-50 transition-colors',
-  icon:      'p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors',
+  primary:   `${btnBase} inline-flex items-center gap-1.5 px-3 py-1.5 bg-acc-fill text-white text-sm font-medium rounded-btn hover:bg-acc-fill-h disabled:opacity-50 disabled:cursor-not-allowed`,
+  secondary: `${btnBase} inline-flex items-center gap-1.5 px-3 py-1.5 border border-line bg-panel text-ink2 text-sm font-medium rounded-btn hover:border-line2 hover:text-ink disabled:opacity-50 disabled:cursor-not-allowed`,
+  ghost:     `${btnBase} inline-flex items-center gap-1.5 px-3 py-1.5 text-ink2 text-sm font-medium rounded-btn hover:bg-panel2`,
+  danger:    `${btnBase} inline-flex items-center gap-1.5 px-3 py-1.5 text-bad text-sm font-medium rounded-btn hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)]`,
+  icon:      `${btnBase} p-1.5 rounded-btn text-mut hover:text-ink hover:bg-panel2`,
 };
 
 export const input =
-  'w-full px-3 py-1.5 border border-gray-300 rounded-md text-sm placeholder:text-gray-400 focus:outline-none focus:ring-1 focus:ring-blue-500 focus:border-blue-500 transition-colors';
+  'w-full px-3 py-1.5 bg-panel2 text-ink border border-line rounded-input text-sm placeholder:text-mut focus:outline-none focus:ring-1 focus:ring-acc focus:border-acc transition-colors';
 
-export const card = 'bg-white rounded-lg border border-gray-200';
+export const card = 'bg-panel rounded-tile border border-line shadow-tile';
 
 export const STATUS = {
-  sent:      { dot: 'bg-green-500',  badge: 'bg-green-50 text-green-700',  border: 'border-l-green-500',  label: 'Enviado'  },
-  extracted: { dot: 'bg-gray-400',   badge: 'bg-gray-100 text-gray-600',   border: 'border-l-gray-300',   label: 'Extraído' },
-  failed:    { dot: 'bg-red-500',    badge: 'bg-red-50 text-red-600',      border: 'border-l-red-500',    label: 'Error'    },
+  sent:      { dot: 'bg-good', badge: 'bg-[color-mix(in_srgb,var(--good)_12%,transparent)] text-good', border: 'border-l-good',  label: 'Enviado'  },
+  extracted: { dot: 'bg-mut',  badge: 'bg-panel2 text-ink2',                                          border: 'border-l-line2', label: 'Extraído' },
+  failed:    { dot: 'bg-bad',  badge: 'bg-[color-mix(in_srgb,var(--bad)_12%,transparent)] text-bad',  border: 'border-l-bad',   label: 'Error'    },
 };
 
 // SVG icons (w-4 h-4)
@@ -67,15 +68,17 @@ export const Icon = {
 };
 
 export function Spinner() {
-  return <div className="w-5 h-5 rounded-full border-2 border-gray-200 border-t-blue-600 animate-spin" />;
+  return <div className="w-5 h-5 rounded-full border-2 border-line border-t-acc animate-spin" />;
 }
 
 export function StatusBadge({ status }) {
-  const s = STATUS[status] || STATUS.extracted;
+  const { t } = useTranslation();
+  const key = STATUS[status] ? status : 'extracted';
+  const s = STATUS[key];
   return (
     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${s.badge}`}>
       <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-      {s.label}
+      {t(`common.status.${key}`)}
     </span>
   );
 }
@@ -85,14 +88,14 @@ export function Pagination({ page, totalPages, onPage }) {
   return (
     <div className="flex items-center justify-center gap-1">
       <button onClick={() => onPage(Math.max(0, page - 1))} disabled={page === 0}
-        className="px-2.5 py-1.5 text-sm text-gray-600 rounded-md border border-gray-200 hover:bg-gray-50 disabled:opacity-40 transition-colors">
+        className="px-2.5 py-1.5 text-sm text-ink2 rounded-btn border border-line hover:bg-panel2 disabled:opacity-40 transition-colors">
         ‹
       </button>
-      <span className="px-3 py-1.5 text-sm text-gray-600">
+      <span className="px-3 py-1.5 text-sm text-ink2">
         {page + 1} / {totalPages}
       </span>
       <button onClick={() => onPage(Math.min(totalPages - 1, page + 1))} disabled={page >= totalPages - 1}
-        className="px-2.5 py-1.5 text-sm text-gray-600 rounded-md border border-gray-200 hover:bg-gray-50 disabled:opacity-40 transition-colors">
+        className="px-2.5 py-1.5 text-sm text-ink2 rounded-btn border border-line hover:bg-panel2 disabled:opacity-40 transition-colors">
         ›
       </button>
     </div>
@@ -101,10 +104,10 @@ export function Pagination({ page, totalPages, onPage }) {
 
 export function EmptyState({ message, action }) {
   return (
-    <div className="bg-white rounded-lg border border-gray-200 py-16 flex flex-col items-center gap-3">
-      <p className="text-sm text-gray-500">{message}</p>
+    <div className="bg-panel rounded-tile border border-line py-16 flex flex-col items-center gap-3">
+      <p className="text-sm text-mut">{message}</p>
       {action && (
-        <button onClick={action.onClick} className="text-sm text-blue-600 hover:underline">
+        <button onClick={action.onClick} className="text-sm text-acc hover:underline">
           {action.label}
         </button>
       )}

@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { btn, input, Icon, Spinner, PageHeader } from './ui.jsx';
 import { supabase } from '../supabaseClient';
 
 export default function CategoriasTab({ userId }) {
+  const { t } = useTranslation();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [newName, setNewName] = useState('');
@@ -32,7 +34,7 @@ export default function CategoriasTab({ userId }) {
     setError('');
     const { error } = await supabase.from('categories').insert({ user_id: userId, name: trimmed });
     if (error) {
-      setError(error.message.includes('duplicate') ? 'Ya tienes una categoría con ese nombre' : error.message);
+      setError(error.message.includes('duplicate') ? t('categories.duplicateName') : error.message);
       return;
     }
     setNewName('');
@@ -44,7 +46,7 @@ export default function CategoriasTab({ userId }) {
     if (!editingName.trim()) return;
     const { error } = await supabase.from('categories').update({ name: editingName.trim() }).eq('id', id).eq('user_id', userId);
     if (error) {
-      setError(error.message.includes('duplicate') ? 'Ya tienes una categoría con ese nombre' : error.message);
+      setError(error.message.includes('duplicate') ? t('categories.duplicateName') : error.message);
       return;
     }
     setEditingId(null);
@@ -52,7 +54,7 @@ export default function CategoriasTab({ userId }) {
   };
 
   const handleDelete = async (id) => {
-    if (!confirm('¿Eliminar esta categoría?')) return;
+    if (!confirm(t('categories.confirmDelete'))) return;
     await supabase.from('categories').delete().eq('id', id).eq('user_id', userId);
     loadCategories();
   };
@@ -62,40 +64,40 @@ export default function CategoriasTab({ userId }) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Categorías"
-        meta={`${categories.length} categoría${categories.length !== 1 ? 's' : ''}`}
+        title={t('categories.title')}
+        meta={`${categories.length}`}
         actions={
           <button onClick={() => { setShowNewForm(!showNewForm); setError(''); }} className={btn.primary}>
-            {showNewForm ? 'Cancelar' : '+ Nueva categoría'}
+            {showNewForm ? t('categories.cancel') : t('categories.add')}
           </button>
         }
       />
 
-      {error && <div className="px-3 py-2.5 rounded-md bg-red-50 border border-red-200 text-red-600 text-sm">{error}</div>}
+      {error && <div className="px-3 py-2.5 rounded-md bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm">{error}</div>}
 
       {showNewForm && (
-        <form onSubmit={handleCreate} className="bg-white rounded-xl border border-gray-200 p-4 flex gap-2">
+        <form onSubmit={handleCreate} className="bg-panel rounded-xl border border-line p-4 flex gap-2">
           <input
             autoFocus
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="Nombre de la categoría"
+            placeholder={t('categories.namePlaceholder')}
             className={`${input} flex-1`}
             required
           />
-          <button type="submit" className={btn.primary}>Crear</button>
+          <button type="submit" className={btn.primary}>{t('categories.create')}</button>
         </form>
       )}
 
       {categories.length === 0 ? (
-        <div className="bg-white rounded-xl border border-gray-200 p-8 text-center text-gray-500 text-sm">
-          No tienes categorías creadas aún
+        <div className="bg-panel rounded-xl border border-line p-8 text-center text-mut text-sm">
+          {t('categories.noCategories')}
         </div>
       ) : (
         <div className="space-y-2">
           {categories.map((cat) => {
             return (
-              <div key={cat.id} className="bg-white rounded-xl border border-gray-200 px-4 py-3 flex items-center gap-3">
+              <div key={cat.id} className="bg-panel rounded-xl border border-line px-4 py-3 flex items-center gap-3">
                 {editingId === cat.id ? (
                   <input
                     autoFocus
@@ -113,7 +115,7 @@ export default function CategoriasTab({ userId }) {
                   />
                 ) : (
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-800 truncate">{cat.name}</p>
+                    <p className="text-sm font-medium text-ink truncate">{cat.name}</p>
                   </div>
                 )}
 
@@ -121,16 +123,16 @@ export default function CategoriasTab({ userId }) {
                   {editingId !== cat.id && (
                     <button
                       onClick={() => { setEditingId(cat.id); setEditingName(cat.name); }}
-                      className="p-1.5 rounded text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition"
-                      title="Renombrar"
+                      className="p-1.5 rounded text-mut hover:text-ink hover:bg-panel2 transition"
+                      title={t('categories.rename')}
                     >
                       <Icon.Pencil />
                     </button>
                   )}
                   <button
                     onClick={() => handleDelete(cat.id)}
-                    className="p-1.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 transition"
-                    title="Eliminar"
+                    className="p-1.5 rounded text-mut hover:text-bad hover:bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] transition"
+                    title={t('categories.delete')}
                   >
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>

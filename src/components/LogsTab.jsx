@@ -1,17 +1,12 @@
 import { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, STATUS, Icon, Spinner, Pagination, EmptyState, PageHeader } from './ui.jsx';
 
 const PAGE_SIZE = 25;
 
-const FILTERS = [
-  { value: 'all',       label: 'Todos' },
-  { value: 'sent',      label: 'Enviados' },
-  { value: 'extracted', label: 'Extraídos' },
-  { value: 'failed',    label: 'Errores' },
-];
-
 export default function LogsTab({ userId }) {
+  const { t, i18n } = useTranslation();
   const [logs, setLogs]       = useState([]);
   const [total, setTotal]     = useState(0);
   const [loading, setLoading] = useState(true);
@@ -44,7 +39,13 @@ export default function LogsTab({ userId }) {
     }
   };
 
-  const formatDate = (d) => new Date(d).toLocaleDateString('es-ES', {
+  const FILTER_DEFS = [
+    { value: 'all',       label: t('logs.filterAll') },
+    { value: 'sent',      label: t('logs.filterSent') },
+    { value: 'failed',    label: t('logs.filterFailed') },
+  ];
+
+  const formatDate = (d) => new Date(d).toLocaleDateString(i18n.language === 'es' ? 'es-ES' : 'en-US', {
     day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
   });
 
@@ -53,22 +54,22 @@ export default function LogsTab({ userId }) {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Logs"
-        meta={!loading ? `${total} registro${total !== 1 ? 's' : ''}` : null}
+        title={t('logs.title')}
+        meta={!loading ? `${total}` : null}
         actions={
           <button onClick={loadLogs} className={btn.secondary}>
             <Icon.Refresh />
-            Actualizar
+            {t('logs.refresh')}
           </button>
         }
       />
       {/* Filtros */}
       <div className="flex items-center gap-2 flex-wrap">
-        <div className="flex bg-gray-100 rounded-md p-0.5 gap-0.5">
-          {FILTERS.map(f => (
+        <div className="flex bg-panel2 rounded-md p-0.5 gap-0.5">
+          {FILTER_DEFS.map(f => (
             <button key={f.value} onClick={() => setFilter(f.value)}
               className={`px-3 py-1 rounded text-sm font-medium transition-colors ${
-                filter === f.value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-700'
+                filter === f.value ? 'bg-panel text-ink shadow-sm' : 'text-mut hover:text-ink'
               }`}>
               {f.label}
             </button>
@@ -81,23 +82,24 @@ export default function LogsTab({ userId }) {
       {loading ? (
         <div className="flex items-center justify-center py-16"><Spinner /></div>
       ) : logs.length === 0 ? (
-        <EmptyState message="No hay registros para mostrar" />
+        <EmptyState message={t('logs.noResults')} />
       ) : (
         <div className="space-y-2">
           {logs.map(log => {
-            const s = STATUS[log.status] || STATUS.extracted;
+            const sk = STATUS[log.status] ? log.status : 'extracted';
+            const s = STATUS[sk];
             return (
-              <div key={log.id} className={`bg-white rounded-lg border border-gray-200 border-l-4 ${s.border} p-3 hover:border-gray-300 transition-colors`}>
+              <div key={log.id} className={`bg-panel rounded-lg border border-line border-l-4 ${s.border} p-3 hover:border-line2 transition-colors`}>
                 <div className="flex justify-between items-start gap-4">
                   <div className="flex-1 min-w-0">
                     {/* Badges */}
                     <div className="flex items-center gap-2 mb-2 flex-wrap">
                       <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium ${s.badge}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
-                        {s.label}
+                        {t(`common.status.${sk}`)}
                       </span>
                       {log.error_type && (
-                        <span className="px-2 py-0.5 rounded text-xs bg-gray-100 text-gray-500">
+                        <span className="px-2 py-0.5 rounded text-xs bg-panel2 text-mut">
                           {log.error_type}
                         </span>
                       )}
@@ -105,21 +107,21 @@ export default function LogsTab({ userId }) {
 
                     {/* Título / URL */}
                     <a href={log.url} target="_blank" rel="noopener noreferrer"
-                      className="text-sm text-gray-900 hover:text-blue-600 line-clamp-2 break-all transition-colors block mb-1">
+                      className="text-sm text-ink hover:text-acc line-clamp-2 break-all transition-colors block mb-1">
                       {log.titulo || log.url}
                     </a>
 
                     {log.error_message && (
-                      <p className="text-xs text-red-500 break-words mb-1">{log.error_message}</p>
+                      <p className="text-xs text-bad break-words mb-1">{log.error_message}</p>
                     )}
 
-                    <p className="text-xs text-gray-400">{formatDate(log.attempted_at)}</p>
+                    <p className="text-xs text-mut">{formatDate(log.attempted_at)}</p>
                   </div>
 
                   {log.external_id && (
                     <div className="text-right shrink-0">
-                      <p className="text-xs text-gray-400 mb-0.5">ID</p>
-                      <p className="text-xs font-mono text-gray-700">{log.external_id}</p>
+                      <p className="text-xs text-mut mb-0.5">ID</p>
+                      <p className="text-xs font-mono text-ink2">{log.external_id}</p>
                     </div>
                   )}
                 </div>
@@ -135,7 +137,7 @@ export default function LogsTab({ userId }) {
         </div>
       )}
 
-      <p className="text-xs text-gray-400 text-center">Se actualiza cada 30 segundos</p>
+      <p className="text-xs text-mut text-center">{t('logs.autoUpdate')}</p>
     </div>
   );
 }

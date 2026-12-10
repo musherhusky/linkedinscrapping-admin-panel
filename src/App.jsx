@@ -4,10 +4,19 @@ import Login from './components/Login';
 import Signup from './components/Signup';
 import Dashboard from './components/Dashboard';
 
+const BROWSER_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 export default function App() {
   const [session, setSession] = useState(null);
   const [isSignup, setIsSignup] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  // Guardar timezone del usuario silenciosamente al autenticarse
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    supabase.from('user_settings')
+      .upsert({ user_id: session.user.id, timezone: BROWSER_TZ }, { onConflict: 'user_id' });
+  }, [session?.user?.id]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -43,5 +52,5 @@ export default function App() {
     );
   }
 
-  return <Dashboard session={session} />;
+  return <Dashboard session={session} timezone={BROWSER_TZ} />;
 }
