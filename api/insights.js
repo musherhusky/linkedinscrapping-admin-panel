@@ -13,7 +13,11 @@ export default async function handler(req, res) {
     res.status(500).json({
       error: 'server_misconfigured',
       message: err.message,
-      debug: { hasUrl: !!process.env.SUPABASE_URL, hasKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY },
+      debug: {
+        hasUrl: !!process.env.SUPABASE_URL,
+        hasViteUrl: !!process.env.VITE_SUPABASE_URL,
+        hasKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
+      },
     }); return
   }
 
