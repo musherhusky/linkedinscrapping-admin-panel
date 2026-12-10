@@ -10,7 +10,11 @@ export default async function handler(req, res) {
   try {
     supabaseAdmin = createSupabaseAdmin()
   } catch (err) {
-    res.status(500).json({ error: 'server_misconfigured', message: err.message }); return
+    res.status(500).json({
+      error: 'server_misconfigured',
+      message: err.message,
+      debug: { hasUrl: !!process.env.SUPABASE_URL, hasKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY },
+    }); return
   }
 
   let userId
