@@ -30,6 +30,7 @@ export default async function handler(req, res) {
   }
 
   const date = new Date().toISOString().slice(0, 10)
+  console.log('[insights] userId:', userId, 'date:', date)
   try {
     const result = await getOrGenerateInsight({
       userId, date, supabaseAdmin,
