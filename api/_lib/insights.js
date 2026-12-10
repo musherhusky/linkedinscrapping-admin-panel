@@ -11,6 +11,7 @@ export async function getOrGenerateInsight({ userId, date, supabaseAdmin, openro
 
   const completion = await openrouter.chat.completions.create({
     model,
+    max_tokens: 300,
     messages: [
       { role: 'system', content: 'Redacta en 2-3 frases, en español, un resumen ejecutivo de estos KPIs semanales de LinkedIn. Solo el texto, sin markdown.' },
       { role: 'user', content: JSON.stringify(kpis) },
