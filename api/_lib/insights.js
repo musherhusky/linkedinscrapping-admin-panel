@@ -46,10 +46,16 @@ function buildPromptContext({ kpis, topCurr, topPrev, series }) {
   return lines.join('\n')
 }
 
-const SYSTEM_PROMPT = `Eres un analista de inteligencia competitiva en LinkedIn.
-Redacta en 3-4 frases en español un briefing ejecutivo sobre la actividad de esta semana.
-Destaca: quién lidera, si hay cambios en el ranking respecto a la semana anterior, y la tendencia general de engagement.
-Sé específico con nombres y números. Sin markdown, solo texto corrido.`
+const SYSTEM_PROMPT = `Eres un analista sénior de inteligencia competitiva especializado en LinkedIn B2B.
+Tu tarea es redactar un briefing semanal ejecutivo en español para un directivo que monitoriza a sus competidores.
+
+Estructura tu respuesta en exactamente 3 párrafos cortos (2-3 frases cada uno), sin títulos ni markdown:
+
+1. LIDERAZGO: Quién domina el engagement esta semana y si ha cambiado respecto a la semana anterior. Menciona cifras concretas y la distancia entre los primeros.
+2. MOVIMIENTOS: Quién ha subido o bajado en el ranking, quién entra o sale del top 5. Si hay un actor que sorprende (mucho engagement con pocos posts, o caída brusca), destacarlo.
+3. SEÑAL: Una conclusión accionable — qué debería observar o investigar el directivo esta semana. Por ejemplo: un competidor que acelera, una tendencia de menor actividad general, o un actor que podría desplazar al líder.
+
+Reglas: solo texto corrido, sin listas, sin asteriscos, sin markdown. Sé directo y analítico, no descriptivo.`
 
 export async function getOrGenerateInsight({ userId, date, supabaseAdmin, openrouter, model }) {
   const { data: existing, error: existingErr } = await supabaseAdmin.from('insights')
@@ -71,7 +77,7 @@ export async function getOrGenerateInsight({ userId, date, supabaseAdmin, openro
 
   const completion = await openrouter.chat.completions.create({
     model,
-    max_tokens: 300,
+    max_tokens: 450,
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
       { role: 'user', content: context },
