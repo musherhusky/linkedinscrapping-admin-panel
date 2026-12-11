@@ -1,4 +1,55 @@
+import { periodHours } from '../../src/lib/periods.js'
+import { totalReactions } from '../../src/lib/postMetrics.js'
 import { getOverviewKpis, getActivitySeries } from './dataTools.js'
+
+async function getTopActors(supabaseAdmin, userId, { hours, limit = 5 }) {
+  const fromISO = new Date(Date.now() - hours * 3600000).toISOString()
+  const { data, error } = await supabaseAdmin.from('posts')
+    .select('author_name, likes, comments, shares, reactions')
+    .eq('user_id', userId).gte('fecha_post', fromISO)
+  if (error) throw error
+
+  const totals = {}
+  ;(data || []).forEach((p) => {
+    if (!p.author_name) return
+    totals[p.author_name] = (totals[p.author_name] || 0) + totalReactions(p) + (p.comments || 0) + (p.shares || 0)
+  })
+  return Object.entries(totals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, limit)
+    .map(([name, eng]) => ({ name, eng }))
+}
+
+function buildPromptContext({ kpis, topCurr, topPrev, series }) {
+  const prevNames = new Set(topPrev.map((x) => x.name))
+  const currNames = new Set(topCurr.map((x) => x.name))
+  const newcomers = topCurr.filter((x) => !prevNames.has(x.name)).map((x) => x.name)
+  const dropouts = topPrev.filter((x) => !currNames.has(x.name)).map((x) => x.name)
+
+  const lines = [
+    `Periodo: últimos 7 días`,
+    `Posts: ${kpis.posts_count} (${kpis.posts_change > 0 ? '+' : ''}${kpis.posts_change ?? 0}% vs semana anterior)`,
+    `Engagement total: reacciones ${kpis.reactions_total} (${kpis.reactions_change > 0 ? '+' : ''}${kpis.reactions_change ?? 0}%), comentarios ${kpis.comments_count} (${kpis.comments_change > 0 ? '+' : ''}${kpis.comments_change ?? 0}%)`,
+    ``,
+    `Top 5 actores esta semana (nombre: engagement):`,
+    ...topCurr.map((x, i) => `  ${i + 1}. ${x.name}: ${x.eng}`),
+    ``,
+    `Top 5 actores semana anterior:`,
+    ...topPrev.map((x, i) => `  ${i + 1}. ${x.name}: ${x.eng}`),
+  ]
+  if (newcomers.length) lines.push(``, `Entran al top esta semana: ${newcomers.join(', ')}`)
+  if (dropouts.length) lines.push(`Salen del top esta semana: ${dropouts.join(', ')}`)
+
+  const activeDays = series.series.filter((s) => s.posts > 0).length
+  lines.push(``, `Días activos esta semana: ${activeDays}/7`)
+
+  return lines.join('\n')
+}
+
+const SYSTEM_PROMPT = `Eres un analista de inteligencia competitiva en LinkedIn.
+Redacta en 3-4 frases en español un briefing ejecutivo sobre la actividad de esta semana.
+Destaca: quién lidera, si hay cambios en el ranking respecto a la semana anterior, y la tendencia general de engagement.
+Sé específico con nombres y números. Sin markdown, solo texto corrido.`
 
 export async function getOrGenerateInsight({ userId, date, supabaseAdmin, openrouter, model }) {
   const { data: existing, error: existingErr } = await supabaseAdmin.from('insights')
@@ -6,15 +57,24 @@ export async function getOrGenerateInsight({ userId, date, supabaseAdmin, openro
   if (existingErr) throw existingErr
   if (existing) return { blocks: existing.blocks, cached: true }
 
-  const kpis = await getOverviewKpis(supabaseAdmin, userId, { period: '7d' })
-  const series = await getActivitySeries(supabaseAdmin, userId, { period: '7d', granularity: 'day' })
+  const hours7 = periodHours('7d')
+  const hours14 = periodHours('7d') * 2
+
+  const [kpis, series, topCurr, topPrev] = await Promise.all([
+    getOverviewKpis(supabaseAdmin, userId, { period: '7d' }),
+    getActivitySeries(supabaseAdmin, userId, { period: '7d', granularity: 'day' }),
+    getTopActors(supabaseAdmin, userId, { hours: hours7, limit: 5 }),
+    getTopActors(supabaseAdmin, userId, { hours: hours14, limit: 5 }),
+  ])
+
+  const context = buildPromptContext({ kpis, topCurr, topPrev, series })
 
   const completion = await openrouter.chat.completions.create({
     model,
     max_tokens: 300,
     messages: [
-      { role: 'system', content: 'Redacta en 2-3 frases, en español, un resumen ejecutivo de estos KPIs semanales de LinkedIn. Solo el texto, sin markdown.' },
-      { role: 'user', content: JSON.stringify(kpis) },
+      { role: 'system', content: SYSTEM_PROMPT },
+      { role: 'user', content: context },
     ],
   })
   const summary = completion.choices[0].message.content || ''
@@ -24,6 +84,12 @@ export async function getOrGenerateInsight({ userId, date, supabaseAdmin, openro
     { type: 'kpi', label: 'Posts (7 días)', value: kpis.posts_count, delta: kpis.posts_change, format: 'number' },
     { type: 'kpi', label: 'Reacciones', value: kpis.reactions_total, delta: kpis.reactions_change, format: 'number' },
     { type: 'kpi', label: 'Comentarios', value: kpis.comments_count, delta: kpis.comments_change, format: 'number' },
+    {
+      type: 'table',
+      title: 'Top actores · 7 días',
+      columns: ['Actor', 'Engagement'],
+      rows: topCurr.map((x) => [x.name, x.eng]),
+    },
     { type: 'chart', chartType: 'line', title: 'Actividad por día', data: series.series, xKey: 'day', yKeys: ['posts'] },
   ]
 
