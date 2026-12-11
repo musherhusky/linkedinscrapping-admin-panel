@@ -6,10 +6,7 @@ export async function getOrGenerateInsight({ userId, date, supabaseAdmin, openro
   if (existingErr) throw existingErr
   if (existing) return { blocks: existing.blocks, cached: true }
 
-  const { data: postCountData } = await supabaseAdmin.from('posts').select('id', { count: 'exact', head: true }).eq('user_id', userId)
-  console.log('[insights] direct post count:', postCountData, 'userId:', userId)
   const kpis = await getOverviewKpis(supabaseAdmin, userId, { period: '7d' })
-  console.log('[insights] kpis.posts_count:', kpis.posts_count, 'userId:', userId)
   const series = await getActivitySeries(supabaseAdmin, userId, { period: '7d', granularity: 'day' })
 
   const completion = await openrouter.chat.completions.create({

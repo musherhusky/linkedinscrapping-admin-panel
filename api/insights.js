@@ -10,15 +10,7 @@ export default async function handler(req, res) {
   try {
     supabaseAdmin = createSupabaseAdmin()
   } catch (err) {
-    res.status(500).json({
-      error: 'server_misconfigured',
-      message: err.message,
-      debug: {
-        hasUrl: !!process.env.SUPABASE_URL,
-        hasViteUrl: !!process.env.VITE_SUPABASE_URL,
-        hasKey: !!process.env.SUPABASE_SERVICE_ROLE_KEY,
-      },
-    }); return
+    res.status(500).json({ error: 'server_misconfigured', message: err.message }); return
   }
 
   let userId
@@ -30,7 +22,6 @@ export default async function handler(req, res) {
   }
 
   const date = new Date().toISOString().slice(0, 10)
-  console.log('[insights] userId:', userId, 'date:', date)
   try {
     const result = await getOrGenerateInsight({
       userId, date, supabaseAdmin,
