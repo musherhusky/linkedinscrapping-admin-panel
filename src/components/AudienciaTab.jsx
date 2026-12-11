@@ -44,7 +44,7 @@ const SORT_FIELDS = ['name', 'current', 'd7', 'd30', 'd90', 'velocity']
 
 export default function AudienciaTab({ userId }) {
   const { t } = useTranslation()
-  useTopbarSlot({ title: 'Audiencia · Evolución de seguidores' })
+  useTopbarSlot(() => ({ title: 'Audiencia · Evolución de seguidores' }), [])
 
   const [loading, setLoading] = useState(true)
   const [error, setError]     = useState(null)
