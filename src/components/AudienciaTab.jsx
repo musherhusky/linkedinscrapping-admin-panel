@@ -52,7 +52,6 @@ export default function AudienciaTab({ userId }) {
   const [lists, setLists]     = useState([])
   const [categories, setCategories] = useState([])
 
-  const [filterType, setFilterType]   = useState('all')
   const [filterList, setFilterList]   = useState('all')
   const [filterCat, setFilterCat]     = useState('all')
   const [search, setSearch]           = useState('')
@@ -68,7 +67,7 @@ export default function AudienciaTab({ userId }) {
         const now = Date.now()
         const from90 = new Date(now - 92 * DAY_MS).toISOString()
 
-        const [histRes, compRes, peopleRes, listRes, listItemRes, catRes, catItemRes] = await Promise.all([
+        const [histRes, compRes, listRes, listItemRes, catRes, catItemRes] = await Promise.all([
           supabase.from('source_follower_history')
             .select('target_url, followers_count, scraped_at, scraped_date')
             .eq('user_id', userId)
@@ -76,9 +75,6 @@ export default function AudienciaTab({ userId }) {
             .order('scraped_at', { ascending: true }),
           supabase.from('target_companies')
             .select('id, name, url, followers_count')
-            .eq('user_id', userId).eq('active', true),
-          supabase.from('target_people')
-            .select('id, name, url')
             .eq('user_id', userId).eq('active', true),
           supabase.from('lists').select('id, name').eq('user_id', userId),
           supabase.from('list_items').select('url, list_id').eq('user_id', userId),
@@ -91,14 +87,12 @@ export default function AudienciaTab({ userId }) {
 
         const history = histRes.data || []
         const companies = compRes.data || []
-        const people = peopleRes.data || []
         const listItems = listItemRes.data || []
         const catItems = catItemRes.data || []
 
-        // Build URL → actor lookup
+        // Build URL → actor lookup (companies only)
         const byUrl = {}
         companies.forEach((c) => { byUrl[c.url] = { ...c, type: 'company' } })
-        people.forEach((p) => { byUrl[p.url] = { ...p, type: 'person' } })
 
         // Group history by URL
         const histByUrl = {}
@@ -167,7 +161,6 @@ export default function AudienciaTab({ userId }) {
 
   const filtered = useMemo(() => {
     let r = rows
-    if (filterType !== 'all') r = r.filter((x) => x.type === filterType)
     if (filterList !== 'all') r = r.filter((x) => x.listIds.includes(filterList))
     if (filterCat  !== 'all') r = r.filter((x) => x.catIds.includes(filterCat))
     if (search.trim()) {
@@ -246,12 +239,6 @@ export default function AudienciaTab({ userId }) {
           onChange={(e) => setSearch(e.target.value)}
           className="h-8 px-3 rounded-lg border border-line bg-panel text-sm text-ink placeholder:text-mut focus:outline-none focus:border-acc w-44"
         />
-        <select value={filterType} onChange={(e) => setFilterType(e.target.value)}
-          className="h-8 px-2 rounded-lg border border-line bg-panel text-sm text-ink focus:outline-none focus:border-acc">
-          <option value="all">Todos los tipos</option>
-          <option value="company">Empresas</option>
-          <option value="person">Personas</option>
-        </select>
         {lists.length > 0 && (
           <select value={filterList} onChange={(e) => setFilterList(e.target.value)}
             className="h-8 px-2 rounded-lg border border-line bg-panel text-sm text-ink focus:outline-none focus:border-acc">
@@ -276,7 +263,6 @@ export default function AudienciaTab({ userId }) {
             <thead className="border-b border-line bg-panel2">
               <tr>
                 <Th field="name" className="pl-4 min-w-[160px]">Actor</Th>
-                <th className="px-3 py-2.5 text-left text-xs font-semibold text-mut">Tipo</th>
                 <Th field="current">Seguidores</Th>
                 <Th field="d7">Δ 7d</Th>
                 <Th field="d30">Δ 30d</Th>
@@ -301,15 +287,6 @@ export default function AudienciaTab({ userId }) {
                   >
                     <td className="px-3 py-3 pl-4">
                       <span className="font-medium text-ink capitalize">{row.name}</span>
-                    </td>
-                    <td className="px-3 py-3">
-                      <span className={`text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-full ${
-                        row.type === 'company'
-                          ? 'bg-[color-mix(in_srgb,var(--acc)_12%,transparent)] text-acc-deep'
-                          : 'bg-[color-mix(in_srgb,var(--warn)_12%,transparent)] text-[var(--warn)]'
-                      }`}>
-                        {row.type === 'company' ? 'Empresa' : 'Persona'}
-                      </span>
                     </td>
                     <td className="px-3 py-3 font-mono text-sm text-ink">{fmt(row.current)}</td>
                     <td className="px-3 py-3"><DeltaCell d={row.d7} /></td>
