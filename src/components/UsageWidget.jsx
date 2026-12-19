@@ -68,9 +68,10 @@ export default function UsageWidget({ userId }) {
 
   if (!data) return null
 
-  const { targets, estimated_monthly_credits: est, plan } = data
+  const { targets, estimated_monthly_credits: est, consumed_this_month: consumed, plan } = data
   const limit = plan?.credit_limit
-  const used = est.total
+  const hasRealData = consumed?.total > 0
+  const used = hasRealData ? consumed.total : est.total
   const pct = limit ? Math.round((used / limit) * 100) : null
 
   return (
@@ -95,18 +96,35 @@ export default function UsageWidget({ userId }) {
         {pct != null && (
           <p className="text-[10px] text-mut">
             {pct}% utilizado · {fmt(limit - used)} disponibles
+            {!hasRealData && <span className="ml-1 opacity-60">(estimado)</span>}
           </p>
         )}
       </div>
 
-      {/* Desglose */}
+      {/* Desglose créditos */}
       <div className="space-y-2 pt-1 border-t border-line">
-        <Row label={`${fmt(targets.companies)} empresas`} credits={est.companies} color="#3b82f6" />
+        <Row label={`${fmt(targets.companies)} empresas`}
+          credits={hasRealData ? consumed.companies : est.companies} color="#3b82f6" />
         {targets.people > 0 && (
-          <Row label={`${fmt(targets.people)} personas`} credits={est.people} color="#8b5cf6" />
+          <Row label={`${fmt(targets.people)} personas`}
+            credits={hasRealData ? consumed.people : est.people} color="#8b5cf6" />
         )}
-        <Row label={`${fmt(targets.terms)} términos`} credits={est.terms} color="#f59e0b" />
+        {targets.terms > 0 && (
+          <Row label={`${fmt(targets.terms)} términos`}
+            credits={hasRealData ? consumed.terms : est.terms} color="#f59e0b" />
+        )}
       </div>
+
+      {/* Límite de términos separado */}
+      {plan?.max_terms != null && (
+        <div className="pt-1 border-t border-line space-y-1.5">
+          <div className="flex items-center justify-between text-[10px] text-mut">
+            <span>Términos activos</span>
+            <span className="font-mono">{targets.terms} / {plan.max_terms}</span>
+          </div>
+          <Bar value={targets.terms} max={plan.max_terms} color="#f59e0b" />
+        </div>
+      )}
     </div>
   )
 }

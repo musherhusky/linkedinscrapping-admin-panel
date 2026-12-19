@@ -102,12 +102,11 @@ export default function EmpresasTab({ userId, plan }) {
   }, [userId]);
 
   const loadTotalUrlsCount = async () => {
-    const [{ count: companiesCount }, { count: peopleCount }, { count: termsCount }] = await Promise.all([
+    const [{ count: companiesCount }, { count: peopleCount }] = await Promise.all([
       supabase.from('target_companies').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
       supabase.from('target_people').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
-      supabase.from('target_search_terms').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
     ]);
-    setTotalUrlsCount((companiesCount || 0) + (peopleCount || 0) + (termsCount || 0));
+    setTotalUrlsCount((companiesCount || 0) + (peopleCount || 0));
   };
 
   // Resetear página al buscar

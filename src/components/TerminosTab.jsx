@@ -25,14 +25,18 @@ export default function TerminosTab({ userId, plan }) {
   const [editingItem, setEditingItem] = useState(null);
   const [originalCategoryIds, setOriginalCategoryIds] = useState([]);
 
-  const maxUrls = plan?.plans?.max_urls ?? null;
-  const atLimit = maxUrls !== null && totalUrlsCount >= maxUrls;
+  const maxTerms = plan?.plans?.max_terms ?? null;
+  const atLimit = maxTerms !== null && totalUrlsCount >= maxTerms;
 
   const friendlyError = (err) => {
     const msg = err?.message || '';
+    if (msg.includes('TERM_LIMIT_REACHED')) {
+      const m = msg.match(/allows (\d+)/);
+      return t('common.termLimitReached', { max: m ? m[1] : (maxTerms ?? '') });
+    }
     if (msg.includes('URL_LIMIT_REACHED')) {
       const m = msg.match(/allows (\d+)/);
-      return t('common.urlLimitReached', { max: m ? m[1] : (maxUrls ?? '') });
+      return t('common.urlLimitReached', { max: m ? m[1] : (maxTerms ?? '') });
     }
     return msg;
   };
@@ -46,12 +50,12 @@ export default function TerminosTab({ userId, plan }) {
   }, [searchTerm]);
 
   const loadTotalUrlsCount = async () => {
-    const [{ count: companiesCount }, { count: peopleCount }, { count: termsCount }] = await Promise.all([
-      supabase.from('target_companies').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
-      supabase.from('target_people').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
-      supabase.from('target_search_terms').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('active', true),
-    ]);
-    setTotalUrlsCount((companiesCount || 0) + (peopleCount || 0) + (termsCount || 0));
+    const { count } = await supabase
+      .from('target_search_terms')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('active', true);
+    setTotalUrlsCount(count || 0);
   };
 
   const loadTerms = async () => {
@@ -141,7 +145,7 @@ export default function TerminosTab({ userId, plan }) {
       return;
     }
     if (!editingItem && atLimit) {
-      setError(t('common.urlLimitReached', { max: maxUrls }));
+      setError(t('common.termLimitReached', { max: maxTerms }));
       return;
     }
 
@@ -239,7 +243,7 @@ export default function TerminosTab({ userId, plan }) {
     <div className="space-y-6">
       <PageHeader
         title={t('terms.title')}
-        meta={`${terms.length} · ${terms.filter(tRow => tRow.active).length} ${t('terms.active').toLowerCase()}${maxUrls !== null ? ` · ${totalUrlsCount}/${maxUrls} URLs` : ''}`}
+        meta={`${terms.length} · ${terms.filter(tRow => tRow.active).length} ${t('terms.active').toLowerCase()}${maxTerms !== null ? ` · ${totalUrlsCount}/${maxTerms} términos` : ''}`}
         actions={
           <div className="relative group">
             <button
@@ -251,7 +255,7 @@ export default function TerminosTab({ userId, plan }) {
             </button>
             {atLimit && !showForm && (
               <div className="absolute right-0 top-full mt-1 w-56 bg-ink text-bg text-xs rounded-lg px-3 py-2 opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
-                {t('common.urlLimitReached', { max: maxUrls })}
+                {t('common.termLimitReached', { max: maxTerms })}
               </div>
             )}
           </div>

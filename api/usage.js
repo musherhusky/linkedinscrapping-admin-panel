@@ -24,7 +24,7 @@ export default async function handler(req, res) {
       supabaseAdmin.from('credit_weights').select('source_type, credits'),
       supabaseAdmin
         .from('user_plans')
-        .select('plan_id, status, plans(id, max_urls)')
+        .select('plan_id, status, plans(id, max_urls, max_terms)')
         .eq('user_id', userId)
         .in('status', ['trialing', 'active', 'past_due'])
         .order('updated_at', { ascending: false })
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
       weights: { company: weights.company ?? 1, person: weights.person ?? 2, term: weights.term ?? 5 },
       estimated_monthly_credits: estimated,
       consumed_this_month: consumed,
-      plan: plan ? { id: plan.plan_id, status: plan.status, max_urls: plan.plans?.max_urls ?? null, credit_limit: planCredits } : null,
+      plan: plan ? { id: plan.plan_id, status: plan.status, max_urls: plan.plans?.max_urls ?? null, max_terms: plan.plans?.max_terms ?? null, credit_limit: planCredits } : null,
     })
   } catch (err) {
     res.status(500).json({ error: 'usage_failed', message: err.message })

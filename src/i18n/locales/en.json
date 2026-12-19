@@ -344,6 +344,7 @@
     "live": "Live",
     "retry": "Retry",
     "urlLimitReached": "You've reached your plan's limit of {{max}} URLs",
+    "termLimitReached": "You've reached your plan's limit of {{max}} search terms",
     "copyright": "© 2026 BusinessClipping. All rights reserved.",
     "status": {
       "sent": "Sent",
