@@ -182,7 +182,7 @@ export default function AudienciaTab({ userId }) {
       if (field === 'name') return sort.dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
       return sort.dir === 'asc' ? av - bv : bv - av
     })
-  }, [rows, filterType, filterList, filterCat, search, sort])
+  }, [rows, filterList, filterCat, search, sort])
 
   function toggleSort(field) {
     setSort((s) => s.field === field ? { field, dir: s.dir === 'desc' ? 'asc' : 'desc' } : { field, dir: 'desc' })
