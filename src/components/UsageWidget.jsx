@@ -79,12 +79,12 @@ export default function UsageWidget({ userId }) {
       {/* Remaining + bar */}
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-2xl font-bold text-ink leading-none">{fmt(Math.max(0, remaining))}</span>
+          <span className="text-2xl font-bold text-ink leading-none">{fmt(consumed)}</span>
           <span className="text-xs text-mut">de {fmt(allowance)}</span>
         </div>
         <ProgressBar pct={pct} />
         <p className="text-[10px] text-mut">
-          {fmt(consumed)} usados · {pct}%
+          {fmt(Math.max(0, remaining))} disponibles · {pct}%
           {extra_credits > 0 && <span className="ml-1 text-acc">+{fmt(extra_credits)} pack</span>}
         </p>
       </div>
