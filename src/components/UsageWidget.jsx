@@ -6,27 +6,20 @@ function fmt(n) {
   return new Intl.NumberFormat('es-ES').format(Math.round(n))
 }
 
-function Bar({ value, max, color = 'var(--acc)' }) {
-  const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0
-  const warn = pct >= 90
+function fmtDate(iso) {
+  if (!iso) return '—'
+  return new Date(iso).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })
+}
+
+function ProgressBar({ pct }) {
+  const clamped = Math.min(100, Math.max(0, pct))
+  const color = pct >= 100 ? 'var(--bad)' : pct >= 80 ? '#f59e0b' : 'var(--acc)'
   return (
     <div className="h-1.5 w-full rounded-full bg-panel2 overflow-hidden">
       <div
         className="h-full rounded-full transition-all duration-500"
-        style={{ width: `${pct}%`, backgroundColor: warn ? 'var(--bad)' : color }}
+        style={{ width: `${clamped}%`, backgroundColor: color }}
       />
-    </div>
-  )
-}
-
-function Row({ label, credits, weight, color }) {
-  return (
-    <div className="flex items-center justify-between gap-3 text-xs">
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-        <span className="text-ink2 truncate">{label}</span>
-      </div>
-      <span className="font-mono text-ink shrink-0">{fmt(credits)} cr</span>
     </div>
   )
 }
@@ -40,13 +33,11 @@ export default function UsageWidget({ userId }) {
     async function load() {
       setLoading(true)
       try {
-        const { data: { session } } = await supabase.auth.getSession()
-        const token = session?.access_token
-        if (!token) return
-        const res = await fetch('/api/usage', {
-          headers: { Authorization: `Bearer ${token}` },
-        })
-        if (res.ok) setData(await res.json())
+        const { data: rows } = await supabase
+          .from('credit_balance_current_period')
+          .select('plan_id, period_start, monthly_credits, extra_credits, allowance, consumed, remaining')
+          .maybeSingle()
+        setData(rows)
       } finally {
         setLoading(false)
       }
@@ -59,72 +50,55 @@ export default function UsageWidget({ userId }) {
       <div className="bg-panel rounded-tile border border-line p-4 space-y-3 animate-pulse">
         <div className="h-3 w-28 bg-panel2 rounded" />
         <div className="h-2 w-full bg-panel2 rounded" />
-        <div className="space-y-2">
-          {[1, 2, 3].map(i => <div key={i} className="h-3 w-full bg-panel2 rounded" />)}
-        </div>
+        <div className="h-3 w-20 bg-panel2 rounded" />
       </div>
     )
   }
 
   if (!data) return null
 
-  const { targets, estimated_monthly_credits: est, consumed_this_month: consumed, plan } = data
-  const limit = plan?.credit_limit
-  const hasRealData = consumed?.total > 0
-  const used = hasRealData ? consumed.total : est.total
-  const pct = limit ? Math.round((used / limit) * 100) : null
+  const { plan_id, period_start, allowance, consumed, remaining, extra_credits } = data
+  const pct = allowance > 0 ? Math.round((consumed / allowance) * 100) : 0
+  const paused = remaining <= 0
+
+  // Next period start = period_start + 1 month
+  const nextPeriod = period_start
+    ? fmtDate(new Date(new Date(period_start).setMonth(new Date(period_start).getMonth() + 1)).toISOString())
+    : null
 
   return (
     <div className="bg-panel rounded-tile border border-line p-4 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-mut">Créditos / mes</span>
-        {plan && (
-          <span className="text-[10px] font-medium text-mut capitalize">{plan.id}</span>
+        <span className="text-[11px] font-semibold uppercase tracking-wide text-mut">Créditos</span>
+        {plan_id && (
+          <span className="text-[10px] font-medium text-mut capitalize">{plan_id}</span>
         )}
       </div>
 
-      {/* Total + barra */}
+      {/* Remaining + bar */}
       <div className="space-y-1.5">
         <div className="flex items-baseline justify-between gap-2">
-          <span className="text-2xl font-bold text-ink leading-none">{fmt(used)}</span>
-          {limit && (
-            <span className="text-xs text-mut">de {fmt(limit)}</span>
-          )}
+          <span className="text-2xl font-bold text-ink leading-none">{fmt(Math.max(0, remaining))}</span>
+          <span className="text-xs text-mut">de {fmt(allowance)}</span>
         </div>
-        {limit && <Bar value={used} max={limit} />}
-        {pct != null && (
-          <p className="text-[10px] text-mut">
-            {pct}% utilizado · {fmt(limit - used)} disponibles
-            {!hasRealData && <span className="ml-1 opacity-60">(estimado)</span>}
-          </p>
-        )}
+        <ProgressBar pct={pct} />
+        <p className="text-[10px] text-mut">
+          {fmt(consumed)} usados · {pct}%
+          {extra_credits > 0 && <span className="ml-1 text-acc">+{fmt(extra_credits)} pack</span>}
+        </p>
       </div>
 
-      {/* Desglose créditos */}
-      <div className="space-y-2 pt-1 border-t border-line">
-        <Row label={`${fmt(targets.companies)} empresas`}
-          credits={hasRealData ? consumed.companies : est.companies} color="#3b82f6" />
-        {targets.people > 0 && (
-          <Row label={`${fmt(targets.people)} personas`}
-            credits={hasRealData ? consumed.people : est.people} color="#8b5cf6" />
-        )}
-        {targets.terms > 0 && (
-          <Row label={`${fmt(targets.terms)} términos`}
-            credits={hasRealData ? consumed.terms : est.terms} color="#f59e0b" />
-        )}
-      </div>
-
-      {/* Límite de términos separado */}
-      {plan?.max_terms != null && (
-        <div className="pt-1 border-t border-line space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] text-mut">
-            <span>Términos activos</span>
-            <span className="font-mono">{targets.terms} / {plan.max_terms}</span>
-          </div>
-          <Bar value={targets.terms} max={plan.max_terms} color="#f59e0b" />
+      {/* Status message */}
+      {paused ? (
+        <div className="rounded-lg bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_25%,transparent)] px-3 py-2 text-[11px] text-bad leading-snug">
+          Sync pausado — compra un pack o espera al {nextPeriod}
         </div>
-      )}
+      ) : pct >= 80 ? (
+        <div className="rounded-lg bg-[color-mix(in_srgb,#f59e0b_10%,transparent)] border border-[color-mix(in_srgb,#f59e0b_25%,transparent)] px-3 py-2 text-[11px] text-[#b45309] dark:text-[#fbbf24] leading-snug">
+          Quedan pocos créditos — el sync se pausará al agotarse
+        </div>
+      ) : null}
     </div>
   )
 }
