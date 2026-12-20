@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, input, Spinner, PageHeader } from './ui.jsx';
+import UsageWidget from './UsageWidget';
 
 function Toggle({ checked, onChange, disabled = false }) {
   return (
@@ -266,6 +267,9 @@ export default function ConfigTab({ userId, plan, timezone }) {
       <div className="bg-panel rounded-lg border border-line px-4 py-4">
         <SyncHoursSection userId={userId} plan={plan} timezone={timezone || config.timezone || 'UTC'} />
       </div>
+
+      {/* Consumo de créditos */}
+      <UsageWidget userId={userId} />
     </div>
   );
 }

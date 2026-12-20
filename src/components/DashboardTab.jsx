@@ -13,7 +13,7 @@ import { DEFAULT_PERIOD, periodHours } from '../lib/periods';
 import { buildActivitySeries, buildActivityHeatmap, buildKpiTrends } from '../lib/activitySeries';
 import { totalReactions, pctChange } from '../lib/postMetrics';
 import { Caps, KpiCard } from './ds'
-import UsageWidget from './UsageWidget';
+;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function fmtNum(n) {
@@ -763,9 +763,8 @@ export default function DashboardTab({ userId }) {
         <div className="lg:col-span-3 flex flex-col" style={{ minHeight: 320 }}>
           <WeeklyChart data={data.weeklyActivity} granularity={granularity} />
         </div>
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col">
           <TrendingTopics topics={data.trendingTopics} onSelect={setTopicDrawer} />
-          <UsageWidget userId={userId} />
         </div>
       </div>
 
