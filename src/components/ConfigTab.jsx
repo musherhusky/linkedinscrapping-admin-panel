@@ -271,10 +271,90 @@ export default function ConfigTab({ userId, plan, timezone }) {
       {/* Consumo de créditos */}
       <UsageWidget userId={userId} />
 
+      {/* Cambiar contraseña */}
+      <PasswordSection />
+
       {/* Autenticación en dos pasos */}
       <MFASection />
     </div>
   );
+}
+
+function PasswordSection() {
+  const [open, setOpen] = useState(false)
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    setError('')
+    if (next !== confirm) { setError('Las contraseñas no coinciden'); return }
+    if (next.length < 8) { setError('La contraseña debe tener al menos 8 caracteres'); return }
+    setLoading(true)
+    try {
+      const { data: { user } } = await supabase.auth.getUser()
+      const { error: signInErr } = await supabase.auth.signInWithPassword({ email: user.email, password: current })
+      if (signInErr) throw new Error('La contraseña actual no es correcta')
+      const { error: updateErr } = await supabase.auth.updateUser({ password: next })
+      if (updateErr) throw updateErr
+      setSuccess('Contraseña actualizada correctamente')
+      setCurrent(''); setNext(''); setConfirm(''); setOpen(false)
+      setTimeout(() => setSuccess(''), 4000)
+    } catch (err) {
+      setError(err.message)
+    } finally { setLoading(false) }
+  }
+
+  return (
+    <div className="bg-panel rounded-lg border border-line px-4 py-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-medium text-ink">Contraseña</p>
+          <p className="text-xs text-mut mt-0.5">Cambia tu contraseña de acceso</p>
+        </div>
+        {!open && (
+          <button onClick={() => setOpen(true)} className={btn.secondary + ' text-xs'}>Cambiar</button>
+        )}
+      </div>
+
+      {success && <p className="text-xs text-good">{success}</p>}
+
+      {open && (
+        <form onSubmit={handleSubmit} className="space-y-3 pt-1">
+          <div>
+            <label className="block text-xs text-mut mb-1">Contraseña actual</label>
+            <input type="password" value={current} onChange={e => setCurrent(e.target.value)}
+              className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-acc bg-panel text-ink"
+              placeholder="••••••••" required autoFocus />
+          </div>
+          <div>
+            <label className="block text-xs text-mut mb-1">Nueva contraseña</label>
+            <input type="password" value={next} onChange={e => setNext(e.target.value)}
+              className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-acc bg-panel text-ink"
+              placeholder="Mínimo 8 caracteres" required />
+          </div>
+          <div>
+            <label className="block text-xs text-mut mb-1">Confirmar nueva contraseña</label>
+            <input type="password" value={confirm} onChange={e => setConfirm(e.target.value)}
+              className="w-full px-3 py-2 border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-acc bg-panel text-ink"
+              placeholder="••••••••" required />
+          </div>
+          {error && <p className="text-xs text-bad">{error}</p>}
+          <div className="flex gap-2 pt-1">
+            <button type="submit" disabled={loading} className={btn.primary + ' text-xs'}>
+              {loading ? 'Guardando…' : 'Guardar contraseña'}
+            </button>
+            <button type="button" onClick={() => { setOpen(false); setError(''); setCurrent(''); setNext(''); setConfirm('') }}
+              className={btn.secondary + ' text-xs'}>Cancelar</button>
+          </div>
+        </form>
+      )}
+    </div>
+  )
 }
 
 function MFASection() {
