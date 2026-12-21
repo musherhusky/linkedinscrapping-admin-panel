@@ -3,6 +3,7 @@ import { supabase } from './supabaseClient';
 import Login from './components/Login';
 import Signup from './components/Signup';
 import Dashboard from './components/Dashboard';
+import MFAChallenge from './components/MFAChallenge';
 
 const BROWSER_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -10,6 +11,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [isSignup, setIsSignup] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [needsMFA, setNeedsMFA] = useState(false);
 
   // Guardar timezone del usuario silenciosamente al autenticarse
   useEffect(() => {
@@ -19,19 +21,30 @@ export default function App() {
   }, [session?.user?.id]);
 
   useEffect(() => {
+    async function checkSession(s) {
+      if (!s) { setNeedsMFA(false); return; }
+      const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      setNeedsMFA(
+        data?.nextLevel === 'aal2' && data?.currentLevel !== 'aal2'
+      );
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setSession(session);
-      setLoading(false);
+      checkSession(session).finally(() => setLoading(false));
     });
 
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
+      checkSession(session);
     });
 
     return () => subscription?.unsubscribe();
   }, []);
+
+  const handleCancelMFA = async () => {
+    await supabase.auth.signOut();
+  };
 
   if (loading) {
     return (
@@ -50,6 +63,10 @@ export default function App() {
     ) : (
       <Login onSwitchToSignup={() => setIsSignup(true)} />
     );
+  }
+
+  if (needsMFA) {
+    return <MFAChallenge onCancel={handleCancelMFA} />;
   }
 
   return <Dashboard session={session} timezone={BROWSER_TZ} />;

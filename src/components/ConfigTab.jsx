@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '../supabaseClient';
 import { btn, input, Spinner, PageHeader } from './ui.jsx';
@@ -270,6 +270,127 @@ export default function ConfigTab({ userId, plan, timezone }) {
 
       {/* Consumo de créditos */}
       <UsageWidget userId={userId} />
+
+      {/* Autenticación en dos pasos */}
+      <MFASection />
     </div>
   );
+}
+
+function MFASection() {
+  const [factors, setFactors] = useState(null)
+  const [enrolling, setEnrolling] = useState(false)
+  const [qr, setQr] = useState(null)
+  const [factorId, setFactorId] = useState(null)
+  const [code, setCode] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+
+  const load = async () => {
+    const { data } = await supabase.auth.mfa.listFactors()
+    setFactors(data?.totp ?? [])
+  }
+
+  useEffect(() => { load() }, [])
+
+  const startEnroll = async () => {
+    setError(''); setEnrolling(true)
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp' })
+    if (error) { setError(error.message); setEnrolling(false); return }
+    setQr(data.totp.qr_code)
+    setFactorId(data.id)
+  }
+
+  const confirmEnroll = async (e) => {
+    e.preventDefault()
+    setLoading(true); setError('')
+    try {
+      const { data: challenge } = await supabase.auth.mfa.challenge({ factorId })
+      const { error } = await supabase.auth.mfa.verify({ factorId, challengeId: challenge.id, code: code.replace(/\s/g, '') })
+      if (error) throw error
+      setSuccess('Autenticación en dos pasos activada')
+      setEnrolling(false); setQr(null); setFactorId(null); setCode('')
+      load()
+      setTimeout(() => setSuccess(''), 4000)
+    } catch {
+      setError('Código incorrecto. Inténtalo de nuevo.')
+      setCode('')
+    } finally { setLoading(false) }
+  }
+
+  const unenroll = async (id) => {
+    setError('')
+    const { error } = await supabase.auth.mfa.unenroll({ factorId: id })
+    if (error) { setError(error.message); return }
+    setSuccess('Autenticación en dos pasos desactivada')
+    load()
+    setTimeout(() => setSuccess(''), 4000)
+  }
+
+  if (factors === null) return null
+
+  const verified = factors.filter(f => f.status === 'verified')
+  const active = verified.length > 0
+
+  return (
+    <div className="bg-panel rounded-lg border border-line px-4 py-4 space-y-3">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="text-sm font-medium text-ink">Autenticación en dos pasos</p>
+          <p className="text-xs text-mut mt-0.5">
+            {active ? 'Activa — tu cuenta requiere un código TOTP al iniciar sesión' : 'Añade una capa extra de seguridad con una app de autenticación'}
+          </p>
+        </div>
+        {active ? (
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-good bg-[color-mix(in_srgb,var(--good)_12%,transparent)] px-2 py-0.5 rounded-full">Activa</span>
+        ) : (
+          !enrolling && (
+            <button onClick={startEnroll} className={btn.secondary + ' text-xs'}>Activar</button>
+          )
+        )}
+      </div>
+
+      {error && <p className="text-xs text-bad">{error}</p>}
+      {success && <p className="text-xs text-good">{success}</p>}
+
+      {/* Flujo de alta */}
+      {enrolling && qr && (
+        <div className="space-y-3 pt-1">
+          <p className="text-xs text-mut">1. Escanea este código QR con Google Authenticator, Authy u otra app TOTP</p>
+          <div className="flex justify-center">
+            <img src={qr} alt="QR MFA" className="w-36 h-36 rounded-lg border border-line" />
+          </div>
+          <p className="text-xs text-mut">2. Introduce el código de 6 dígitos para confirmar</p>
+          <form onSubmit={confirmEnroll} className="flex gap-2">
+            <input
+              type="text"
+              inputMode="numeric"
+              value={code}
+              onChange={e => setCode(e.target.value)}
+              placeholder="000 000"
+              maxLength={7}
+              className="flex-1 px-3 py-2 border border-line rounded-lg text-center font-mono tracking-widest text-sm focus:outline-none focus:ring-2 focus:ring-acc bg-panel text-ink"
+              autoFocus
+              required
+            />
+            <button type="submit" disabled={loading || code.replace(/\s/g,'').length < 6} className={btn.primary + ' text-xs'}>
+              {loading ? 'Verificando…' : 'Confirmar'}
+            </button>
+            <button type="button" onClick={() => { setEnrolling(false); setQr(null); setFactorId(null) }} className={btn.secondary + ' text-xs'}>
+              Cancelar
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* Lista de factores activos */}
+      {active && verified.map(f => (
+        <div key={f.id} className="flex items-center justify-between pt-1 border-t border-line">
+          <span className="text-xs text-mut">App de autenticación · activada el {new Date(f.created_at).toLocaleDateString('es-ES')}</span>
+          <button onClick={() => unenroll(f.id)} className="text-xs text-bad hover:underline">Desactivar</button>
+        </div>
+      ))}
+    </div>
+  )
 }
