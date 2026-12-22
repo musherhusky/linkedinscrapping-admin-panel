@@ -86,8 +86,25 @@ export default function Login({ onSwitchToSignup }) {
               <p className="text-sm text-mut mb-8">Te enviamos un enlace para restablecer tu contraseña</p>
 
               {resetSent ? (
-                <div className="bg-[color-mix(in_srgb,var(--good)_10%,transparent)] border border-[color-mix(in_srgb,var(--good)_30%,transparent)] text-good text-sm px-3 py-3 rounded-lg">
-                  Revisa tu correo — te hemos enviado un enlace de recuperación.
+                <div className="space-y-3">
+                  <div className="bg-[color-mix(in_srgb,var(--good)_10%,transparent)] border border-[color-mix(in_srgb,var(--good)_30%,transparent)] text-good text-sm px-3 py-3 rounded-lg">
+                    Revisa tu correo — te hemos enviado un enlace de recuperación.
+                  </div>
+                  {window.location.origin !== 'http://localhost:3000' && (
+                    <div className="bg-panel2 border border-line rounded-lg px-3 py-3 space-y-1.5">
+                      <p className="text-xs text-mut">Si el enlace del email apunta a <code className="font-mono text-ink bg-line px-1 rounded">localhost:3000</code>, sustitúyelo por:</p>
+                      <div className="flex items-center gap-2">
+                        <code className="text-xs font-mono text-acc break-all flex-1">{window.location.origin}</code>
+                        <button
+                          type="button"
+                          onClick={() => navigator.clipboard.writeText(window.location.origin)}
+                          className="shrink-0 text-xs text-mut hover:text-ink border border-line rounded px-2 py-1"
+                        >
+                          Copiar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <form onSubmit={handleForgot} className="space-y-4">
