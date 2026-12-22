@@ -21,6 +21,8 @@ export default function Login({ onSwitchToSignup }) {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [forgotMode, setForgotMode] = useState(false);
+  const [resetSent, setResetSent] = useState(false);
   const { t } = useTranslation();
 
   const handleLogin = async (e) => {
@@ -30,6 +32,23 @@ export default function Login({ onSwitchToSignup }) {
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgot = async (e) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin,
+      });
+      if (error) throw error;
+      setResetSent(true);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -61,54 +80,106 @@ export default function Login({ onSwitchToSignup }) {
             <Logo />
           </div>
 
-          <h1 className="text-2xl font-semibold text-ink mb-1">{t('login.title')}</h1>
-          <p className="text-sm text-mut mb-8">{t('login.subtitle')}</p>
+          {forgotMode ? (
+            <>
+              <h1 className="text-2xl font-semibold text-ink mb-1">Recuperar contraseña</h1>
+              <p className="text-sm text-mut mb-8">Te enviamos un enlace para restablecer tu contraseña</p>
 
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-ink2 mb-1.5">{t('login.email')}</label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-3 py-2.5 border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-acc focus:border-transparent transition"
-                placeholder="tu@email.com"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-ink2 mb-1.5">{t('login.password')}</label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-3 py-2.5 border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-acc focus:border-transparent transition"
-                placeholder="••••••••"
-                required
-              />
-            </div>
+              {resetSent ? (
+                <div className="bg-[color-mix(in_srgb,var(--good)_10%,transparent)] border border-[color-mix(in_srgb,var(--good)_30%,transparent)] text-good text-sm px-3 py-3 rounded-lg">
+                  Revisa tu correo — te hemos enviado un enlace de recuperación.
+                </div>
+              ) : (
+                <form onSubmit={handleForgot} className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-ink2 mb-1.5">{t('login.email')}</label>
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full px-3 py-2.5 border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-acc focus:border-transparent transition"
+                      placeholder="tu@email.com"
+                      required
+                      autoFocus
+                    />
+                  </div>
+                  {error && (
+                    <div className="bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm px-3 py-2.5 rounded-lg">
+                      {error}
+                    </div>
+                  )}
+                  <button type="submit" disabled={loading}
+                    className="w-full bg-acc-fill text-white py-2.5 rounded-lg text-sm font-medium hover:bg-acc-fill-h disabled:opacity-50 disabled:cursor-not-allowed transition mt-2">
+                    {loading ? 'Enviando…' : 'Enviar enlace'}
+                  </button>
+                </form>
+              )}
 
-            {error && (
-              <div className="bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm px-3 py-2.5 rounded-lg">
-                {error}
-              </div>
-            )}
+              <p className="text-center text-sm text-mut mt-6">
+                <button onClick={() => { setForgotMode(false); setResetSent(false); setError(''); }}
+                  className="text-acc hover:text-acc-deep font-medium">
+                  Volver al inicio de sesión
+                </button>
+              </p>
+            </>
+          ) : (
+            <>
+              <h1 className="text-2xl font-semibold text-ink mb-1">{t('login.title')}</h1>
+              <p className="text-sm text-mut mb-8">{t('login.subtitle')}</p>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-acc-fill text-white py-2.5 rounded-lg text-sm font-medium hover:bg-acc-fill-h disabled:opacity-50 disabled:cursor-not-allowed transition mt-2"
-            >
-              {loading ? t('login.loading') : t('login.submit')}
-            </button>
-          </form>
+              <form onSubmit={handleLogin} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-ink2 mb-1.5">{t('login.email')}</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className="w-full px-3 py-2.5 border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-acc focus:border-transparent transition"
+                    placeholder="tu@email.com"
+                    required
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="block text-sm font-medium text-ink2">{t('login.password')}</label>
+                    <button type="button" onClick={() => { setForgotMode(true); setError(''); }}
+                      className="text-xs text-acc hover:text-acc-deep">
+                      ¿Olvidaste tu contraseña?
+                    </button>
+                  </div>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full px-3 py-2.5 border border-line rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-acc focus:border-transparent transition"
+                    placeholder="••••••••"
+                    required
+                  />
+                </div>
 
-          <p className="text-center text-sm text-mut mt-6">
-            {t('login.noAccount')}{' '}
-            <button onClick={onSwitchToSignup} className="text-acc hover:text-acc-deep font-medium">
-              {t('login.signup')}
-            </button>
-          </p>
+                {error && (
+                  <div className="bg-[color-mix(in_srgb,var(--bad)_10%,transparent)] border border-[color-mix(in_srgb,var(--bad)_30%,transparent)] text-bad text-sm px-3 py-2.5 rounded-lg">
+                    {error}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="w-full bg-acc-fill text-white py-2.5 rounded-lg text-sm font-medium hover:bg-acc-fill-h disabled:opacity-50 disabled:cursor-not-allowed transition mt-2"
+                >
+                  {loading ? t('login.loading') : t('login.submit')}
+                </button>
+              </form>
+
+              <p className="text-center text-sm text-mut mt-6">
+                {t('login.noAccount')}{' '}
+                <button onClick={onSwitchToSignup} className="text-acc hover:text-acc-deep font-medium">
+                  {t('login.signup')}
+                </button>
+              </p>
+            </>
+          )}
         </div>
       </div>
     </div>

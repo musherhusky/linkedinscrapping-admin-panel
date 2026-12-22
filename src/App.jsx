@@ -4,6 +4,7 @@ import Login from './components/Login';
 import Signup from './components/Signup';
 import Dashboard from './components/Dashboard';
 import MFAChallenge from './components/MFAChallenge';
+import ResetPassword from './components/ResetPassword';
 
 const BROWSER_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -12,6 +13,7 @@ export default function App() {
   const [isSignup, setIsSignup] = useState(false);
   const [loading, setLoading] = useState(true);
   const [needsMFA, setNeedsMFA] = useState(false);
+  const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
   // Guardar timezone del usuario silenciosamente al autenticarse
   useEffect(() => {
@@ -34,7 +36,12 @@ export default function App() {
       checkSession(session).finally(() => setLoading(false));
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordRecovery(true);
+        setSession(session);
+        return;
+      }
       setSession(session);
       checkSession(session);
     });
@@ -63,6 +70,10 @@ export default function App() {
     ) : (
       <Login onSwitchToSignup={() => setIsSignup(true)} />
     );
+  }
+
+  if (isPasswordRecovery) {
+    return <ResetPassword onDone={() => setIsPasswordRecovery(false)} />;
   }
 
   if (needsMFA) {
